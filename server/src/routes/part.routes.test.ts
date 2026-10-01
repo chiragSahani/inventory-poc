@@ -28,6 +28,7 @@ describe("POST /api/parts", () => {
         sku: `P-${role}`,
         name: "Bearing",
         tracking: "bulk",
+        onHand: 0,
       });
     },
   );
@@ -84,12 +85,12 @@ describe("POST /api/parts", () => {
     expect(res.status).toBe(400);
   });
 
-  it("should return 400 when the part code is missing", async () => {
+  it("should return 400 when the part code has a slash", async () => {
     const token = await signToken("u1", "admin");
     const res = await request(app)
       .post("/api/parts")
       .set("Authorization", `Bearer ${token}`)
-      .send({ name: "Bearing" });
+      .send({ sku: "a/b", name: "Bearing" });
     expect(res.status).toBe(400);
   });
 
@@ -140,7 +141,7 @@ describe("GET /api/parts", () => {
       .get("/api/parts?limit=1")
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
-    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data.items).toHaveLength(1);
     expect(res.body.meta.total).toBe(2);
   });
 });
@@ -212,8 +213,7 @@ describe("part supplier", () => {
 
   it.each([
     ["non-hex", { supplierId: "xyz" }],
-    ["price", { supplierId: null, price: 5 }],
-    ["only price", { price: 5 }],
+    ["zero price", { price: 0 }],
     ["empty", {}],
   ])("should return 400 on PATCH for %s", async (_n, body) => {
     await Part.create({ _id: "P-1", name: "Bearing" });

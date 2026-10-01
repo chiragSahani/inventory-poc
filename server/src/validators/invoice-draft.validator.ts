@@ -1,21 +1,14 @@
 import { z } from "zod";
 
-import { dateOnlySchema } from "./common.validator.js";
+import { dateOnlySchema, positiveMoneySchema } from "./common.validator.js";
 import { listPartsQuerySchema } from "./part.validator.js";
 import { gstinSchema } from "./supplier.validator.js";
-
-const rateSchema = z
-  .number()
-  .positive()
-  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, {
-    message: "Rate can have at most 2 decimal places.",
-  });
 
 const lineSchema = z.strictObject({
   description: z.string().trim().min(1),
   sku: z.string().min(1).nullable().optional(),
   qty: z.number().int().min(1),
-  rate: rateSchema.nullable().optional(),
+  rate: positiveMoneySchema("Rate").nullable().optional(),
 });
 
 export const createInvoiceDraftSchema = z.strictObject({

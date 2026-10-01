@@ -5,8 +5,12 @@ import {
   importPartsController,
   getPartController,
   listPartsController,
-  setPartSupplierController,
+  updatePartController,
 } from "../controllers/part.controller.js";
+import {
+  partLabelController,
+  partQrController,
+} from "../controllers/label.controller.js";
 import {
   listMovesController,
   recordMoveController,
@@ -18,8 +22,10 @@ import {
   createPartSchema,
   importPartsSchema,
   listPartsQuerySchema,
-  setPartSupplierSchema,
+  partSearchQuerySchema,
+  updatePartSchema,
 } from "../validators/part.validator.js";
+import { partLabelQuerySchema } from "../validators/label.validator.js";
 import { recordMoveSchema } from "../validators/stock-move.validator.js";
 
 export const partsRouter = Router();
@@ -44,14 +50,22 @@ const readRoles = requireRole("admin", "manager", "store", "mechanic");
 partsRouter.patch(
   "/:sku",
   requireRole("admin", "manager"),
-  validate(setPartSupplierSchema, "body"),
-  setPartSupplierController,
+  validate(updatePartSchema, "body"),
+  updatePartController,
 );
 partsRouter.get("/:sku", readRoles, getPartController);
+partsRouter.get("/:sku/qr.svg", readRoles, partQrController("svg"));
+partsRouter.get("/:sku/qr.png", readRoles, partQrController("png"));
+partsRouter.get(
+  "/:sku/label.pdf",
+  requireRole("admin", "manager", "store"),
+  validate(partLabelQuerySchema, "query"),
+  partLabelController,
+);
 partsRouter.get(
   "/",
   readRoles,
-  validate(listPartsQuerySchema, "query"),
+  validate(partSearchQuerySchema, "query"),
   listPartsController,
 );
 

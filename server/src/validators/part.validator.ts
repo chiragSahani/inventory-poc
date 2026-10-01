@@ -1,24 +1,84 @@
 import { z } from "zod";
 
-import { objectIdSchema } from "./common.validator.js";
+import { objectIdSchema, positiveMoneySchema } from "./common.validator.js";
+
+const text200 = z.string().min(1).max(200);
+const leadDays = z.number().int().min(0).max(365);
+const minStock = z.number().int().min(0).max(1_000_000);
+const lifeDays = z.number().int().min(0).max(100_000);
+const criticality = z.enum(["Vital", "Essential", "Desirable"]);
+const tracking = z.enum(["bulk", "serial"]);
+
+const SKU_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/;
 
 export const createPartSchema = z.strictObject({
-  sku: z.string().min(1),
-  name: z.string().min(1),
-  partNo: z.string().optional(),
-  category: z.string().optional(),
-  machine: z.string().optional(),
-  rack: z.string().optional(),
-  leadDays: z.number().int().optional(),
-  minStock: z.number().int().optional(),
-  lifeDays: z.number().int().optional(),
-  criticality: z.enum(["Vital", "Essential", "Desirable"]).optional(),
-  tracking: z.enum(["bulk", "serial"]).optional(),
+  sku: z
+    .string()
+    .regex(
+      SKU_RE,
+      "Part code can use letters, numbers, dot, dash and underscore, up to 20 characters.",
+    )
+    .optional(),
+  name: text200,
+  partNo: text200.optional(),
+  category: text200.optional(),
+  machine: text200.optional(),
+  rack: text200.optional(),
+  leadDays: leadDays.optional(),
+  minStock: minStock.optional(),
+  lifeDays: lifeDays.optional(),
+  criticality: criticality.optional(),
+  tracking: tracking.optional(),
   supplierId: objectIdSchema.optional(),
+  openingStock: z.number().int().min(0).max(1_000_000).default(0),
 });
 
-export const setPartSupplierSchema = z.strictObject({
-  supplierId: objectIdSchema.nullable(),
+function clearable(label: string): z.ZodNullable<z.ZodString> {
+  return z
+    .string()
+    .min(1, `${label} can't be empty; send null to clear it.`)
+    .max(200)
+    .nullable();
+}
+
+export const updatePartSchema = z
+  .strictObject({
+    name: text200.optional(),
+    partNo: clearable("Part number").optional(),
+    category: clearable("Category").optional(),
+    machine: clearable("Machine").optional(),
+    rack: clearable("Rack").optional(),
+    leadDays: leadDays.nullable().optional(),
+    minStock: minStock.nullable().optional(),
+    lifeDays: lifeDays.nullable().optional(),
+    criticality: criticality.nullable().optional(),
+    tracking: tracking.optional(),
+    supplierId: objectIdSchema.nullable().optional(),
+    price: positiveMoneySchema("Price").optional(),
+    sku: z.never({ error: "The part code can't be changed." }).optional(),
+    onHand: z
+      .never({ error: "Stock can't be set here. Record a stock move instead." })
+      .optional(),
+    printedAt: z
+      .never({ error: "This is set when labels are printed." })
+      .optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), {
+    message: "Send at least one field to change.",
+  });
+
+export const partSearchQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => (v === "" ? undefined : v)),
+  printed: z
+    .enum(["true", "false"], { error: "Use printed=true or printed=false." })
+    .optional(),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
 export const listPartsQuerySchema = z.object({

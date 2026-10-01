@@ -6,13 +6,17 @@ import type {
   PartDetailsSet,
   PartDetailsUpdate,
   PartInsertDoc,
+  PartSearchFilter,
 } from "../types/part.types.js";
+import { escapeRegex } from "../util/regex.util.js";
 import type { PartKeyRaw } from "../types/part-import.types.js";
 
 export async function createPart(
   doc: PartInsertDoc,
+  session?: DbSession,
 ): Promise<HydratedDocument<PartDoc>> {
-  return Part.create(doc);
+  const [created] = await Part.create([doc], { session });
+  return created;
 }
 
 export async function findPartById(
@@ -22,18 +26,47 @@ export async function findPartById(
   return Part.findById(sku).session(session ?? null);
 }
 
-export async function listParts(
+function searchMatch(filter: PartSearchFilter): Record<string, unknown> {
+  const match: Record<string, unknown> = {};
+  if (filter.q !== undefined) {
+    const re = { $regex: escapeRegex(filter.q), $options: "i" };
+    match.$or = [{ _id: re }, { name: re }, { part_no: re }];
+  }
+  if (filter.printed !== undefined) {
+    match.printed_at = filter.printed ? { $ne: null } : null;
+  }
+  return match;
+}
+
+export async function searchParts(
+  filter: PartSearchFilter,
   page: number,
   limit: number,
 ): Promise<{ docs: HydratedDocument<PartDoc>[]; total: number }> {
+  const match = searchMatch(filter);
   const [docs, total] = await Promise.all([
-    Part.find()
+    Part.find(match)
       .sort({ _id: 1 })
       .skip((page - 1) * limit)
       .limit(limit),
-    Part.countDocuments(),
+    Part.countDocuments(match),
   ]);
   return { docs, total };
+}
+
+export async function listPartsForLabels(
+  onlyUnprinted: boolean,
+  limit: number,
+): Promise<HydratedDocument<PartDoc>[]> {
+  const match = onlyUnprinted ? { printed_at: null } : {};
+  return Part.find(match).sort({ _id: 1 }).limit(limit);
+}
+
+export async function markPartsPrinted(
+  skus: string[],
+  at: Date,
+): Promise<void> {
+  await Part.updateMany({ _id: { $in: skus } }, { $set: { printed_at: at } });
 }
 
 export async function findPartsByIds(
@@ -43,15 +76,16 @@ export async function findPartsByIds(
   return Part.find({ _id: { $in: skus } }).session(session ?? null);
 }
 
-export async function setPartSupplier(
+export async function updatePartFields(
   sku: string,
-  supplierId: string | null,
+  set: Record<string, unknown>,
+  unset: Record<string, 1>,
   session?: DbSession,
 ): Promise<HydratedDocument<PartDoc> | null> {
-  const update =
-    supplierId === null
-      ? { $unset: { supplier_id: 1 } }
-      : { $set: { supplier_id: supplierId } };
+  const update = {
+    ...(Object.keys(set).length > 0 ? { $set: set } : {}),
+    ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}),
+  };
   return Part.findOneAndUpdate({ _id: sku }, update, { new: true, session });
 }
 

@@ -17,6 +17,7 @@ const partSchema = new Schema(
     price: { type: Schema.Types.Decimal128 },
     price_source: { type: String },
     price_at: { type: Date },
+    printed_at: { type: Date },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },

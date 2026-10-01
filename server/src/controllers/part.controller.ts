@@ -8,12 +8,16 @@ import {
   createPart,
   getPartBySku,
   listParts,
-  setPartSupplier,
+  updatePart,
 } from "../services/part.service.js";
 import { sendOk } from "../util/response.util.js";
 import type { UploadedSheet } from "../middleware/upload.middleware.js";
 import type { ImportMapping } from "../types/part-import.types.js";
-import type { CreatePartInput, ListPartsQuery } from "../types/part.types.js";
+import type {
+  CreatePartInput,
+  PartSearchQuery,
+  UpdatePartInput,
+} from "../types/part.types.js";
 
 export async function createPartController(
   req: Request,
@@ -22,7 +26,7 @@ export async function createPartController(
 ): Promise<void> {
   try {
     const input = res.locals.validated as CreatePartInput;
-    const result = await createPart(input);
+    const result = await createPart(input, String(req.user?.sub));
     sendOk(res, result, null, 201);
   } catch (err) {
     next(err);
@@ -48,24 +52,26 @@ export async function listPartsController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const query = res.locals.validated as ListPartsQuery;
-    const { items, total } = await listParts(query.page, query.limit);
-    sendOk(res, items, { page: query.page, limit: query.limit, total });
+    const query = res.locals.validated as PartSearchQuery;
+    const data = await listParts(query);
+    sendOk(res, data, {
+      page: data.page,
+      limit: data.limit,
+      total: data.total,
+    });
   } catch (err) {
     next(err);
   }
 }
 
-export async function setPartSupplierController(
+export async function updatePartController(
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { supplierId } = res.locals.validated as {
-      supplierId: string | null;
-    };
-    sendOk(res, await setPartSupplier(String(req.params.sku), supplierId));
+    const input = res.locals.validated as UpdatePartInput;
+    sendOk(res, await updatePart(String(req.params.sku), input));
   } catch (err) {
     next(err);
   }

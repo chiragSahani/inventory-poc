@@ -16,6 +16,11 @@ export interface PartDto {
   price?: number;
   priceSource?: string;
   supplierId?: string;
+  printedAt?: string;
+}
+
+export interface PartListItemDto extends PartDto {
+  onHand: number;
 }
 
 export interface PartWithStockDto extends PartDto {
@@ -24,7 +29,7 @@ export interface PartWithStockDto extends PartDto {
 }
 
 export interface CreatePartInput {
-  sku: string;
+  sku?: string;
   name: string;
   partNo?: string;
   category?: string;
@@ -36,6 +41,27 @@ export interface CreatePartInput {
   criticality?: Criticality;
   tracking?: Tracking;
   supplierId?: string;
+  openingStock: number;
+}
+
+export interface UpdatePartInput {
+  name?: string;
+  partNo?: string | null;
+  category?: string | null;
+  machine?: string | null;
+  rack?: string | null;
+  leadDays?: number | null;
+  minStock?: number | null;
+  lifeDays?: number | null;
+  criticality?: Criticality | null;
+  tracking?: Tracking;
+  supplierId?: string | null;
+  price?: number;
+}
+
+export interface PartPatch {
+  set: Record<string, unknown>;
+  unset: Record<string, 1>;
 }
 
 export interface PartInsertDoc {
@@ -79,4 +105,16 @@ export interface PartDetailsUpdate {
 export interface ListPartsQuery {
   page: number;
   limit: number;
+}
+
+export interface PartSearchQuery {
+  q?: string;
+  printed?: "true" | "false";
+  page: number;
+  limit: number;
+}
+
+export interface PartSearchFilter {
+  q?: string;
+  printed?: boolean;
 }

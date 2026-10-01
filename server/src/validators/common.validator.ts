@@ -16,3 +16,12 @@ export const dateOnlySchema = z
   );
 
 export const emptyBodySchema = z.strictObject({}).optional();
+
+export function positiveMoneySchema(label: string): z.ZodNumber {
+  return z
+    .number()
+    .positive()
+    .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, {
+      message: `${label} can have at most 2 decimal places.`,
+    });
+}

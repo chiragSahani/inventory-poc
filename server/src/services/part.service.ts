@@ -1,17 +1,32 @@
-import { toPartDto, toPartInsertDoc } from "../mappers/part.mapper.js";
+import { withTransaction } from "../lib/db.js";
+import {
+  toCreateOpeningMove,
+  toPartDto,
+  toPartInsertDoc,
+  toPartPatch,
+} from "../mappers/part.mapper.js";
 import {
   createPart as createPartInDb,
   findPartById,
-  listParts as listPartsInDb,
-  setPartSupplier as setPartSupplierInDb,
+  searchParts,
+  updatePartFields,
 } from "../repositories/part.repository.js";
+import {
+  insertMove,
+  sumQtyBySku,
+  sumQtyBySkus,
+} from "../repositories/stock-move.repository.js";
 import { findSupplierById } from "../repositories/supplier.repository.js";
 import { AppError } from "../util/app-error.js";
 import type {
   CreatePartInput,
-  PartDto,
+  PartListItemDto,
+  PartSearchFilter,
+  PartSearchQuery,
   PartWithStockDto,
+  UpdatePartInput,
 } from "../types/part.types.js";
+import { allocatePartCodes } from "./part-code.service.js";
 import { getStockOnHand, partCost } from "./stock.service.js";
 
 async function requireSupplier(supplierId: string): Promise<void> {
@@ -19,32 +34,69 @@ async function requireSupplier(supplierId: string): Promise<void> {
     throw new AppError("NOT_FOUND", 404, "Supplier not found.");
 }
 
-export async function setPartSupplier(
-  sku: string,
-  supplierId: string | null,
-): Promise<PartDto> {
-  if (supplierId !== null) await requireSupplier(supplierId);
-  const doc = await setPartSupplierInDb(sku, supplierId);
-  if (!doc) throw new AppError("NOT_FOUND", 404, "Part not found.");
-  return toPartDto(doc);
+function isIdDuplicate(err: unknown): boolean {
+  const e = err as { code?: number; keyPattern?: Record<string, unknown> };
+  return e?.code === 11000 && e.keyPattern?._id !== undefined;
 }
 
-export async function createPart(input: CreatePartInput): Promise<PartDto> {
+function duplicateError(err: unknown, sku: string | undefined): AppError {
+  if (sku !== undefined) {
+    return new AppError(
+      "PART_EXISTS",
+      409,
+      `A part with code ${sku} already exists.`,
+    );
+  }
+  const taken = (err as { keyValue?: { _id?: string } }).keyValue?._id;
+  return new AppError(
+    "PART_EXISTS",
+    409,
+    `Another part took code ${taken ?? "this code"} while saving. Nothing was saved. Please try again.`,
+  );
+}
+
+export async function createPart(
+  input: CreatePartInput,
+  userId: string,
+): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
   try {
-    const doc = await createPartInDb(toPartInsertDoc(input));
-    return toPartDto(doc);
+    const doc = await withTransaction(async (s) => {
+      const sku = input.sku ?? (await allocatePartCodes(1, s))[0];
+      const created = await createPartInDb(toPartInsertDoc(input, sku), s);
+      if (input.openingStock > 0) {
+        await insertMove(
+          toCreateOpeningMove(sku, input.openingStock, userId),
+          s,
+        );
+      }
+      return created;
+    });
+    return { ...toPartDto(doc), onHand: input.openingStock };
   } catch (err) {
-    const mongoErr = err as { code?: number };
-    if (mongoErr.code === 11000) {
-      throw new AppError(
-        "PART_EXISTS",
-        409,
-        `A part with code ${input.sku} already exists.`,
-      );
-    }
-    throw err;
+    if (!isIdDuplicate(err)) throw err;
+    throw duplicateError(err, input.sku);
   }
+}
+
+export async function updatePart(
+  sku: string,
+  input: UpdatePartInput,
+): Promise<PartListItemDto> {
+  if (input.supplierId) await requireSupplier(input.supplierId);
+  const current = await findPartById(sku);
+  if (!current) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  const stored =
+    current.price == null ? null : Number(current.price.toString());
+  const changed =
+    input.price !== undefined &&
+    (stored === null ||
+      Math.round(input.price * 100) !== Math.round(stored * 100));
+  const { set, unset } = toPartPatch(input, changed ? new Date() : null);
+  const hasWrite = Object.keys(set).length + Object.keys(unset).length > 0;
+  const doc = hasWrite ? await updatePartFields(sku, set, unset) : current;
+  if (!doc) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  return { ...toPartDto(doc), onHand: await sumQtyBySku(sku) };
 }
 
 export async function getPartBySku(sku: string): Promise<PartWithStockDto> {
@@ -59,10 +111,20 @@ export async function getPartBySku(sku: string): Promise<PartWithStockDto> {
   return dto;
 }
 
-export async function listParts(
-  page: number,
-  limit: number,
-): Promise<{ items: PartDto[]; total: number }> {
-  const { docs, total } = await listPartsInDb(page, limit);
-  return { items: docs.map(toPartDto), total };
+export async function listParts(query: PartSearchQuery): Promise<{
+  items: PartListItemDto[];
+  total: number;
+  page: number;
+  limit: number;
+}> {
+  const { page, limit } = query;
+  const filter: PartSearchFilter = {
+    q: query.q,
+    printed: query.printed === undefined ? undefined : query.printed === "true",
+  };
+  const { docs, total } = await searchParts(filter, page, limit);
+  const dtos = docs.map(toPartDto);
+  const onHand = await sumQtyBySkus(dtos.map((d) => d.sku));
+  const items = dtos.map((d) => ({ ...d, onHand: onHand.get(d.sku) ?? 0 }));
+  return { items, total, page, limit };
 }
