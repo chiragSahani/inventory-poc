@@ -11,7 +11,7 @@ coverage/
 
 # local-only
 design/
-.claude/settings.local.json
+.claude/
 
 # misc
 *.log
