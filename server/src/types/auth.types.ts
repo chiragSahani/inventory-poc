@@ -6,7 +6,8 @@ export interface AuthUser {
 }
 
 export type LoginInput =
-  { email: string; password: string } | { waPhone: string; password: string };
+  | { email: string; password: string; keepSignedIn?: boolean }
+  | { waPhone: string; password: string; keepSignedIn?: boolean };
 
 export interface SendCodeInput {
   email: string;
@@ -15,9 +16,20 @@ export interface SendCodeInput {
 export interface VerifyCodeInput {
   email: string;
   code: string;
+  keepSignedIn?: boolean;
 }
 
-export interface LoginResultDto {
-  token: string;
-  user: { name: string; role: Role };
+export interface SessionUserDto {
+  id: string;
+  name: string;
+  role: Role;
 }
+
+export interface SessionDto {
+  accessToken: string;
+  user: SessionUserDto;
+}
+
+export type IssuedSession = SessionDto & {
+  refresh: { token: string; expiresAt: Date; keepSignedIn: boolean };
+};

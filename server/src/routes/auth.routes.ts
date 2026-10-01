@@ -2,6 +2,8 @@ import { Router } from "express";
 
 import {
   loginController,
+  logoutController,
+  refreshController,
   sendCodeController,
   verifyCodeController,
 } from "../controllers/auth.controller.js";
@@ -9,6 +11,7 @@ import {
   codeSendLimiter,
   codeVerifyLimiter,
   loginLimiter,
+  refreshLimiter,
 } from "../middleware/rate-limit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -37,3 +40,5 @@ authRouter.post(
   validate(verifyCodeSchema, "body"),
   verifyCodeController,
 );
+authRouter.post("/refresh", refreshLimiter, refreshController);
+authRouter.post("/logout", logoutController);
