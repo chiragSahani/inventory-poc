@@ -150,7 +150,9 @@ export function parseRegisterLayout(rows: unknown[][]): RegisterLayout {
 }
 
 function wholeCell(v: unknown, allowNegative: boolean): number | null | "bad" {
-  if (typeof v === "number") return Number.isInteger(v) ? v : "bad";
+  if (typeof v === "number") {
+    return Number.isInteger(v) && (allowNegative || v >= 0) ? v : "bad";
+  }
   const text = cleanText(v);
   if (text === null || text === "-") return null;
   const re = allowNegative ? /^-?\d+$/ : /^\d+$/;
