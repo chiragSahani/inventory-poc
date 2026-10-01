@@ -1,0 +1,52 @@
+import { http, HttpResponse } from "msw";
+import { server } from "./server";
+import { session } from "./utils";
+import type { Part, PartsPage } from "../lib/parts";
+import type { Role } from "../lib/auth";
+
+export const part = (overrides: Partial<Part> = {}): Part => ({
+  sku: "SP-0001",
+  name: "Ball bearing 6205",
+  partNo: "BRG-6205",
+  rack: "R2-B4",
+  onHand: 12,
+  printedAt: null,
+  ...overrides,
+});
+
+export const listOf = (items: Part[], total = items.length, page = 1): PartsPage => ({
+  items,
+  total,
+  page,
+  limit: 25,
+});
+
+export function signIn(role: Role): void {
+  server.use(http.post("/api/auth/refresh", () => HttpResponse.json(session(role))));
+}
+
+// Records each request to GET /api/parts (search string) and answers with `body`.
+export function serveList(body: PartsPage | ((search: URLSearchParams) => PartsPage)): string[] {
+  const seen: string[] = [];
+  server.use(
+    http.get("/api/parts", ({ request }) => {
+      const search = new URL(request.url).searchParams;
+      seen.push(`?${search}`);
+      return HttpResponse.json(typeof body === "function" ? body(search) : body);
+    }),
+  );
+  return seen;
+}
+
+export function servePart(p: Part): void {
+  server.use(
+    http.get("/api/parts/:sku", () => HttpResponse.json(p)),
+    http.get(
+      "/api/parts/:sku/qr.svg",
+      () =>
+        new HttpResponse("<svg xmlns='http://www.w3.org/2000/svg'/>", {
+          headers: { "Content-Type": "image/svg+xml" },
+        }),
+    ),
+  );
+}

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { signOut, useAuth, type Role } from "../lib/auth";
-import { BrandGlyph } from "./BrandGlyph";
+import { BrandLogo } from "./Brand";
 
 interface Item {
   to: string;
@@ -64,11 +64,8 @@ export function AppShell(): ReactElement {
         aria-label="Main"
         className="hidden border-r-[0.5px] border-separator bg-grouped p-4 md:flex md:min-h-dvh md:flex-col"
       >
-        <div className="mb-6 flex items-center gap-2.5 px-3 pt-2 text-[15px] font-semibold">
-          <span className="grid size-8 place-items-center rounded-[8px] bg-primary text-on-primary">
-            <BrandGlyph size={18} />
-          </span>
-          Spare Parts Store
+        <div className="mb-6 px-3 pt-2">
+          <BrandLogo className="h-9" />
         </div>
         {visible.map((i) => (
           <NavLink key={i.to} to={i.to} className={sideLink}>
@@ -88,7 +85,8 @@ export function AppShell(): ReactElement {
         </div>
       </nav>
       <div className="pb-[calc(49px+env(safe-area-inset-bottom))] md:pb-0">
-        <div className="flex justify-end px-4 pt-[env(safe-area-inset-top)] md:hidden">
+        <div className="flex items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:hidden">
+          <BrandLogo className="h-7" />
           <button
             type="button"
             onClick={() => void signOut()}
