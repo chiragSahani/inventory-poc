@@ -1,6 +1,6 @@
 import type { Response } from "express";
 
-import type { Meta } from "../types/http.types.js";
+import type { ErrorDetails, Meta } from "../types/http.types.js";
 
 export function sendOk<T>(
   res: Response,
@@ -16,8 +16,27 @@ export function sendError(
   status: number,
   code: string,
   message: string,
+  details?: ErrorDetails,
+): void {
+  if (details?.retryAfter !== undefined) {
+    res.set("Retry-After", String(details.retryAfter));
+  }
+  res.status(status).json({
+    success: false,
+    data: null,
+    error: { code, message, ...details },
+    meta: null,
+  });
+}
+
+export function sendBinary(
+  res: Response,
+  body: Buffer | string,
+  type: string,
+  headers: Record<string, string>,
 ): void {
   res
-    .status(status)
-    .json({ success: false, data: null, error: { code, message }, meta: null });
+    .status(200)
+    .set({ ...headers, "Content-Type": type })
+    .send(body);
 }

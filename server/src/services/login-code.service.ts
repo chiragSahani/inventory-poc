@@ -10,8 +10,8 @@ import {
 } from "../repositories/login-code.repository.js";
 import { findByEmail } from "../repositories/user.repository.js";
 import { AppError } from "../util/app-error.js";
-import { buildSession } from "./auth.service.js";
-import type { LoginResultDto } from "../types/auth.types.js";
+import { issueSession } from "./auth.service.js";
+import type { IssuedSession } from "../types/auth.types.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_GAP_MS = 30 * 1000;
@@ -52,7 +52,8 @@ export async function sendCode(email: string): Promise<void> {
 export async function verifyCode(
   email: string,
   code: string,
-): Promise<LoginResultDto> {
+  keepSignedIn: boolean,
+): Promise<IssuedSession> {
   const stored = await consumeAttempt(email);
   if (!stored) throw invalidCode();
 
@@ -64,5 +65,5 @@ export async function verifyCode(
   const user = await findByEmail(email);
   if (!user || !user.active) throw invalidCode();
 
-  return buildSession(user);
+  return issueSession(user, keepSignedIn);
 }

@@ -104,9 +104,14 @@ describe("POST /api/auth/code/verify", () => {
     const res = await verify(code);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.user).toEqual({ name: "Store Admin", role: "admin" });
+    expect(String(res.headers["set-cookie"][0])).toMatch(/^refresh_token=/);
+    expect(res.body.data.user).toEqual({
+      id: expect.any(String),
+      name: "Store Admin",
+      role: "admin",
+    });
     const { payload } = await jwtVerify(
-      res.body.data.token,
+      res.body.data.accessToken,
       new TextEncoder().encode(process.env.JWT_SECRET),
     );
     expect(payload.sub).toBe(id);

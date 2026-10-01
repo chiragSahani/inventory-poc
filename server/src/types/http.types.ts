@@ -1,3 +1,5 @@
+export type ErrorDetails = Record<string, number | string[]>;
+
 export interface ErrorBody {
   code: string;
   message: string;
