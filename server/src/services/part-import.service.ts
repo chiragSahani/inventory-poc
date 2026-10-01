@@ -2,7 +2,6 @@ import { withTransaction, type DbSession } from "../lib/db.js";
 import { planRows, type PlanContext } from "../lib/sheets/parts-plan.js";
 import { readSheet } from "../lib/sheets/read-sheet.js";
 import { resolveMapping } from "../lib/sheets/resolve-mapping.js";
-import { formatPartCode } from "../mappers/part.mapper.js";
 import {
   toDetailsSet,
   toExistingKey,
@@ -13,13 +12,8 @@ import {
   toSupplierName,
 } from "../mappers/part-import.mapper.js";
 import {
-  bumpCounterBy,
-  raiseCounter,
-} from "../repositories/counter.repository.js";
-import {
   insertParts,
   listPartKeys,
-  maxSpCodeNumber,
   updatePartDetails,
 } from "../repositories/part.repository.js";
 import {
@@ -34,14 +28,13 @@ import type {
   PreviewImportInput,
 } from "../types/part-import.types.js";
 import { AppError } from "../util/app-error.js";
+import { allocatePartCodes } from "./part-code.service.js";
 
 const MONGO_DUPLICATE_KEY = 11000;
 
 async function loadContext(session?: DbSession): Promise<PlanContext> {
-  const [keys, suppliers] = await Promise.all([
-    listPartKeys(session),
-    listSupplierNames(session),
-  ]);
+  const keys = await listPartKeys(session);
+  const suppliers = await listSupplierNames(session);
   const existing = keys.map(toExistingKey);
   const onHand = await sumQtyBySkus(
     existing.map((p) => p.sku),
@@ -62,18 +55,6 @@ export async function previewImport(
     grid.warnings,
     planned.map(toRowDto),
     false,
-  );
-}
-
-async function allocateCodes(
-  count: number,
-  session: DbSession,
-): Promise<string[]> {
-  if (count === 0) return [];
-  await raiseCounter("part_seq", await maxSpCodeNumber(session), session);
-  const end = await bumpCounterBy("part_seq", count, session);
-  return Array.from({ length: count }, (_, i) =>
-    formatPartCode(end - count + 1 + i),
   );
 }
 
@@ -131,7 +112,10 @@ export async function commitImport(
       const planned = planRows(grid.rows, mapping, await loadContext(session));
       assertNoErrors(planned);
       const adds = planned.filter((r) => r.action === "add").length;
-      const coded = assignCodes(planned, await allocateCodes(adds, session));
+      const coded = assignCodes(
+        planned,
+        await allocatePartCodes(adds, session),
+      );
       await writePlan(coded, input.userId, session);
       return coded;
     });
