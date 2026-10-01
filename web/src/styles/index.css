@@ -1,34 +1,9 @@
 @import "tailwindcss";
 
-/* Colours the reference uses outside apple-tokens.css. The product cards sit on the
-   deep-steel panel in both themes, so their palette stays light on purpose. */
-:root {
-  --on-panel: #ffffff;
-  --card: #ffffff;
-  --card-label: #1d1d1f;
-  --card-label-2: #6e6e73;
-  --card-label-3: #86868b;
-  --card-border: #d2d2d7;
-  --card-track: #e5e5ea;
-  --card-accent: #3a5a80;
-  --card-danger: #c4302b;
-  --chip-steel: #eef2f7;
-  --chip-danger: #fbedec;
-  --segment: #eeeef0;
-  --segment-on: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --segment: #1c1c1e;
-    --segment-on: #3a3a3c;
-  }
-}
-
 @theme inline {
   --color-primary: var(--primary);
   --color-panel: var(--panel);
   --color-on-primary: var(--on-primary);
-  --color-on-panel: var(--on-panel);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --color-success: var(--success);
@@ -41,27 +16,42 @@
   --color-row: var(--row);
   --color-separator: var(--separator);
   --color-field: var(--field-border);
-  --color-card: var(--card);
-  --color-card-label: var(--card-label);
-  --color-card-label-2: var(--card-label-2);
-  --color-card-label-3: var(--card-label-3);
-  --color-card-border: var(--card-border);
-  --color-card-track: var(--card-track);
-  --color-card-accent: var(--card-accent);
-  --color-card-danger: var(--card-danger);
-  --color-chip-steel: var(--chip-steel);
-  --color-chip-danger: var(--chip-danger);
-  --color-segment: var(--segment);
-  --color-segment-on: var(--segment-on);
+  --color-stage: var(--stage);
+  --color-warm: var(--warm);
+  --color-brand: var(--brand-red);
+  --color-brand-tint: var(--brand-red-tint);
+  --color-ink: var(--brand-ink);
+  --color-paper: var(--brand-paper);
+  --color-glass: var(--glass);
+  --color-fill: var(--fill);
+  --color-track: var(--track);
+  --color-well: var(--well);
+  --color-hair: var(--hair);
   --font-sans: var(--font);
   --radius-ui: var(--radius);
-  --radius-icon: var(--radius-icon);
-  --shadow-card: 0 18px 40px rgb(0 0 0 / 0.28);
+  --shadow-icon:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.25),
+    0 6px 14px rgb(var(--shadow-rgb) / 0.18);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.2),
+    0 8px 18px rgb(var(--shadow-rgb) / 0.16);
+  --shadow-seg: inset 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-thumb:
+    0 0 0 0.5px rgb(var(--shadow-rgb) / 0.06), 0 1px 2px rgb(var(--shadow-rgb) / 0.14),
+    0 3px 8px rgb(var(--shadow-rgb) / 0.08);
+  --shadow-field: inset 0 0 0 1px var(--hair), 0 1px 1px rgb(var(--shadow-rgb) / 0.03);
+  --shadow-field-focus:
+    inset 0 0 0 1.5px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  --shadow-field-error: inset 0 0 0 1.5px var(--danger);
+  --shadow-soft: 0 1px 2px rgb(var(--warm-rgb) / 0.06), 0 8px 24px rgb(var(--warm-rgb) / 0.07);
   --breakpoint-md: 760px;
   --breakpoint-lg: 1000px;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
   html,
   body,
   #root {
@@ -71,25 +61,53 @@
   body {
     font-family: var(--font);
     color: var(--label);
-    background: var(--bg-grouped);
+    background: var(--stage);
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.01em;
-  }
-  @media (min-width: 760px) {
-    body {
-      background: var(--bg);
-    }
   }
   :focus-visible {
     outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
     outline-offset: 2px;
-    border-radius: 8px;
+    border-radius: 10px;
   }
   input:focus-visible {
     outline: none;
   }
+  input:-webkit-autofill,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--label);
+    box-shadow: 0 0 0 1000px var(--fill) inset;
+  }
   ::selection {
     background: color-mix(in srgb, var(--accent) 28%, transparent);
     color: inherit;
+  }
+}
+
+/* The glass sheet: frost + 1px rim + specular edges + layered shadow, all plain CSS. */
+@layer components {
+  .glass-sheet {
+    position: relative;
+    background: var(--sheet);
+    backdrop-filter: blur(26px) saturate(1.6);
+    -webkit-backdrop-filter: blur(26px) saturate(1.6);
+    box-shadow:
+      0 1px 1px rgb(var(--shadow-rgb) / 0.04),
+      0 8px 24px rgb(var(--shadow-rgb) / 0.08),
+      0 32px 80px rgb(var(--shadow-rgb) / 0.12),
+      inset 0 0 0 1px var(--rim),
+      inset 0 1.5px 1px var(--spec-1),
+      inset 2px 3px 8px -3px var(--spec-1),
+      inset -2px -3px 8px -3px var(--spec-2);
+  }
+  /* Chromium only: the backdrop bends in the outer rim. See GlassSheet. */
+  .glass-sheet.refract {
+    backdrop-filter: url(#glass-refract) blur(7px) saturate(1.6);
+    -webkit-backdrop-filter: url(#glass-refract) blur(7px) saturate(1.6);
+  }
+  .glass-sheet.solid {
+    background: color-mix(in srgb, var(--fill) 96%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

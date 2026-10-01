@@ -1,0 +1,19 @@
+/* Accretion Industries brand tokens. Sampled from the company logo.
+   Layer 1: the raw brand palette. Layer 2: the semantic roles components use.
+   Components never name a brand colour; they use the roles (primary, accent, label ...). */
+:root {
+  /* 1. Brand palette */
+  --brand-red: #fc2c24; /* logo red: mark, wordmark, large graphics */
+  --brand-red-strong: #d9261e; /* same hue, 4.9:1 on white: buttons and small text */
+  --brand-red-tint: rgb(252 44 36 / 0.1); /* soft red fill: chips, hover, backdrop */
+  --brand-ink: #10100c; /* logo black: text, bar of the mark, "INDUSTRIES" */
+  --brand-ink-soft: #3a3835; /* secondary dark */
+  --brand-paper: #fbf9f7; /* warm white behind the glass */
+
+  /* 2. Semantic roles */
+  --primary: var(--brand-red-strong); /* main buttons */
+  --accent: var(--brand-red-strong); /* links, focus rings, caret, active nav */
+  --panel: var(--brand-ink); /* dark surfaces */
+  --label: var(--brand-ink); /* body text */
+  --danger: #b42318; /* errors: deeper than the brand red so the two stay apart */
+}

@@ -28,7 +28,7 @@ describe("route guards", () => {
 
   it("should send a signed-out visitor to sign in", async () => {
     renderApp("/requests");
-    expect(await screen.findByLabelText("Phone number")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
   });
 
   it("should clear the token and return to sign in when Sign out is pressed", async () => {
@@ -36,7 +36,7 @@ describe("route guards", () => {
     renderApp("/requests");
     await screen.findByRole("heading", { name: "Requests" });
     await userEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0]!);
-    expect(await screen.findByLabelText("Phone number")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
     expect(getAccessToken()).toBeNull();
   });
 });

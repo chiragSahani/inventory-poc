@@ -5,7 +5,9 @@ import { AppRoutes } from "../App";
 import type { Role, Session } from "../lib/auth";
 
 export function renderApp(route: string): ReturnType<typeof render> {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[route]}>

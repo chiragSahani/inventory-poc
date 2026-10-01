@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import { push } from "../lib/motion";
 import { homeFor, startSession, useAuth, type Role, type Session } from "../lib/auth";
 import { AuthLayout } from "../components/AuthLayout";
-import { PhonePasswordForm } from "../components/PhonePasswordForm";
+import { EmailPasswordForm } from "../components/EmailPasswordForm";
 import { SuccessCheck } from "../components/SuccessCheck";
 
 type Step = "password" | "done";
@@ -43,7 +43,7 @@ function LoginFlow({ onSignedIn, onDone }: FlowProps): ReactElement {
     <div ref={root} className="grid w-full">
       {step === "password" || leaving === "password" ? (
         <div data-step="password" className={cell}>
-          <PhonePasswordForm onSignedIn={signedIn} />
+          <EmailPasswordForm onSignedIn={signedIn} />
         </div>
       ) : null}
       {step === "done" ? (

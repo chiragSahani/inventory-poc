@@ -10,8 +10,8 @@ interface Props {
 }
 
 const toneClass = {
-  danger: "text-[13px] text-danger md:text-left",
-  info: "text-center text-[15px] text-label-2",
+  danger: "text-[12px] text-danger md:text-left",
+  info: "text-center text-[14px] text-label-2",
 };
 
 export function FormMessage({ id, text, tone = "danger" }: Props): ReactElement {

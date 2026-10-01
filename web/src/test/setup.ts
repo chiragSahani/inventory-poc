@@ -25,6 +25,13 @@ Object.defineProperty(SVGElement.prototype, "getTotalLength", {
   value: (): number => 20,
 });
 
+// jsdom has no canvas; the refraction map is skipped when getContext returns null.
+HTMLCanvasElement.prototype.getContext = (): null => null;
+
+// jsdom has no blob URLs; PDFs and QR images are shown from them.
+URL.createObjectURL = (): string => "blob:test";
+URL.revokeObjectURL = (): void => undefined;
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();

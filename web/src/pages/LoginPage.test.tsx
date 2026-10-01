@@ -5,16 +5,15 @@ import { describe, expect, it } from "vitest";
 import { server } from "../test/server";
 import { renderApp, session } from "../test/utils";
 import { getAccessToken, type Role } from "../lib/auth";
-import { formatPhone } from "../components/PhonePasswordForm";
 
 async function fillAndSubmit(): Promise<void> {
-  await userEvent.type(await screen.findByLabelText("Phone number"), "9800000003");
+  await userEvent.type(await screen.findByLabelText("Email"), "Asha@Shop.com");
   await userEvent.type(screen.getByLabelText("Password"), "secret");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 describe("sign-in", () => {
-  it("should show the message with tries left and keep the phone number when the password is wrong", async () => {
+  it("should show the message with tries left and keep the email when the password is wrong", async () => {
     server.use(
       http.post("/api/auth/login", () =>
         HttpResponse.json({ error: "Invalid credentials", triesLeft: 2 }, { status: 401 }),
@@ -22,10 +21,8 @@ describe("sign-in", () => {
     );
     renderApp("/login");
     await fillAndSubmit();
-    expect(
-      await screen.findByText("That number and password don't match. 2 tries left."),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Phone number")).toHaveValue("98000 00003");
+    expect(await screen.findByText("That email and password don't match. 2 tries left.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("Asha@Shop.com");
     const pw = screen.getByLabelText("Password") as HTMLInputElement;
     expect(pw).toHaveFocus();
     expect(pw.selectionEnd).toBe(6);
@@ -60,7 +57,7 @@ describe("sign-in", () => {
     await fillAndSubmit();
     expect(await screen.findByRole("heading", { name: "Signed in" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: page })).toBeInTheDocument();
-    expect(body).toEqual({ phone: "+919800000003", password: "secret" });
+    expect(body).toEqual({ email: "asha@shop.com", password: "secret" });
     expect(getAccessToken()).toBe("tok-1");
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
@@ -73,12 +70,6 @@ describe("sign-in", () => {
     expect(screen.getByRole("status", { name: "" })).toHaveTextContent(/Coming soon/);
   });
 
-  it("should show Coming soon when the WhatsApp code link is pressed", async () => {
-    renderApp("/login");
-    await userEvent.click(await screen.findByRole("button", { name: "Sign in with a WhatsApp code" }));
-    expect(screen.getByText(/Coming soon/)).toBeInTheDocument();
-  });
-
   it("should skip the form when the silent refresh finds a session", async () => {
     server.use(http.post("/api/auth/refresh", () => HttpResponse.json(session("store"))));
     renderApp("/login");
@@ -86,9 +77,15 @@ describe("sign-in", () => {
   });
 });
 
-describe("formatPhone", () => {
-  it("should keep the last 10 digits when a number with a country code is pasted", () => {
-    expect(formatPhone("+91 98000 00003")).toBe("98000 00003");
-    expect(formatPhone("980")).toBe("980");
+describe("email check", () => {
+  it("should ask for a valid email and send nothing when the address is malformed", async () => {
+    let called = false;
+    server.use(http.post("/api/auth/login", () => ((called = true), HttpResponse.json(session("admin")))));
+    renderApp("/login");
+    await userEvent.type(await screen.findByLabelText("Email"), "asha@");
+    await userEvent.type(screen.getByLabelText("Password"), "secret");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(/Enter a valid email address/)).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 });

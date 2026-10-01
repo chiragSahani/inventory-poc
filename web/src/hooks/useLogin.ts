@@ -2,7 +2,7 @@ import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import type { Session } from "../lib/auth";
 
 export interface Credentials {
-  phone: string;
+  email: string;
   password: string;
 }
 
