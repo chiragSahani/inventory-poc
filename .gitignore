@@ -1,0 +1,18 @@
+# deps & build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# local-only
+design/
+.claude/settings.local.json
+
+# misc
+*.log
+.DS_Store

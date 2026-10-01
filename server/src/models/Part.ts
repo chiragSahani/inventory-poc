@@ -1,0 +1,29 @@
+import { Schema, model, Types, type InferSchemaType } from "mongoose";
+
+const partSchema = new Schema(
+  {
+    _id: { type: String, required: true },
+    name: { type: String, required: true },
+    part_no: { type: String },
+    category: { type: String },
+    machine: { type: String },
+    rack: { type: String },
+    supplier_id: { type: Types.ObjectId, ref: "Supplier" },
+    lead_days: { type: Number },
+    min_stock: { type: Number },
+    life_days: { type: Number },
+    criticality: { type: String, enum: ["Vital", "Essential", "Desirable"] },
+    tracking: { type: String, enum: ["bulk", "serial"], default: "bulk" },
+    price: { type: Schema.Types.Decimal128 },
+    price_source: { type: String },
+    price_at: { type: Date },
+  },
+  {
+    timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+    collection: "parts",
+    _id: false,
+  },
+);
+
+export type PartDoc = InferSchemaType<typeof partSchema>;
+export const Part = model("Part", partSchema);

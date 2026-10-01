@@ -1,0 +1,41 @@
+/* "Graphite & Steel" — the Spare Parts Store palette.
+   Flat: no gradients, no blur, no decorative shadows. Motion lives in motion.ts (GSAP).
+   Names are semantic, so components never mention a hex value. */
+:root {
+  --primary: #1d1d1f;
+  --panel: #1c2b3c;
+  --on-primary: #ffffff;
+  --accent: #3a5a80;
+  --danger: #c4302b;
+  --success: #2e7d5b;
+  --label: #1d1d1f;
+  --label-2: #6e6e73;
+  --label-3: #86868b;
+  --label-4: #c7c7cc;
+  --bg-grouped: #f5f5f7;
+  --bg: #ffffff;
+  --row: #ffffff;
+  --separator: #d2d2d7;
+  --field-border: #d2d2d7;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --radius: 12px;
+  --radius-icon: 22.5%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #f5f5f7;
+    --on-primary: #1d1d1f;
+    --accent: #8fb0d6;
+    --danger: #ff6b61;
+    --success: #5fbf8f;
+    --label: #f5f5f7;
+    --label-2: #a1a1a6;
+    --label-3: #86868b;
+    --label-4: #48484a;
+    --bg-grouped: #000000;
+    --bg: #000000;
+    --row: #1c1c1e;
+    --separator: #38383a;
+    --field-border: #424245;
+  }
+}

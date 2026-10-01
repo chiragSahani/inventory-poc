@@ -1,0 +1,103 @@
+import { useSyncExternalStore } from "react";
+
+export type Role = "admin" | "manager" | "store" | "mechanic" | "supplier";
+
+export interface User {
+  id: string;
+  name: string;
+  role: Role;
+}
+
+export interface Session {
+  accessToken: string;
+  user: User;
+}
+
+export type AuthState = { status: "checking" } | { status: "signedOut" } | { status: "signedIn"; user: User };
+
+// The access token lives only in this module. The refresh token is an httpOnly cookie.
+let accessToken: string | null = null;
+let state: AuthState = { status: "checking" };
+let refreshing: Promise<boolean> | null = null;
+const listeners = new Set<() => void>();
+
+function setState(next: AuthState): void {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useAuth(): AuthState {
+  return useSyncExternalStore(subscribe, () => state);
+}
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
+export function startSession(session: Session): void {
+  accessToken = session.accessToken;
+  setState({ status: "signedIn", user: session.user });
+}
+
+export function endSession(): void {
+  accessToken = null;
+  setState({ status: "signedOut" });
+}
+
+export function resetAuth(): void {
+  accessToken = null;
+  refreshing = null;
+  state = { status: "checking" };
+}
+
+export function homeFor(role: Role): string {
+  return role === "store" ? "/scan" : "/requests";
+}
+
+// Concurrent 401s share one refresh request.
+export function refresh(): Promise<boolean> {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
+    .then(async (res) => {
+      if (!res.ok) throw new Error("refresh failed");
+      startSession((await res.json()) as Session);
+      return true;
+    })
+    .catch(() => {
+      endSession();
+      return false;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+function send(path: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  return fetch(path, { ...init, headers, credentials: "include" });
+}
+
+// On a 401: refresh once and retry once. If either fails, the user is signed out.
+export async function api(path: string, init: RequestInit = {}): Promise<Response> {
+  const res = await send(path, init);
+  if (res.status !== 401) return res;
+  if (!(await refresh())) return res;
+  const retry = await send(path, init);
+  if (retry.status === 401) endSession();
+  return retry;
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await send("/api/auth/logout", { method: "POST" });
+  } catch {
+    // Signing out locally still matters when the server can't be reached.
+  }
+  endSession();
+}

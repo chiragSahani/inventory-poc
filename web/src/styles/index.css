@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* Colours the reference uses outside apple-tokens.css. The product cards sit on the
+   deep-steel panel in both themes, so their palette stays light on purpose. */
+:root {
+  --on-panel: #ffffff;
+  --card: #ffffff;
+  --card-label: #1d1d1f;
+  --card-label-2: #6e6e73;
+  --card-label-3: #86868b;
+  --card-border: #d2d2d7;
+  --card-track: #e5e5ea;
+  --card-accent: #3a5a80;
+  --card-danger: #c4302b;
+  --chip-steel: #eef2f7;
+  --chip-danger: #fbedec;
+  --segment: #eeeef0;
+  --segment-on: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --segment: #1c1c1e;
+    --segment-on: #3a3a3c;
+  }
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-panel: var(--panel);
+  --color-on-primary: var(--on-primary);
+  --color-on-panel: var(--on-panel);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-label: var(--label);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-label-4: var(--label-4);
+  --color-grouped: var(--bg-grouped);
+  --color-page: var(--bg);
+  --color-row: var(--row);
+  --color-separator: var(--separator);
+  --color-field: var(--field-border);
+  --color-card: var(--card);
+  --color-card-label: var(--card-label);
+  --color-card-label-2: var(--card-label-2);
+  --color-card-label-3: var(--card-label-3);
+  --color-card-border: var(--card-border);
+  --color-card-track: var(--card-track);
+  --color-card-accent: var(--card-accent);
+  --color-card-danger: var(--card-danger);
+  --color-chip-steel: var(--chip-steel);
+  --color-chip-danger: var(--chip-danger);
+  --color-segment: var(--segment);
+  --color-segment-on: var(--segment-on);
+  --font-sans: var(--font);
+  --radius-ui: var(--radius);
+  --radius-icon: var(--radius-icon);
+  --shadow-card: 0 18px 40px rgb(0 0 0 / 0.28);
+  --breakpoint-md: 760px;
+  --breakpoint-lg: 1000px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    min-height: 100dvh;
+  }
+  body {
+    font-family: var(--font);
+    color: var(--label);
+    background: var(--bg-grouped);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  @media (min-width: 760px) {
+    body {
+      background: var(--bg);
+    }
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  input:focus-visible {
+    outline: none;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+    color: inherit;
+  }
+}
