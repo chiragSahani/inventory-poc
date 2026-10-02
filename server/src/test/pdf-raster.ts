@@ -1,6 +1,12 @@
 import { inflateSync } from "node:zlib";
 
-import jsQR from "jsqr";
+import jsQRModule from "jsqr";
+
+const jsQR = (
+  typeof jsQRModule === "function"
+    ? jsQRModule
+    : (jsQRModule as { default: typeof jsQRModule.default }).default
+) as typeof jsQRModule.default;
 
 export interface DeviceRect {
   x0: number;

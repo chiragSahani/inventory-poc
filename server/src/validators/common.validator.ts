@@ -21,7 +21,8 @@ export function positiveMoneySchema(label: string): z.ZodNumber {
   return z
     .number()
     .positive()
-    .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, {
+    .max(99_999_999.99, { message: `${label} is too large.` })
+    .refine((n) => Number(n.toFixed(2)) === n, {
       message: `${label} can have at most 2 decimal places.`,
     });
 }
