@@ -22,6 +22,6 @@ export function RequireAuth(): ReactElement {
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }): ReactElement {
   const auth = useAuth();
   if (auth.status !== "signedIn") return <Navigate to="/login" replace />;
-  if (!roles.includes(auth.user.role)) return <Navigate to={homeFor(auth.user.role)} replace />;
+  if (!roles.includes(auth.user.role)) return <Navigate to={homeFor()} replace />;
   return <>{children}</>;
 }

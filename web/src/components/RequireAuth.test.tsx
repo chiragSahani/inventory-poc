@@ -7,14 +7,18 @@ import { renderApp, session } from "../test/utils";
 import { getAccessToken, type Role } from "../lib/auth";
 
 function signedInAs(role: Role): void {
-  server.use(http.post("/api/auth/refresh", () => HttpResponse.json(session(role))));
+  server.use(
+    http.post("/api/auth/refresh", () =>
+      HttpResponse.json({ success: true, data: session(role), error: null, meta: null }),
+    ),
+  );
 }
 
 describe("route guards", () => {
-  it("should send a store user from /users to Scan", async () => {
+  it("should send a store user from /users to the dashboard", async () => {
     signedInAs("store");
     renderApp("/users");
-    expect(await screen.findByRole("heading", { name: "Scan" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Users" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
   });

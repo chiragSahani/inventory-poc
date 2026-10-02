@@ -1,0 +1,29 @@
+/* Accretion Inventory design tokens, light theme only (from the design system's tokens.json).
+   Everything is defined once on :root. To add a dark theme later, override these variables under a
+   [data-theme="dark"] selector; components only use the variables and need no change. */
+:root {
+  color-scheme: light;
+  --canvas: #faf7f5;
+  --sidebar: #f4efe6;
+  --surface: #ffffff;
+  --border: #e9e3da;
+  --border-control: #8c877e;
+  --input-border: #ddd7cd; /* the light stroke round an input box: between border and border-control */
+  --ink: #0e0e0b;
+  --ink-muted: #5b5b60;
+  --brand: #f8101c;
+  --brand-text: #cd0f18;
+  --action: #cd0f18;
+  --action-hover: #a80c13;
+  --on-action: #ffffff;
+  --brand-tint: #fdecec;
+  --focus-ring: #0e0e0b;
+  --danger-bg: #fde8e9;
+  --danger-text: #b3101a;
+  --warn-bg: #fff1d6;
+  --warn-text: #7a4a00;
+  --ok-bg: #e4f3e8;
+  --ok-text: #1b6b38;
+  --neutral-bg: #efeae1;
+  --shadow-card: 0 1px 2px rgb(40 28 10 / 0.05), 0 6px 20px rgb(40 28 10 / 0.06);
+}

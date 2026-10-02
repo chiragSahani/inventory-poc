@@ -29,6 +29,17 @@ async function failure(res: Response): Promise<HttpError> {
   return new HttpError(res.status, message);
 }
 
+// The backend wraps replies as { success, data, error, meta }. Lists come back as data: [] plus
+// meta { page, limit, total }, which is reshaped to { items, page, limit, total }. Bare JSON passes through.
+async function readBody<T>(res: Response): Promise<T> {
+  const body = (await res.json()) as unknown;
+  if (!body || typeof body !== "object" || typeof (body as { success?: unknown }).success !== "boolean") {
+    return body as T;
+  }
+  const { data, meta } = body as { data: unknown; meta: Record<string, unknown> | null };
+  return (Array.isArray(data) ? { items: data, ...meta } : data) as T;
+}
+
 async function request(path: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
@@ -41,7 +52,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 }
 
 export async function getJson<T>(path: string): Promise<T> {
-  return (await (await request(path, {})).json()) as T;
+  return readBody<T>(await request(path, {}));
 }
 
 export async function sendJson<T>(path: string, method: "POST" | "PATCH", body: unknown): Promise<T> {
@@ -50,11 +61,11 @@ export async function sendJson<T>(path: string, method: "POST" | "PATCH", body: 
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return (await res.json()) as T;
+  return readBody<T>(res);
 }
 
 export async function sendForm<T>(path: string, form: FormData): Promise<T> {
-  return (await (await request(path, { method: "POST", body: form })).json()) as T;
+  return readBody<T>(await request(path, { method: "POST", body: form }));
 }
 
 export async function fetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {

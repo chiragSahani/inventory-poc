@@ -3,7 +3,7 @@
 :root {
   --on-primary: #ffffff;
   --success: #2e7d5b;
-  --label-2: #6e6e73;
+  --label-2: var(--ink-muted);
   --label-3: #86868b;
   --label-4: #c7c7cc;
   --bg-grouped: #f6f2eb;
@@ -16,19 +16,13 @@
   --radius-icon: 22.5%;
 }
 
-/* Glass sheet sign-in (light only). Backdrop is a soft colour field and spare parts; the sheet is the only glass. */
+/* Surfaces. */
 :root {
-  --stage: var(--brand-paper);
-  --sheet: rgb(255 255 255 / 0.62);
-  --fill: #ffffff;
+  --stage: var(--canvas);
+  --fill: var(--surface);
   --hair: rgb(16 24 40 / 0.1);
   --track: rgb(16 24 40 / 0.065);
-  --spec-1: rgb(255 255 255 / 0.95);
-  --spec-2: rgb(255 255 255 / 0.55);
-  --rim: rgb(255 255 255 / 0.6);
   --shadow-rgb: 16 24 40;
   --well: #f1eee8;
   --warm-rgb: 84 66 40;
-  --warm: #f0dccd;
-  --glass: rgb(255 255 255 / 0.55);
 }

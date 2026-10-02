@@ -22,7 +22,11 @@ export const listOf = (items: Part[], total = items.length, page = 1): PartsPage
 });
 
 export function signIn(role: Role): void {
-  server.use(http.post("/api/auth/refresh", () => HttpResponse.json(session(role))));
+  server.use(
+    http.post("/api/auth/refresh", () =>
+      HttpResponse.json({ success: true, data: session(role), error: null, meta: null }),
+    ),
+  );
 }
 
 // Records each request to GET /api/parts (search string) and answers with `body`.

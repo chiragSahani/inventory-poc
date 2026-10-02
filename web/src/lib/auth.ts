@@ -13,6 +13,11 @@ export interface Session {
   user: User;
 }
 
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T | null;
+}
+
 export type AuthState = { status: "checking" } | { status: "signedOut" } | { status: "signedIn"; user: User };
 
 // The access token lives only in this module. The refresh token is an httpOnly cookie.
@@ -39,6 +44,23 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
+export function sessionFromResponse(body: unknown): Session {
+  const envelope = body as Partial<ApiEnvelope<unknown>>;
+  const data = envelope.data as Partial<Session> | null | undefined;
+  if (
+    envelope.success !== true ||
+    !data ||
+    typeof data.accessToken !== "string" ||
+    !data.user ||
+    typeof data.user.id !== "string" ||
+    typeof data.user.name !== "string" ||
+    typeof data.user.role !== "string"
+  ) {
+    throw new Error("Invalid session response");
+  }
+  return data as Session;
+}
+
 export function startSession(session: Session): void {
   accessToken = session.accessToken;
   setState({ status: "signedIn", user: session.user });
@@ -55,8 +77,8 @@ export function resetAuth(): void {
   state = { status: "checking" };
 }
 
-export function homeFor(role: Role): string {
-  return role === "store" ? "/scan" : "/requests";
+export function homeFor(): string {
+  return "/dashboard";
 }
 
 // Concurrent 401s share one refresh request.
@@ -64,7 +86,7 @@ export function refresh(): Promise<boolean> {
   refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
     .then(async (res) => {
       if (!res.ok) throw new Error("refresh failed");
-      startSession((await res.json()) as Session);
+      startSession(sessionFromResponse(await res.json()));
       return true;
     })
     .catch(() => {

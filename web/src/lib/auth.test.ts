@@ -4,6 +4,18 @@ import { server } from "../test/server";
 import { session } from "../test/utils";
 import { api, getAccessToken, startSession } from "./auth";
 
+function ok(
+  role: "admin",
+  accessToken: string,
+): {
+  success: true;
+  data: ReturnType<typeof session>;
+  error: null;
+  meta: null;
+} {
+  return { success: true, data: session(role, accessToken), error: null, meta: null };
+}
+
 function countCalls(): { me: string[]; refresh: number } {
   const calls = { me: [] as string[], refresh: 0 };
   server.events.on("request:start", ({ request }) => {
@@ -22,7 +34,7 @@ describe("api", () => {
           ? HttpResponse.json({ id: "u1", name: "Asha", role: "admin" })
           : new HttpResponse(null, { status: 401 }),
       ),
-      http.post("/api/auth/refresh", () => HttpResponse.json(session("admin", "new"))),
+      http.post("/api/auth/refresh", () => HttpResponse.json(ok("admin", "new"))),
     );
     const calls = countCalls();
     const res = await api("/api/me");
@@ -45,7 +57,7 @@ describe("api", () => {
     startSession(session("admin", "old"));
     server.use(
       http.get("/api/me", () => new HttpResponse(null, { status: 401 })),
-      http.post("/api/auth/refresh", () => HttpResponse.json(session("admin", "new"))),
+      http.post("/api/auth/refresh", () => HttpResponse.json(ok("admin", "new"))),
     );
     const calls = countCalls();
     await api("/api/me");
@@ -62,7 +74,7 @@ describe("api", () => {
           ? HttpResponse.json({})
           : new HttpResponse(null, { status: 401 }),
       ),
-      http.post("/api/auth/refresh", () => HttpResponse.json(session("admin", "new"))),
+      http.post("/api/auth/refresh", () => HttpResponse.json(ok("admin", "new"))),
     );
     const calls = countCalls();
     await Promise.all([api("/api/me"), api("/api/me")]);

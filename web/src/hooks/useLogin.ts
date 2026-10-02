@@ -1,5 +1,5 @@
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
-import type { Session } from "../lib/auth";
+import { sessionFromResponse, type Session } from "../lib/auth";
 
 export interface Credentials {
   email: string;
@@ -18,12 +18,18 @@ export class LoginError extends Error {
   }
 }
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
+async function readJson(res: Response): Promise<unknown> {
   try {
     return (await res.json()) as Record<string, unknown>;
   } catch {
     return {};
   }
+}
+
+function errorDetails(body: unknown): Record<string, unknown> {
+  if (!body || typeof body !== "object") return {};
+  const error = (body as { error?: unknown }).error;
+  return error && typeof error === "object" ? (error as Record<string, unknown>) : {};
 }
 
 async function login(body: Credentials): Promise<Session> {
@@ -39,13 +45,20 @@ async function login(body: Credentials): Promise<Session> {
     throw new LoginError({ kind: "offline" });
   }
   const data = await readJson(res);
-  if (res.ok) return data as unknown as Session;
+  if (res.ok) {
+    try {
+      return sessionFromResponse(data);
+    } catch {
+      throw new LoginError({ kind: "offline" });
+    }
+  }
+  const details = errorDetails(data);
   if (res.status === 401) {
-    const triesLeft = typeof data.triesLeft === "number" ? data.triesLeft : null;
+    const triesLeft = typeof details.triesLeft === "number" ? details.triesLeft : null;
     throw new LoginError({ kind: "wrong", triesLeft });
   }
   if (res.status === 429) {
-    const retryAfter = typeof data.retryAfter === "number" ? data.retryAfter : 60;
+    const retryAfter = typeof details.retryAfter === "number" ? details.retryAfter : 60;
     throw new LoginError({ kind: "locked", retryAfter });
   }
   throw new LoginError({ kind: "offline" });
