@@ -12,6 +12,7 @@ interface Item {
 
 // 24x24 stroke icons, same style as the brand glyph.
 const items: Item[] = [
+  { to: "/dashboard", label: "Dashboard", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" },
   {
     to: "/scan",
     label: "Scan",
@@ -65,7 +66,7 @@ export function AppShell(): ReactElement {
         className="hidden border-r-[0.5px] border-separator bg-grouped p-4 md:flex md:min-h-dvh md:flex-col"
       >
         <div className="mb-6 px-3 pt-2">
-          <BrandLogo className="h-9" />
+          <BrandLogo className="h-9 w-auto" />
         </div>
         {visible.map((i) => (
           <NavLink key={i.to} to={i.to} className={sideLink}>
@@ -86,7 +87,7 @@ export function AppShell(): ReactElement {
       </nav>
       <div className="pb-[calc(49px+env(safe-area-inset-bottom))] md:pb-0">
         <div className="flex items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:hidden">
-          <BrandLogo className="h-7" />
+          <BrandLogo className="h-7 w-auto" />
           <button
             type="button"
             onClick={() => void signOut()}
