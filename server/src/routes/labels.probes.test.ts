@@ -1,4 +1,4 @@
-import jsQR from "jsqr";
+import jsQRModule from "jsqr";
 import { PNG } from "pngjs";
 import QRCode from "qrcode";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,12 @@ import {
 import { mediaBoxes, pageStreams, parsePage } from "../test/pdf-raster.js";
 import { bearer, call } from "../test/route-helpers.js";
 
+const jsQR = (
+  typeof jsQRModule === "function"
+    ? jsQRModule
+    : (jsQRModule as { default: typeof jsQRModule.default }).default
+) as typeof jsQRModule.default;
+
 const sendLabels = async (body: unknown, role: "admin" | "store" = "admin") =>
   call("post", "/api/labels", await bearer(role), body)
     .buffer(true)
@@ -23,7 +29,12 @@ const getBinary = async (url: string) =>
     .buffer(true)
     .parse(binary);
 
-const jsonOf = (res: { body: unknown }): any =>
+interface ErrBody {
+  success: boolean;
+  error: { code: string; message: string; missing?: string[]; skus?: string[] };
+}
+
+const jsonOf = (res: { body: unknown }): ErrBody =>
   JSON.parse((res.body as Buffer).toString("utf8"));
 
 async function seedCodes(...ids: string[]): Promise<void> {
@@ -194,7 +205,7 @@ describe("label text and PDF well-formedness", () => {
     return { buf, page, box };
   }
 
-  it.each([
+  it.each<[string, Record<string, unknown>]>([
     ["no-space name", { name: "W".repeat(300) }],
     [
       "three sentences",

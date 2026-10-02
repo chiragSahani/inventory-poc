@@ -253,7 +253,7 @@ describe("POST /api/parts probes", () => {
     }
   });
 
-  it.fails("BUG should reject a whitespace-only name", async () => {
+  it("should reject a whitespace-only name", async () => {
     const res = await call("post", "/api/parts", await bearer("admin"), {
       name: "   ",
     });
@@ -261,14 +261,14 @@ describe("POST /api/parts probes", () => {
   });
 });
 
-describe("known bugs (it.fails: turn green-red when fixed)", () => {
-  it.fails("BUG GET /api/parts?q=%00 should not be a 500", async () => {
+describe("validation edge cases", () => {
+  it("should not return a 500 for GET /api/parts?q=%00", async () => {
     await Part.create({ _id: "A", name: "a" });
     const res = await call("get", "/api/parts?q=%00", await bearer("admin"));
     expect(res.status).toBeLessThan(500);
   });
 
-  it.fails("BUG PATCH price 1e21 should be rejected", async () => {
+  it("should reject PATCH price 1e21", async () => {
     await Part.create({ _id: "A", name: "a" });
     const res = await call("patch", "/api/parts/A", await bearer("admin"), {
       price: 1e21,
@@ -276,7 +276,7 @@ describe("known bugs (it.fails: turn green-red when fixed)", () => {
     expect(res.status).toBe(400);
   });
 
-  it.fails("BUG PATCH price with float noise should be rejected", async () => {
+  it("should reject PATCH price with float noise", async () => {
     await Part.create({ _id: "A", name: "a" });
     const res = await call("patch", "/api/parts/A", await bearer("admin"), {
       price: 0.30000000000000004,
@@ -289,7 +289,7 @@ describe("PATCH /api/parts/:sku probes", () => {
   const seed = (extra: Record<string, unknown> = {}) =>
     Part.create({ _id: "SP-0001", name: "Seal", rack: "A", ...extra });
 
-  it.each([
+  it.each<Record<string, unknown>>([
     { name: { $gt: "" } },
     { rack: { $set: 1 } },
     { supplierId: { $ne: null } },
