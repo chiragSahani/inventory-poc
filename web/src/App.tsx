@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { homeFor, refresh, useAuth } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
 import { EmptyPage } from "./pages/EmptyPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { PartsPage } from "./pages/PartsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { ToastProvider } from "./components/Toast";
@@ -12,7 +13,7 @@ import { RequireAuth, RequireRole } from "./components/RequireAuth";
 
 function Home(): ReactElement {
   const auth = useAuth();
-  return <Navigate to={auth.status === "signedIn" ? homeFor(auth.user.role) : "/login"} replace />;
+  return <Navigate to={auth.status === "signedIn" ? homeFor() : "/login"} replace />;
 }
 
 export function AppRoutes(): ReactElement {
@@ -29,6 +30,7 @@ export function AppRoutes(): ReactElement {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route
               path="/scan"
               element={<EmptyPage title="Scan" note="Scan a part's code to issue or receive it." />}
