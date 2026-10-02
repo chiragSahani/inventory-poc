@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { objectIdSchema, positiveMoneySchema } from "./common.validator.js";
 
-const text200 = z.string().min(1).max(200);
+const text200 = z.string().trim().min(1).max(200);
 const leadDays = z.number().int().min(0).max(365);
 const minStock = z.number().int().min(0).max(1_000_000);
 const lifeDays = z.number().int().min(0).max(100_000);
@@ -36,6 +36,7 @@ export const createPartSchema = z.strictObject({
 function clearable(label: string): z.ZodNullable<z.ZodString> {
   return z
     .string()
+    .trim()
     .min(1, `${label} can't be empty; send null to clear it.`)
     .max(200)
     .nullable();
@@ -70,6 +71,9 @@ export const updatePartSchema = z
 export const partSearchQuerySchema = z.object({
   q: z
     .string()
+    .refine((v) => !/\p{Cc}/u.test(v), {
+      message: "Search text has characters that can't be used.",
+    })
     .trim()
     .max(100)
     .optional()
