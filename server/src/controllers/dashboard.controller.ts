@@ -4,12 +4,13 @@ import {
   getInbox,
   getLowStock,
   getMyDay,
-  getPendingRequests,
+  getRequests,
   getRecentMovements,
   getSummary,
 } from "../services/dashboard.service.js";
 import { decideIssueRequest } from "../services/issue-request.service.js";
 import { undoIssueDecision } from "../services/issue-request-undo.service.js";
+import type { RequestQuery } from "../repositories/request-list.repository.js";
 import type { AuthUser } from "../types/auth.types.js";
 import { AppError } from "../util/app-error.js";
 import { sendOk } from "../util/response.util.js";
@@ -35,9 +36,9 @@ export const summaryController = handler(async (_req, res) => {
 });
 
 export const pendingRequestsController = handler(async (_req, res) => {
-  const { limit } = query<{ limit: number }>(res);
-  const { items, total } = await getPendingRequests(limit);
-  sendOk(res, items, { page: 1, limit, total });
+  const q = query<RequestQuery>(res);
+  const { items, total, totals, mechanics } = await getRequests(q);
+  sendOk(res, items, { page: q.page, limit: q.limit, total, totals, mechanics });
 });
 
 export const lowStockController = handler(async (_req, res) => {

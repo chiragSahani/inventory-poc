@@ -5,7 +5,6 @@ import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
 import type { InvoiceKind } from "../types/invoice-draft.types.js";
-import type { VoterRole } from "../types/issue-request.types.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
 const countOf = (field: string): { $ifNull: [{ $first: string }, number] } => ({
@@ -137,62 +136,6 @@ export async function lowStockReport(limit: number): Promise<LowStockReport> {
     out: row?.counts[0]?.out ?? 0,
     items: row?.items ?? [],
   };
-}
-
-export interface PendingRequestRow {
-  _id: string;
-  sku: string;
-  qty: number;
-  created_at: Date;
-  part_name?: string;
-  mechanic?: string;
-  approved_roles: VoterRole[];
-}
-
-export async function listPendingRequests(
-  limit: number,
-): Promise<PendingRequestRow[]> {
-  return IssueRequest.aggregate<PendingRequestRow>([
-    { $match: { status: "pending" } },
-    { $sort: { created_at: 1, _id: 1 } },
-    { $limit: limit },
-    {
-      $lookup: {
-        from: "parts",
-        localField: "sku",
-        foreignField: "_id",
-        as: "part",
-      },
-    },
-    {
-      $lookup: {
-        from: "app_users",
-        localField: "requested_by",
-        foreignField: "_id",
-        as: "user",
-      },
-    },
-    {
-      $project: {
-        sku: 1,
-        qty: 1,
-        created_at: 1,
-        part_name: first("$part.name"),
-        mechanic: first("$user.name"),
-        approved_roles: {
-          $map: {
-            input: {
-              $filter: {
-                input: "$approvals",
-                cond: { $eq: ["$$this.ok", true] },
-              },
-            },
-            in: "$$this.role",
-          },
-        },
-      },
-    },
-  ]);
 }
 
 export interface MovementRow {
