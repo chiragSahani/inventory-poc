@@ -3,27 +3,107 @@
    [data-theme="dark"] selector; components only use the variables and need no change. */
 :root {
   color-scheme: light;
-  --canvas: #faf7f5;
-  --sidebar: #f4efe6;
-  --surface: #ffffff;
-  --border: #e9e3da;
-  --border-control: #8c877e;
-  --input-border: #ddd7cd; /* the light stroke round an input box: between border and border-control */
-  --ink: #0e0e0b;
-  --ink-muted: #5b5b60;
+  /* Surfaces */
+  --bg-canvas: #faf7f5;
+  --bg-surface: #ffffff;
+  --bg-sunken: #f4efe6;
+  --bg-muted: #efeae1;
+  --bg-hover: rgb(120 104 80 / 0.08);
+  --bg-pressed: rgb(120 104 80 / 0.14);
+  --bg-selected: #fdecec;
+  --bg-inverse: #0e0e0b;
+  /* Text */
+  --text-primary: #0e0e0b;
+  --text-secondary: #5b5b60;
+  --text-disabled: #6f6f74;
+  --text-brand: #cd0f18;
+  --text-inverse: #ffffff;
+  /* Borders: subtle is decorative only, strong is for inputs and outlined buttons */
+  --border-subtle: #e9e3da;
+  --border-default: #d6cfc4;
+  --border-strong: #8c877e;
+  /* Action: --brand is for the logo only, never text and never behind white text */
+  --action-primary: #cd0f18;
+  --action-primary-hover: #a80c13;
+  --action-primary-pressed: #7f0a10;
   --brand: #f8101c;
-  --brand-text: #cd0f18;
-  --action: #cd0f18;
-  --action-hover: #a80c13;
-  --on-action: #ffffff;
-  --brand-tint: #fdecec;
+  /* Status */
+  --info-bg: #e8f0fb;
+  --info-fg: #1f4f99;
+  --success-bg: #e4f3e8;
+  --success-fg: #1b6b38;
+  --warning-bg: #fff1d6;
+  --warning-fg: #7a4a00;
+  --danger-bg: #fdecec;
+  --danger-fg: #a80c13;
   --focus-ring: #0e0e0b;
-  --danger-bg: #fde8e9;
-  --danger-text: #b3101a;
-  --warn-bg: #fff1d6;
-  --warn-text: #7a4a00;
-  --ok-bg: #e4f3e8;
-  --ok-text: #1b6b38;
-  --neutral-bg: #efeae1;
-  --shadow-card: 0 1px 2px rgb(40 28 10 / 0.05), 0 6px 20px rgb(40 28 10 / 0.06);
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+  /* Shadows */
+  --elevation-1: 0 1px 2px rgb(40 28 10 / 0.05), 0 6px 20px rgb(40 28 10 / 0.06);
+  --elevation-2: 0 2px 4px rgb(40 28 10 / 0.06), 0 12px 28px rgb(40 28 10 / 0.1);
+  /* Spacing, 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, monospace;
+  --text-title: 700 34px/40px var(--font-ui);
+  --text-stat: 700 40px/44px var(--font-ui);
+  --text-panel: 600 17px/24px var(--font-ui);
+  --text-body: 400 15px/22px var(--font-ui);
+  --text-callout: 400 14px/20px var(--font-ui);
+  --text-subhead: 500 13px/18px var(--font-ui);
+  --text-footnote: 400 12px/16px var(--font-ui);
+  --tracking-title: -0.02em;
+  /* Control heights: 44 is the default and the minimum touch target */
+  --control-sm: 36px;
+  --control-md: 44px;
+  --control-lg: 52px;
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-toggle: 200ms;
+  --ease-ui: cubic-bezier(0.2, 0, 0.2, 1);
+  --sidebar-width: 248px;
+  --text-empty: 600 22px/28px var(--font-ui);
+  --icon-size: 24px;
+  --well-sm: 40px;
+  --well-lg: 56px;
+  --meter-height: 6px;
+  --row-min: 64px;
+  --dialog-width: 440px;
+
+  /* Names the login, parts and shell screens already use, now aliases of the tokens above */
+  --canvas: var(--bg-canvas);
+  --sidebar: var(--bg-sunken);
+  --surface: var(--bg-surface);
+  --border: var(--border-subtle);
+  --border-control: var(--border-strong);
+  --input-border: #ddd7cd; /* the light stroke round an input box: between border and border-control */
+  --ink: var(--text-primary);
+  --ink-muted: var(--text-secondary);
+  --brand-text: var(--text-brand);
+  --action: var(--action-primary);
+  --action-hover: var(--action-primary-hover);
+  --on-action: var(--text-inverse);
+  --brand-tint: var(--bg-selected);
+  --danger-text: var(--danger-fg);
+  --warn-bg: var(--warning-bg);
+  --warn-text: var(--warning-fg);
+  --ok-bg: var(--success-bg);
+  --ok-text: var(--success-fg);
+  --neutral-bg: var(--bg-muted);
+  --shadow-card: var(--elevation-1);
 }

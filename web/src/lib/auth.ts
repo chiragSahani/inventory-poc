@@ -77,8 +77,10 @@ export function resetAuth(): void {
   state = { status: "checking" };
 }
 
+// Admins and managers land on the dashboard; everyone else starts at the scanner.
 export function homeFor(): string {
-  return "/dashboard";
+  const manages = state.status === "signedIn" && (state.user.role === "admin" || state.user.role === "manager");
+  return manages ? "/dashboard" : "/scan";
 }
 
 // Concurrent 401s share one refresh request.

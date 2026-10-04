@@ -5,6 +5,7 @@ import { homeFor, refresh, useAuth } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
 import { EmptyPage } from "./pages/EmptyPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { InvoicesPage } from "./pages/InvoicesPage";
 import { PartsPage } from "./pages/PartsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { ToastProvider } from "./components/Toast";
@@ -30,7 +31,22 @@ export function AppRoutes(): ReactElement {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <DashboardPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/invoices"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <InvoicesPage />
+                </RequireRole>
+              }
+            />
             <Route
               path="/scan"
               element={<EmptyPage title="Scan" note="Scan a part's code to issue or receive it." />}

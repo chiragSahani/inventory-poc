@@ -12,6 +12,8 @@ import { LabelDialog } from "../components/parts/LabelDialog";
 import { PartFormSheet } from "../components/parts/PartFormSheet";
 import { PartsStack, PartsTable } from "../components/parts/PartsList";
 
+const initialSheet = (params: URLSearchParams): Open => (params.get("import") ? { kind: "import" } : null);
+
 type Open = { kind: "add" } | { kind: "import" } | { kind: "labels"; preset: LabelChoice } | null;
 
 function emptyText(filtered: boolean, manage: boolean): string {
@@ -77,7 +79,7 @@ export function PartsPage(): ReactElement {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [text, setText] = useState(q);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open>(() => (params.get("add") ? { kind: "add" } : initialSheet(params)));
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -118,7 +120,7 @@ export function PartsPage(): ReactElement {
   const List = wide ? PartsTable : PartsStack;
 
   return (
-    <main className="mx-auto max-w-[960px] px-4 pb-10 md:px-10 md:pt-12">
+    <main id="main" tabIndex={-1} className="mx-auto max-w-[960px] px-4 pb-10 md:px-10 md:pt-12">
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h1 className="m-0 text-[26px] font-semibold leading-[1.1] tracking-[-0.022em] md:text-[28px]">
           Parts

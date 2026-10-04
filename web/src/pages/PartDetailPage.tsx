@@ -91,7 +91,7 @@ export function PartDetailPage(): ReactElement {
   if (query.isError || !part) {
     const missing = query.error instanceof HttpError && query.error.status === 404;
     return (
-      <main className="mx-auto grid max-w-[720px] gap-3 px-5 py-10">
+      <main id="main" tabIndex={-1} className="mx-auto grid max-w-[720px] gap-3 px-5 py-10">
         <Banner
           text={missing ? "We can't find that part." : (query.error?.message ?? "Could not load this part.")}
         />
@@ -103,7 +103,7 @@ export function PartDetailPage(): ReactElement {
   }
 
   return (
-    <main className="mx-auto grid max-w-[720px] gap-4 px-4 pb-10 md:px-10 md:pt-12">
+    <main id="main" tabIndex={-1} className="mx-auto grid max-w-[720px] gap-4 px-4 pb-10 md:px-10 md:pt-12">
       <Link
         to="/parts"
         className="inline-flex min-h-[44px] items-center text-[15px] text-accent no-underline"

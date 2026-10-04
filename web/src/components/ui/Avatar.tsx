@@ -1,0 +1,21 @@
+import type { ReactElement } from "react";
+
+const initials = (name: string): string =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
+export function Avatar({ name }: { name: string }): ReactElement {
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      className="inline-grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead text-(--text-primary)"
+    >
+      <span aria-hidden="true">{initials(name)}</span>
+    </span>
+  );
+}

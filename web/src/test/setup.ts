@@ -42,3 +42,12 @@ afterEach(() => {
   sessionStorage.clear();
 });
 afterAll(() => server.close());
+
+// jsdom has no modal <dialog>: the minimum needed for open/close state.
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
+  this.removeAttribute("open");
+  this.dispatchEvent(new Event("close"));
+};

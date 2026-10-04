@@ -58,6 +58,8 @@
     inset 0 0 0 1.5px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
   --shadow-field-error: inset 0 0 0 1.5px var(--danger);
   --shadow-soft: 0 1px 2px rgb(var(--warm-rgb) / 0.06), 0 8px 24px rgb(var(--warm-rgb) / 0.07);
+  --shadow-e1: var(--elevation-1);
+  --shadow-e2: var(--elevation-2);
   --breakpoint-md: 760px;
   --breakpoint-lg: 1000px;
 }
@@ -79,6 +81,9 @@
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.01em;
   }
+  main:focus {
+    outline: none;
+  }
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
@@ -92,6 +97,16 @@
     -webkit-text-fill-color: var(--label);
     box-shadow: 0 0 0 1000px var(--fill) inset;
     border-radius: 12px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
   ::selection {
     background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -116,5 +131,33 @@
         transparent 75%
       ),
       linear-gradient(180deg, var(--surface), var(--canvas) 70%);
+  }
+}
+
+/* Type roles from tokens.css. Components use these classes, never raw sizes. */
+@layer components {
+  .t-title { font: var(--text-title); letter-spacing: var(--tracking-title); }
+  .t-stat { font: var(--text-stat); font-variant-numeric: tabular-nums; }
+  .t-panel { font: var(--text-panel); }
+  .t-body { font: var(--text-body); }
+  .t-callout { font: var(--text-callout); }
+  .t-subhead { font: var(--text-subhead); }
+  .t-footnote { font: var(--text-footnote); }
+  .t-empty { font: var(--text-empty); }
+  .t-mono { font-family: var(--font-mono); }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .shimmer {
+    background-color: var(--bg-muted);
+    background-image: linear-gradient(90deg, transparent, var(--bg-sunken), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer { animation: none; background-image: none; }
   }
 }
