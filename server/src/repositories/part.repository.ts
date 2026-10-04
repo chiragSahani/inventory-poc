@@ -1,12 +1,13 @@
 import { Types, type HydratedDocument } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
+import { IssueRequest } from "../models/IssueRequest.js";
 import { Part, type PartDoc } from "../models/Part.js";
+import { StockMove } from "../models/StockMove.js";
 import type {
   PartDetailsSet,
   PartDetailsUpdate,
   PartInsertDoc,
-  PartSearchFilter,
 } from "../types/part.types.js";
 import { escapeRegex } from "../util/regex.util.js";
 import type { PartKeyRaw } from "../types/part-import.types.js";
@@ -24,34 +25,6 @@ export async function findPartById(
   session?: DbSession,
 ): Promise<HydratedDocument<PartDoc> | null> {
   return Part.findById(sku).session(session ?? null);
-}
-
-function searchMatch(filter: PartSearchFilter): Record<string, unknown> {
-  const match: Record<string, unknown> = {};
-  if (filter.q !== undefined) {
-    const re = { $regex: escapeRegex(filter.q), $options: "i" };
-    match.$or = [{ _id: re }, { name: re }, { part_no: re }];
-  }
-  if (filter.printed !== undefined) {
-    match.printed_at = filter.printed ? { $ne: null } : null;
-  }
-  return match;
-}
-
-export async function searchParts(
-  filter: PartSearchFilter,
-  page: number,
-  limit: number,
-): Promise<{ docs: HydratedDocument<PartDoc>[]; total: number }> {
-  const match = searchMatch(filter);
-  const [docs, total] = await Promise.all([
-    Part.find(match)
-      .sort({ _id: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
-    Part.countDocuments(match),
-  ]);
-  return { docs, total };
 }
 
 export async function listPartsForLabels(
@@ -166,4 +139,17 @@ export async function findPartByCode(
   if (exact) return exact;
   const anyCase = new RegExp(`^${escapeRegex(code)}$`, "i");
   return Part.findOne({ $or: [{ _id: anyCase }, { part_no: anyCase }] });
+}
+
+export async function deletePartById(sku: string): Promise<boolean> {
+  const res = await Part.deleteOne({ _id: sku });
+  return res.deletedCount === 1;
+}
+
+export async function partHasHistory(sku: string): Promise<boolean> {
+  const [move, request] = await Promise.all([
+    StockMove.exists({ sku }),
+    IssueRequest.exists({ sku }),
+  ]);
+  return Boolean(move ?? request);
 }

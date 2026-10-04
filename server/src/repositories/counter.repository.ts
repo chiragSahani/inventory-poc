@@ -37,3 +37,8 @@ export async function bumpCounterBy(
   );
   return doc.seq;
 }
+
+export async function readCounter(key: string): Promise<number> {
+  const doc = await Counter.findById(key).lean<{ seq: number } | null>();
+  return doc?.seq ?? 0;
+}

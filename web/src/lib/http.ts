@@ -57,7 +57,7 @@ export async function getJson<T>(path: string): Promise<T> {
 
 export async function sendJson<T>(
   path: string,
-  method: "POST" | "PATCH",
+  method: "POST" | "PATCH" | "DELETE",
   body: unknown,
   headers: Record<string, string> = {},
 ): Promise<T> {

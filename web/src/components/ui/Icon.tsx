@@ -27,6 +27,20 @@ const paths = {
   copy: "M8 8h12v13H8zM5 16V3h12",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.5-4.5",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  sidebar: "M4 5h16v14H4zM9 5v14",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  arrowLeft: "M19 12H5M11 6l-6 6 6 6",
+  printer: "M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
+  download: "M12 4v12M7 11l5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
+  more: "M5 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0zM11 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0zM17 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0z",
+  chevronRight: "M9 5l7 7-7 7",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6",
+  trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+  edit: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  history: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2",
+  sliders: "M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4",
 } as const;
 
 export type IconName = keyof typeof paths;
@@ -35,15 +49,18 @@ interface IconProps {
   name: IconName;
   size?: number;
   className?: string;
+  /** A soft fill inside the line shape, for the current page. */
+  filled?: boolean;
 }
 
-export function Icon({ name, size = 24, className }: IconProps): ReactElement {
+export function Icon({ name, size = 24, className, filled = false }: IconProps): ReactElement {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
+      fillOpacity={filled ? 0.18 : undefined}
       stroke="currentColor"
       strokeWidth="1.75"
       strokeLinecap="round"

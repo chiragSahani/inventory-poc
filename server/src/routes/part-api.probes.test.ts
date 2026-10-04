@@ -105,7 +105,7 @@ describe("GET /api/parts probes", () => {
     await Part.create([{ _id: "A", name: "a" }]);
     const token = await bearer("admin");
     for (const url of ["/api/parts", "/api/parts?page=9", "/api/parts?q=zzz"]) {
-      const spy = vi.spyOn(StockMove, "aggregate");
+      const spy = vi.spyOn(Part, "aggregate");
       try {
         const res = await call("get", url, token);
         expect(res.status).toBe(200);
@@ -152,8 +152,8 @@ describe("GET /api/parts probes", () => {
     expect((await get(`?q=${"a".repeat(100)}`)).status).toBe(200);
     expect((await get(`?q=${"a".repeat(101)}`)).status).toBe(400);
     expect((await get("?q[]=a")).status).not.toBe(500);
-    expect((await get("?printed[]=true")).status).not.toBe(500);
-    expect((await get("?printed=maybe")).status).toBe(400);
+    expect((await get("?filter[]=low")).status).not.toBe(500);
+    expect((await get("?filter=maybe")).status).toBe(400);
     expect((await get("?page=1e20")).status).toBe(400);
     expect((await get("?page=0")).status).toBe(400);
     expect((await get("?page=1.5")).status).toBe(400);
@@ -163,7 +163,7 @@ describe("GET /api/parts probes", () => {
     expect((await get("?limit=abc")).status).toBe(400);
   });
 
-  it("should sort by code, default to 25, and keep shape clean", async () => {
+  it("should sort A to Z by default, by code on request, default to 25, and keep shape clean", async () => {
     await Part.create(
       ["SP-0010", "SP-0002", "SP-0001", "b", "A"].map((id) => ({
         _id: id,
@@ -174,10 +174,18 @@ describe("GET /api/parts probes", () => {
     const res = await call("get", "/api/parts", token);
     expect(res.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
       "A",
+      "b",
       "SP-0001",
       "SP-0002",
       "SP-0010",
+    ]);
+    const byCode = await call("get", "/api/parts?sort=code&dir=desc", token);
+    expect(byCode.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
+      "SP-0010",
+      "SP-0002",
+      "SP-0001",
       "b",
+      "A",
     ]);
     expect(res.body.data.limit).toBe(25);
     expect(res.body.data.page).toBe(1);

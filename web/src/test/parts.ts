@@ -14,11 +14,24 @@ export const part = (overrides: Partial<Part> = {}): Part => ({
   ...overrides,
 });
 
-export const listOf = (items: Part[], total = items.length, page = 1): PartsPage => ({
+const level = (p: Part): "out" | "low" | "ok" => {
+  if (p.onHand <= 0) return "out";
+  return p.onHand <= (p.minStock ?? 0) ? "low" : "ok";
+};
+
+// Counts are worked out from `items`, like the server does for the whole list.
+export const listOf = (items: Part[], total = items.length, page = 1, categories: string[] = []): PartsPage => ({
   items,
   total,
   page,
   limit: 25,
+  counts: {
+    all: total,
+    unprinted: items.filter((p) => !p.printedAt).length,
+    low: items.filter((p) => level(p) === "low").length,
+    out: items.filter((p) => level(p) === "out").length,
+  },
+  categories,
 });
 
 export function signIn(role: Role): void {

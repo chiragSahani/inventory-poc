@@ -1,121 +1,227 @@
-import { sendForm } from "./http";
+import { sendJson } from "./http";
+import { FIELDS, columnLetter, type FieldKey, type Mapping } from "./partColumns";
 
-export const IMPORT_FIELDS = [
-  { key: "name", label: "Part name" },
-  { key: "partNo", label: "Part number" },
-  { key: "qty", label: "Opening stock" },
-  { key: "category", label: "Category" },
-  { key: "machine", label: "Machine" },
-  { key: "rack", label: "Rack" },
-  { key: "supplier", label: "Supplier" },
-  { key: "price", label: "Price" },
-  { key: "leadDays", label: "Lead time (days)" },
-  { key: "minStock", label: "Minimum stock" },
-  { key: "lifeDays", label: "Expected life (days)" },
-  { key: "criticality", label: "Criticality" },
-  { key: "tracking", label: "Tracking" },
-] as const;
-
-export type ImportField = (typeof IMPORT_FIELDS)[number]["key"];
-export type Columns = Record<ImportField, string | null>;
-export type ImportAction = "add" | "update" | "skip" | "error";
-
-export interface ImportRow {
+export type Cell = string | number | null;
+export interface SheetRow {
   row: number;
-  data: { name?: string; partNo?: string; qty?: number };
-  errors: string[];
-  warnings: string[];
-  action: ImportAction;
+  cells: Cell[];
 }
 
-export interface ImportPreview {
-  columns: Columns;
-  rows: ImportRow[];
-  counts: Record<ImportAction, number>;
+export interface ParsedSheet {
+  fileName: string;
+  sheetName: string;
+  headers: string[];
+  rows: SheetRow[];
 }
 
-export interface ImportResult {
-  created: number;
+export interface Problem {
+  row: number;
+  field: FieldKey;
+  message: string;
+  fix: string;
+}
+
+export interface Validation {
+  ready: number;
+  existing: number;
+  problems: Problem[];
+}
+
+export type OnExisting = "update" | "skip";
+
+export interface ImportTotals {
+  added: number;
   updated: number;
   skipped: number;
+  newPartIds: string[];
 }
 
-export function previewImport(file: File, mapping: Columns | null): Promise<ImportPreview> {
-  return sendForm<ImportPreview>("/api/parts/import?mode=preview", form(file, mapping));
+export const MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_ROWS = 5000;
+export const CHUNK = 500;
+// A second example row, so the template shows both kinds: a small part counted by hand, a big part with a label on each piece.
+const BIG_EXAMPLE: Partial<Record<FieldKey, string>> = { name: "Gearbox 5 hp", partNo: "GB-5HP", qty: "2", code: "", tracking: "Big" };
+
+export const TEMPLATE_NAME = "accretion-parts-template.xlsx";
+
+export class SheetError extends Error {}
+
+/** An import that stopped part way: `saved` rows are already in the app. */
+export class ImportStopped extends Error {
+  readonly saved: number;
+  constructor(message: string, saved: number) {
+    super(message);
+    this.saved = saved;
+  }
+}
+export const UNREADABLE = "We couldn't read this file. Save it as .xlsx and try again.";
+
+const KINDS = [".xlsx", ".xls", ".csv"];
+const MAX_COLUMNS = 50;
+
+export const isSheetFile = (name: string): boolean => KINDS.some((k) => name.toLowerCase().endsWith(k));
+
+const MAX_TEXT = 250;
+
+function toCell(value: unknown): Cell {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).slice(0, MAX_TEXT);
 }
 
-export function commitImport(file: File, mapping: Columns): Promise<ImportResult> {
-  return sendForm<ImportResult>("/api/parts/import?mode=commit", form(file, mapping));
+const isBlank = (cells: Cell[]): boolean => cells.every((c) => c === null || String(c).trim() === "");
+
+// The header is the first of the first 10 rows that has a cell like "name", "part" or "item". -1 when none does.
+export function findHeader(grid: Cell[][]): number {
+  const limit = Math.min(grid.length, 10);
+  for (let i = 0; i < limit; i++) {
+    if (grid[i].some((c) => /name|part|item|description/i.test(String(c ?? "")))) return i;
+  }
+  return -1;
 }
 
-function form(file: File, mapping: Columns | null): FormData {
-  const data = new FormData();
-  data.append("file", file);
-  if (mapping) data.append("mapping", JSON.stringify(mapping));
-  return data;
-}
-
-// SheetJS is large, so it loads only when a file is read or the template is built.
-// The header row is the first of rows 1 to 10 with a cell containing "name", like the server.
-export async function readHeaders(file: File): Promise<string[]> {
+/** Reads the file in the browser with SheetJS, so nothing is uploaded before the person confirms. */
+export async function parseSheet(file: File): Promise<ParsedSheet> {
+  if (!isSheetFile(file.name)) throw new SheetError(UNREADABLE);
+  if (file.size > MAX_BYTES)
+    throw new SheetError("This file is bigger than 10 MB. Split it into smaller files.");
   try {
     const XLSX = await import("xlsx");
-    const isCsv = file.name.toLowerCase().endsWith(".csv");
-    const book = isCsv
-      ? XLSX.read(await file.text(), { type: "string", sheetRows: 10 })
-      : XLSX.read(await file.arrayBuffer(), { type: "array", sheetRows: 10 });
-    const sheet = book.Sheets[book.SheetNames[0] ?? ""];
-    if (!sheet) return [];
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: null, blankrows: false });
-    const cells = (r: unknown[]): string[] => r.map((c) => String(c ?? "").trim()).filter(Boolean);
-    const header = rows.find((r) => cells(r).some((c) => c.toLowerCase().includes("name"))) ?? rows[0];
-    return header ? [...new Set(cells(header))] : [];
-  } catch {
-    return [];
+    const csv = file.name.toLowerCase().endsWith(".csv");
+    const book = csv
+      ? XLSX.read(await file.text(), { type: "string" })
+      : XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+    const sheetName = book.SheetNames[0] ?? "";
+    const sheet = book.Sheets[sheetName];
+    if (!sheet?.["!ref"]) throw new SheetError(UNREADABLE);
+    const end = XLSX.utils.decode_range(sheet["!ref"]).e;
+    // Always count from A1, so a row or column number here is the one the person sees in Excel.
+    const grid = XLSX.utils
+      .sheet_to_json<unknown[]>(sheet, {
+        header: 1,
+        defval: null,
+        blankrows: true,
+        range: { s: { r: 0, c: 0 }, e: end },
+      })
+      .map((r) => r.slice(0, MAX_COLUMNS).map(toCell));
+    const found = findHeader(grid);
+    const head = Math.max(0, found);
+    const headers = (grid[head] ?? []).map((c) => String(c ?? "").trim());
+    const rows = grid
+      .slice(head + 1)
+      .map((cells, i) => ({ row: head + i + 2, cells }))
+      .filter((r) => !isBlank(r.cells));
+    if (headers.every((h) => h === "")) throw new SheetError(UNREADABLE);
+    // Nothing that looks like column titles and nothing under them: this is not a parts sheet at all.
+    if (found === -1 && rows.length === 0) throw new SheetError(UNREADABLE);
+    if (rows.length === 0)
+      throw new SheetError("We couldn't find any parts in this file. Check that it has a row for each part.");
+    if (rows.length > MAX_ROWS)
+      throw new SheetError("This sheet has more than 5,000 rows. Split it into smaller files.");
+    return { fileName: file.name, sheetName, headers, rows };
+  } catch (err) {
+    if (err instanceof SheetError) throw err;
+    throw new SheetError(UNREADABLE);
   }
 }
 
-const EXAMPLE = [
-  "Ball bearing 6205",
-  "BRG-6205",
-  12,
-  "Bearings",
-  "Line 3 press",
-  "R2-B4",
-  "Ludhiana Machine Spares",
-  185,
-  7,
-  4,
-  365,
-  "Vital",
-  "bulk",
-];
-const HOW_TO = [
-  ["How to fill this sheet"],
-  [""],
-  ["Part name", "Required. One row for each part."],
-  ["Part number", "The maker's number. Helps us spot a part that is already in the list."],
-  ["Opening stock", "How many you have now. A whole number. Leave empty for 0."],
-  ["Category, Machine, Rack", "Free text. Rack is where it sits on the shelf."],
-  ["Supplier", "Must match a supplier already added under Suppliers."],
-  ["Price", "Per piece, in rupees. Leave empty if you don't know."],
-  ["Lead time (days)", "How long a new order takes to arrive."],
-  ["Minimum stock", "Order again when stock falls to this number."],
-  ["Expected life (days)", "How long one piece usually lasts."],
-  ["Criticality", "Vital, Essential or Desirable."],
-  ["Tracking", "bulk = one QR on the bin. serial = a QR on every piece."],
-  [""],
-  ["Delete the example row before you upload."],
-];
+function fieldsOf(mapping: Mapping): Partial<Record<FieldKey, number>> {
+  const fields: Partial<Record<FieldKey, number>> = {};
+  for (const { key } of FIELDS) {
+    const index = mapping[key];
+    if (index !== null) fields[key] = index;
+  }
+  return fields;
+}
+
+export const validateRows = (rows: SheetRow[], mapping: Mapping): Promise<Validation> =>
+  sendJson<Validation>("/api/parts/import/validate", "POST", {
+    rows,
+    mapping: { fields: fieldsOf(mapping) },
+  });
+
+export const withoutProblems = (rows: SheetRow[], problems: Problem[]): SheetRow[] => {
+  const bad = new Set(problems.map((p) => p.row));
+  return rows.filter((r) => !bad.has(r.row));
+};
+
+/** Parts the Import button will touch: the new ones, plus the existing ones when they are updated. */
+export const importCount = (v: Validation, onExisting: OnExisting): number =>
+  v.ready + (onExisting === "update" ? v.existing : 0);
+
+/**
+ * Sends the rows in chunks of 500, one transaction each, so a large sheet shows progress and the page stays usable.
+ * Each chunk has its own Idempotency-Key, so a retry after a dropped connection does nothing twice.
+ */
+export async function runImport(
+  rows: SheetRow[],
+  mapping: Mapping,
+  onExisting: OnExisting,
+  onProgress: (done: number, total: number) => void,
+): Promise<ImportTotals> {
+  const run = crypto.randomUUID();
+  const totals: ImportTotals = { added: 0, updated: 0, skipped: 0, newPartIds: [] };
+  onProgress(0, rows.length);
+  let start = 0;
+  try {
+    for (; start < rows.length; start += CHUNK) {
+      const chunk = rows.slice(start, start + CHUNK);
+      const result = await sendJson<ImportTotals>(
+        "/api/parts/import/commit",
+        "POST",
+        { rows: chunk, mapping: { fields: fieldsOf(mapping) }, onExisting },
+        { "Idempotency-Key": `import-${run}-${start / CHUNK}` },
+      );
+      totals.added += result.added;
+      totals.updated += result.updated;
+      totals.skipped += result.skipped;
+      totals.newPartIds.push(...result.newPartIds);
+      onProgress(Math.min(start + CHUNK, rows.length), rows.length);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  } catch (err) {
+    throw new ImportStopped(err instanceof Error ? err.message : "The import stopped.", start);
+  }
+  return totals;
+}
+
+// SheetJS is large, so it loads only when a file is read or a download is built.
+export async function downloadProblemRows(sheet: ParsedSheet, problems: Problem[]): Promise<void> {
+  const XLSX = await import("xlsx");
+  const byRow = new Map<number, Problem[]>();
+  for (const p of problems) byRow.set(p.row, [...(byRow.get(p.row) ?? []), p]);
+  const rows = sheet.rows
+    .filter((r) => byRow.has(r.row))
+    .map((r) => [
+      ...r.cells,
+      (byRow.get(r.row) ?? []).map((p) => p.message).join(" "),
+      (byRow.get(r.row) ?? []).map((p) => p.fix).join(" "),
+    ]);
+  const out = XLSX.utils.aoa_to_sheet([[...sheet.headers, "Problem", "How to fix"], ...rows]);
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, out, "Rows to fix");
+  XLSX.writeFile(book, "parts-to-fix.xlsx");
+}
+
+export async function templateBook(): Promise<import("xlsx").WorkBook> {
+  const XLSX = await import("xlsx");
+  const sheet = XLSX.utils.aoa_to_sheet([FIELDS.map((f) => f.label), FIELDS.map((f) => f.example), FIELDS.map((f) => BIG_EXAMPLE[f.key] ?? f.example)]);
+  sheet["!cols"] = FIELDS.map(() => ({ wch: 22 }));
+  const help = XLSX.utils.aoa_to_sheet([
+    ["Column", "Rule", "Example"],
+    ...FIELDS.map((f) => [`${columnLetter(FIELDS.indexOf(f))}: ${f.label}`, f.rule, f.example]),
+    [],
+    ["Delete the two example rows before you upload."],
+  ]);
+  help["!cols"] = [{ wch: 26 }, { wch: 36 }, { wch: 22 }];
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, "Parts");
+  XLSX.utils.book_append_sheet(book, help, "What each column needs");
+  return book;
+}
 
 export async function downloadTemplate(): Promise<void> {
   const XLSX = await import("xlsx");
-  const sheet = XLSX.utils.aoa_to_sheet([IMPORT_FIELDS.map((f) => f.label), EXAMPLE]);
-  sheet["!cols"] = IMPORT_FIELDS.map(() => ({ wch: 22 }));
-  const help = XLSX.utils.aoa_to_sheet(HOW_TO);
-  help["!cols"] = [{ wch: 26 }, { wch: 80 }];
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, "Parts");
-  XLSX.utils.book_append_sheet(book, help, "How to fill");
-  XLSX.writeFile(book, "parts-template.xlsx");
+  XLSX.writeFile(await templateBook(), TEMPLATE_NAME);
 }

@@ -22,6 +22,8 @@ export function createApp(): Express {
   app.use(helmet());
   // Cookies ride along, so only the web app origin is allowed, never "*".
   app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
+  // A whole sheet of rows goes up in one request, so these two routes take a larger body.
+  app.use("/api/parts/import", express.json({ limit: "4mb" }));
   app.use(express.json());
   app.use(restoreRequestContext);
 

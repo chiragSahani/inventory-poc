@@ -1,11 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 
 import {
+  markLabelsPrinted,
   partQr,
   printLabels,
   printPartLabel,
 } from "../services/label.service.js";
-import { sendBinary } from "../util/response.util.js";
+import { sendBinary, sendOk } from "../util/response.util.js";
 import type {
   LabelPdf,
   LabelSize,
@@ -71,4 +72,17 @@ export function partQrController(
       next(err);
     }
   };
+}
+
+export async function labelsPrintedController(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { partIds } = res.locals.validated as { partIds: string[] };
+    sendOk(res, { marked: await markLabelsPrinted(partIds) });
+  } catch (err) {
+    next(err);
+  }
 }

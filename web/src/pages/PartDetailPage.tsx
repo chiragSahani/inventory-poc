@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../lib/auth";
 import { HttpError, openPdfTab, showPdf } from "../lib/http";
@@ -69,7 +69,8 @@ export function PartDetailPage(): ReactElement {
   const auth = useAuth();
   const toast = useToast();
   const justAdded = (useLocation().state as { justAdded?: boolean } | null)?.justAdded === true;
-  const [editing, setEditing] = useState(false);
+  const [search] = useSearchParams();
+  const [editing, setEditing] = useState(search.get("edit") === "1");
   const [problem, setProblem] = useState<string | null>(null);
   const query = useQuery(partOptions(sku));
   const part = query.data as Part | undefined;

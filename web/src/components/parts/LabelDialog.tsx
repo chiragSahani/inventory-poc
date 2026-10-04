@@ -1,131 +1,165 @@
-import { useState, type ReactElement } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { openPdfTab, showPdf, type HttpError, type PdfTab } from "../../lib/http";
-import { fetchLabels, labelRequest, type LabelChoice, type LabelSize } from "../../lib/labels";
-import { partsListOptions } from "../../lib/parts";
-import { Banner, PrimaryButton, Spinner } from "../Buttons";
-import { Sheet } from "../Sheet";
+import { useEffect, useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { formatNumber } from "../../lib/format";
+import { HttpError } from "../../lib/http";
+import { fetchUnprinted, markPrinted } from "../../lib/labels";
+import { fetchPartsByCodes, type Part } from "../../lib/parts";
+import { useToast } from "../Toast";
+import { Alert } from "../ui/Alert";
+import { BarcodeLabel } from "../ui/BarcodeLabel";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 
-interface Props {
-  selected: string[];
-  preset: LabelChoice;
+export type LabelSource =
+  { kind: "parts"; parts: Part[] } | { kind: "unprinted" } | { kind: "codes"; codes: string[] };
+
+interface LabelDialogProps {
+  source: LabelSource | null;
   onClose: () => void;
 }
 
-const SIZES: Array<{ value: LabelSize; label: string }> = [
-  { value: "thermal", label: "Thermal roll 50 x 25 mm" },
-  { value: "a4", label: "A4 sheet, 24 per page" },
-];
+type Phase = "loading" | "printing" | "confirm";
 
-function Option({
-  name,
-  checked,
-  disabled,
-  label,
-  onChange,
-}: {
-  name: string;
-  checked: boolean;
-  disabled?: boolean;
-  label: string;
-  onChange: () => void;
-}): ReactElement {
-  return (
-    <label
-      className={`flex min-h-[44px] items-center gap-3 rounded-[12px] bg-well px-3.5 text-[15px] ${disabled ? "opacity-40" : "cursor-pointer"}`}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-        className="size-4 accent-accent"
-      />
-      {label}
-    </label>
-  );
+async function load(source: LabelSource): Promise<Part[]> {
+  if (source.kind === "parts") return source.parts;
+  if (source.kind === "codes") return fetchPartsByCodes(source.codes);
+  return fetchUnprinted();
 }
 
-export function LabelDialog({ selected, preset, onClose }: Props): ReactElement {
+const TITLES: Record<Phase, string> = {
+  loading: "Getting labels ready",
+  printing: "Printing labels",
+  confirm: "Did the labels print correctly?",
+};
+
+const plural = (n: number): string => `${formatNumber(n)} ${n === 1 ? "label" : "labels"}`;
+
+// Opens the browser's print dialog with one 50 x 25 mm label per page. The labels are only marked as printed
+// after the person says they came out right, so a jam or a cancelled print leaves them on the "not printed" list.
+export function LabelDialog({ source, onClose }: LabelDialogProps): ReactElement | null {
+  return source ? <PrintJob source={source} onClose={onClose} /> : null;
+}
+
+function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => void }): ReactElement {
+  const [parts, setParts] = useState<Part[]>([]);
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [attempt, setAttempt] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [marking, setMarking] = useState(false);
   const client = useQueryClient();
-  const [choice, setChoice] = useState<LabelChoice>(preset);
-  const [size, setSize] = useState<LabelSize>("thermal");
-  const [error, setError] = useState<string | null>(null);
-  const unprinted = useQuery(partsListOptions({ q: "", notPrinted: true, page: 1, limit: 1 }));
-  const everything = useQuery(partsListOptions({ q: "", notPrinted: false, page: 1, limit: 1 }));
-  const counts: Record<LabelChoice, number | undefined> = {
-    unprinted: unprinted.data?.total,
-    selected: selected.length,
-    all: everything.data?.total,
+  const toast = useToast();
+
+  useEffect(() => {
+    let stale = false;
+    load(source).then(
+      (found) => {
+        if (stale) return;
+        setParts(found);
+        setPhase(found.length === 0 ? "confirm" : "printing");
+      },
+      (err: unknown) => {
+        if (stale) return;
+        setProblem(
+          err instanceof HttpError ? err.message : "Couldn't get the labels ready. Please try again.",
+        );
+        setPhase("confirm");
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [source]);
+
+  useEffect(() => {
+    if (phase !== "printing") return;
+    const done = (): void => setPhase("confirm");
+    window.addEventListener("afterprint", done, { once: true });
+    // One frame, so the labels are on the page before the print dialog reads it.
+    const frame = requestAnimationFrame(() => window.print());
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [phase, attempt]);
+
+  const confirmPrinted = async (): Promise<void> => {
+    setMarking(true);
+    setProblem(null);
+    try {
+      await markPrinted(parts.map((p) => p.sku));
+      await client.invalidateQueries({ queryKey: ["parts"] });
+      toast(`Marked ${plural(parts.length)} as printed`);
+      onClose();
+    } catch (err) {
+      setProblem(
+        err instanceof HttpError ? err.message : "Couldn't mark the labels as printed. Please try again.",
+      );
+    } finally {
+      setMarking(false);
+    }
+  };
+  const retry = (): void => {
+    setProblem(null);
+    setAttempt((n) => n + 1);
+    setPhase("printing");
   };
 
-  const print = useMutation<void, HttpError, PdfTab>({
-    mutationFn: (tab) => showPdf(tab, () => fetchLabels(labelRequest(choice, size, selected))),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["parts"] });
-      onClose();
-    },
-    onError: (err) => setError(err.message),
-  });
-
-  const count = (c: LabelChoice): string => (counts[c] === undefined ? "" : ` (${counts[c]})`);
-  const nothing = counts[choice] === 0;
+  const nothing = phase === "confirm" && parts.length === 0;
+  const failed = nothing && problem !== null;
+  const title = failed ? "Couldn't get the labels" : TITLES[phase];
 
   return (
-    <Sheet title="Print labels" onClose={onClose}>
-      <div className="grid gap-5">
-        {error ? <Banner text={error} /> : null}
-        <fieldset className="m-0 grid gap-2 border-0 p-0">
-          <legend className="mb-2 px-0.5 text-[13px] font-medium text-label-2">Which parts</legend>
-          <Option
-            name="which"
-            checked={choice === "unprinted"}
-            label={`Not printed yet${count("unprinted")}`}
-            onChange={() => setChoice("unprinted")}
-          />
-          <Option
-            name="which"
-            checked={choice === "selected"}
-            disabled={selected.length === 0}
-            label={`Selected parts${count("selected")}`}
-            onChange={() => setChoice("selected")}
-          />
-          <Option
-            name="which"
-            checked={choice === "all"}
-            label={`All parts${count("all")}`}
-            onChange={() => setChoice("all")}
-          />
-        </fieldset>
-        <fieldset className="m-0 grid gap-2 border-0 p-0">
-          <legend className="mb-2 px-0.5 text-[13px] font-medium text-label-2">Label size</legend>
-          {SIZES.map((s) => (
-            <Option
-              key={s.value}
-              name="size"
-              checked={size === s.value}
-              label={s.label}
-              onChange={() => setSize(s.value)}
-            />
-          ))}
-        </fieldset>
-        <p className="m-0 text-[13px] leading-[1.4] text-label-3">
-          In the print dialog choose your label printer, paper size 50 x 25 mm, scale 100%.
-        </p>
-        <PrimaryButton
-          disabled={print.isPending || nothing}
-          aria-busy={print.isPending}
-          onClick={() => {
-            setError(null);
-            print.mutate(openPdfTab());
-          }}
-          className="w-full"
-        >
-          {print.isPending ? <Spinner /> : null}
-          Print labels
-        </PrimaryButton>
-      </div>
-    </Sheet>
+    <>
+      <Dialog open onClose={onClose} title={nothing && !failed ? "No labels to print" : title}>
+        {phase === "loading" ? (
+          <p role="status" className="m-0 mt-3 t-body text-(--text-secondary)">
+            One moment…
+          </p>
+        ) : null}
+        {phase === "printing" ? (
+          <p role="status" className="m-0 mt-3 t-body text-(--text-secondary)">
+            In the print window, choose your label printer, paper size 50 × 25 mm, scale 100%.
+          </p>
+        ) : null}
+        {problem ? <Alert bare message={problem} /> : null}
+        {nothing && !problem ? (
+          <p className="m-0 mt-3 t-body text-(--text-secondary)">Every label has been printed already.</p>
+        ) : null}
+        {phase === "confirm" && parts.length > 0 ? (
+          <p className="m-0 mt-3 t-body text-(--text-secondary)">
+            {plural(parts.length)} sent to the printer. Mark them as printed only if they came out right.
+          </p>
+        ) : null}
+        {phase === "confirm" ? (
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            {nothing ? (
+              <Button variant="secondary" onClick={onClose}>
+                Close
+              </Button>
+            ) : (
+              <>
+                <Button variant="secondary" onClick={retry}>
+                  No, try again
+                </Button>
+                <Button loading={marking} onClick={() => void confirmPrinted()}>
+                  Yes, mark as printed
+                </Button>
+              </>
+            )}
+          </div>
+        ) : null}
+      </Dialog>
+      {parts.length > 0
+        ? createPortal(
+            <div className="label-sheet" aria-hidden="true">
+              {parts.map((p) => (
+                <BarcodeLabel key={p.sku} code={p.sku} name={p.name} />
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }

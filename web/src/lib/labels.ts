@@ -1,23 +1,14 @@
-import { fetchBlob } from "./http";
+import { sendJson } from "./http";
+import { DEFAULT_PARAMS, fetchAllParts, type Part } from "./parts";
 
-export type LabelSize = "thermal" | "a4";
-export type LabelChoice = "unprinted" | "selected" | "all";
+const BATCH = 500;
 
-export interface LabelRequest {
-  skus?: string[];
-  filter?: "unprinted" | "all";
-  size: LabelSize;
-  markPrinted: boolean;
+/** Every part whose label has not been printed, whatever the list on screen shows. */
+export const fetchUnprinted = (): Promise<Part[]> => fetchAllParts({ ...DEFAULT_PARAMS, filter: "unprinted" });
+
+/** Called only after the person says the labels came out right. */
+export async function markPrinted(codes: string[]): Promise<void> {
+  for (let i = 0; i < codes.length; i += BATCH) {
+    await sendJson<{ marked: number }>("/api/labels/printed", "POST", { partIds: codes.slice(i, i + BATCH) });
+  }
 }
-
-export function labelRequest(choice: LabelChoice, size: LabelSize, skus: string[]): LabelRequest {
-  if (choice === "selected") return { skus, size, markPrinted: true };
-  return { filter: choice, size, markPrinted: true };
-}
-
-export const fetchLabels = (body: LabelRequest): Promise<Blob> =>
-  fetchBlob("/api/labels", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });

@@ -83,6 +83,8 @@ export interface PartInsertDoc {
 }
 
 export interface PartDetailsSet {
+  name?: string;
+  part_no?: string;
   category?: string;
   machine?: string;
   rack?: string;
@@ -107,14 +109,32 @@ export interface ListPartsQuery {
   limit: number;
 }
 
+export type PartFilter = "all" | "unprinted" | "low" | "out";
+export type PartSort = "name" | "code" | "category" | "onHand" | "stock" | "label";
+
+export interface PartCounts {
+  all: number;
+  unprinted: number;
+  low: number;
+  out: number;
+}
+
 export interface PartSearchQuery {
   q?: string;
-  printed?: "true" | "false";
+  ids?: string[];
+  filter: PartFilter;
+  category?: string;
+  sort: PartSort;
+  dir: "asc" | "desc";
   page: number;
   limit: number;
 }
 
-export interface PartSearchFilter {
-  q?: string;
-  printed?: boolean;
+export interface PartListDto {
+  items: PartListItemDto[];
+  total: number;
+  page: number;
+  limit: number;
+  counts: PartCounts;
+  categories: string[];
 }

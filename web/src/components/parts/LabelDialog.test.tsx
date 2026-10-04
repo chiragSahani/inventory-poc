@@ -1,81 +1,96 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../../test/server";
-import { listOf, part, serveList, signIn } from "../../test/parts";
-import { renderApp } from "../../test/utils";
+import { listOf, part } from "../../test/parts";
+import { ToastProvider } from "../Toast";
+import { LabelDialog, type LabelSource } from "./LabelDialog";
 
-const tab = { location: { href: "" }, close: vi.fn() };
-let body: unknown;
-
-beforeEach(() => {
-  tab.location.href = "";
-  body = undefined;
-  vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
-  serveList(listOf([part(), part({ sku: "SP-0002", name: "Felt pad" })], 2));
-  server.use(
-    http.post("/api/labels", async ({ request }) => {
-      body = await request.json();
-      return new HttpResponse("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } });
-    }),
+function show(source: LabelSource, onClose = (): void => undefined): void {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ToastProvider>
+        <LabelDialog source={source} onClose={onClose} />
+      </ToastProvider>
+    </QueryClientProvider>,
   );
-  signIn("store");
-});
-afterEach(() => vi.restoreAllMocks());
-
-async function openDialog(): Promise<HTMLElement> {
-  renderApp("/parts");
-  await screen.findByText("Ball bearing 6205");
-  await userEvent.click(screen.getByRole("button", { name: "Print labels" }));
-  return screen.findByRole("dialog", { name: "Print labels" });
 }
 
-describe("print labels", () => {
-  it("should post the unprinted filter and open the PDF when Not printed yet is chosen", async () => {
-    const dialog = await openDialog();
-    expect(await within(dialog).findByText("Not printed yet (2)")).toBeInTheDocument();
-    expect(within(dialog).getByText(/paper size 50 x 25 mm, scale 100%/)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Print labels" }));
-    await waitFor(() => expect(tab.location.href).toBe("blob:test"));
-    expect(body).toEqual({ filter: "unprinted", size: "thermal", markPrinted: true });
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+const seal = part({ sku: "SP-0008", name: "Seal", rack: "R2" });
+afterEach(() => vi.restoreAllMocks());
+
+describe("label dialog", () => {
+  it("should build one 50 x 25 mm label per part with a QR code and the name, hidden from screen readers", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    show({ kind: "parts", parts: [seal, part({ sku: "SP-0009", name: "Pin", rack: null })] });
+    expect(await screen.findByRole("dialog", { name: "Printing labels" })).toHaveTextContent("paper size 50 × 25 mm, scale 100%");
+    const sheet = document.querySelector(".label-sheet") as HTMLElement;
+    expect(sheet).toHaveAttribute("aria-hidden", "true");
+    const labels = sheet.querySelectorAll(".label");
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toHaveTextContent("Seal");
+    expect(labels[0]?.querySelector("svg")).not.toBeNull();
+    expect(labels[0]?.className).toContain("w-[50mm]");
+    expect(labels[0]?.className).toContain("h-[25mm]");
   });
 
-  it("should post the chosen skus when Selected parts is chosen", async () => {
-    renderApp("/parts");
-    await screen.findByText("Felt pad");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Select Felt pad" }));
-    await userEvent.click(screen.getByRole("button", { name: "Print labels (1)" }));
-    const dialog = await screen.findByRole("dialog", { name: "Print labels" });
-    expect(within(dialog).getByRole("radio", { name: "Selected parts (1)" })).toBeChecked();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Print labels" }));
-    await waitFor(() => expect(body).toEqual({ skus: ["SP-0002"], size: "thermal", markPrinted: true }));
+  it("should wait for the print window to close before asking, and mark nothing until Yes", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    let marked = 0;
+    server.use(http.post("/api/labels/printed", () => ((marked += 1), HttpResponse.json({ success: true, data: { marked: 1 }, error: null, meta: null }))));
+    show({ kind: "parts", parts: [seal] });
+    await screen.findByRole("dialog", { name: "Printing labels" });
+    expect(screen.queryByRole("button", { name: "Yes, mark as printed" })).not.toBeInTheDocument();
+    act(() => void window.dispatchEvent(new Event("afterprint")));
+    expect(await screen.findByRole("dialog", { name: "Did the labels print correctly?" })).toHaveTextContent("1 label sent to the printer");
+    expect(marked).toBe(0);
   });
 
-  it("should post the all filter and the A4 size when those are chosen", async () => {
-    const dialog = await openDialog();
-    await userEvent.click(within(dialog).getByRole("radio", { name: /All parts/ }));
-    await userEvent.click(within(dialog).getByRole("radio", { name: "A4 sheet, 24 per page" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Print labels" }));
-    await waitFor(() => expect(body).toEqual({ filter: "all", size: "a4", markPrinted: true }));
-    expect(tab.location.href).toBe("blob:test");
+  it("should keep asking, with the server's words, when marking fails", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => void window.dispatchEvent(new Event("afterprint")));
+    server.use(http.post("/api/labels/printed", () => HttpResponse.json({ error: "The store is busy. Try again soon." }, { status: 500 })));
+    const onClose = vi.fn();
+    show({ kind: "parts", parts: [seal] }, onClose);
+    const dialog = await screen.findByRole("dialog", { name: "Did the labels print correctly?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Yes, mark as printed" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: "Yes, mark as printed" })).toBeEnabled();
   });
 
-  it("should keep Selected parts disabled when nothing is selected", async () => {
-    const dialog = await openDialog();
-    expect(within(dialog).getByRole("radio", { name: /Selected parts/ })).toBeDisabled();
+  it("should say so when every label is already printed", async () => {
+    server.use(http.get("/api/parts", () => HttpResponse.json(listOf([], 0))));
+    const onClose = vi.fn();
+    show({ kind: "unprinted" }, onClose);
+    const dialog = await screen.findByRole("dialog", { name: "No labels to print" });
+    expect(dialog).toHaveTextContent("Every label has been printed already.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
   });
 
-  it("should show the server message and close the empty tab when printing fails", async () => {
+  it("should say it could not get the labels when the list fails", async () => {
+    server.use(http.get("/api/parts", () => HttpResponse.json({ error: "The store is busy. Try again soon." }, { status: 500 })));
+    show({ kind: "unprinted" });
+    const dialog = await screen.findByRole("dialog", { name: "Couldn't get the labels" });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Close" })).toBeInTheDocument());
+  });
+
+  it("should mark in batches of 500 when there are more labels than that", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => void window.dispatchEvent(new Event("afterprint")));
+    const sizes: number[] = [];
     server.use(
-      http.post("/api/labels", () =>
-        HttpResponse.json({ error: "Could not make the labels." }, { status: 500 }),
-      ),
+      http.post("/api/labels/printed", async ({ request }) => {
+        sizes.push(((await request.json()) as { partIds: string[] }).partIds.length);
+        return HttpResponse.json({ success: true, data: { marked: 0 }, error: null, meta: null });
+      }),
     );
-    const dialog = await openDialog();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Print labels" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not make the labels.");
-    expect(tab.close).toHaveBeenCalled();
-  });
+    show({ kind: "parts", parts: Array.from({ length: 501 }, (_, i) => part({ sku: `SP-${i}`, name: `Part ${i}` })) });
+    // 501 barcodes take a moment to draw.
+    await userEvent.click(await screen.findByRole("button", { name: "Yes, mark as printed" }, { timeout: 30_000 }));
+    await waitFor(() => expect(sizes).toEqual([500, 1]));
+  }, 60_000);
 });

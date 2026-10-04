@@ -70,22 +70,21 @@ describe("GET /api/parts search and paging", () => {
     expect(blank.body.data.total).toBe(2);
   });
 
-  it("should filter by printed and reject other values", async () => {
+  it("should filter by label status and reject other values", async () => {
     await Part.create([
       { _id: "A", name: "A", printed_at: new Date() },
       { _id: "B", name: "B" },
     ]);
     const token = await bearer("admin");
-    const yes = await call("get", "/api/parts?printed=true", token);
-    const no = await call("get", "/api/parts?printed=false", token);
-    expect(yes.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
-      "A",
-    ]);
-    expect(yes.body.data.items[0].printedAt).toBeTypeOf("string");
+    const all = await call("get", "/api/parts", token);
+    const no = await call("get", "/api/parts?filter=unprinted", token);
+    expect(
+      all.body.data.items.find((i: { sku: string }) => i.sku === "A").printedAt,
+    ).toBeTypeOf("string");
     expect(no.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
       "B",
     ]);
-    expect((await call("get", "/api/parts?printed=maybe", token)).status).toBe(
+    expect((await call("get", "/api/parts?filter=maybe", token)).status).toBe(
       400,
     );
   });
@@ -119,7 +118,7 @@ describe("GET /api/parts search and paging", () => {
       { sku: "A", qty: 10, type: "receive" },
       { sku: "A", qty: -3, type: "issue" },
     ]);
-    const spy = vi.spyOn(StockMove, "aggregate");
+    const spy = vi.spyOn(Part, "aggregate");
     try {
       const res = await call("get", "/api/parts", await bearer("admin"));
       expect(

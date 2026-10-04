@@ -8,6 +8,12 @@ import {
   updatePartController,
 } from "../controllers/part.controller.js";
 import {
+  deletePartController,
+  importBulkController,
+  nextCodeController,
+  validateBulkController,
+} from "../controllers/part-bulk.controller.js";
+import {
   partLabelController,
   partQrController,
 } from "../controllers/label.controller.js";
@@ -30,6 +36,7 @@ import {
   partSearchQuerySchema,
   updatePartSchema,
 } from "../validators/part.validator.js";
+import { bulkImportSchema, bulkValidateSchema } from "../validators/part-bulk.validator.js";
 import { partLabelQuerySchema } from "../validators/label.validator.js";
 import { emptyBodySchema } from "../validators/common.validator.js";
 import { recordMoveSchema } from "../validators/stock-move.validator.js";
@@ -51,6 +58,21 @@ partsRouter.post(
   validate(importPartsSchema, "multipart"),
   importPartsController,
 );
+partsRouter.post(
+  "/import/validate",
+  requireRole("admin", "manager"),
+  validate(bulkValidateSchema, "body"),
+  validateBulkController,
+);
+partsRouter.post(
+  "/import/commit",
+  requireRole("admin", "manager"),
+  idempotent,
+  validate(bulkImportSchema, "body"),
+  importBulkController,
+);
+partsRouter.get("/next-code", requireRole("admin", "manager"), nextCodeController);
+partsRouter.delete("/:sku", requireRole("admin"), deletePartController);
 const readRoles = requireRole("admin", "manager", "store", "mechanic");
 
 partsRouter.patch(

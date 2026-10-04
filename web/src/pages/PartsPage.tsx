@@ -1,70 +1,79 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { usePartsParams } from "../hooks/usePartsParams";
 import { useAuth } from "../lib/auth";
-import { PAGE_SIZE, canManage, canPrint, partsListOptions, type PartsPage as PartsData } from "../lib/parts";
-import type { LabelChoice } from "../lib/labels";
-import { Banner, PrimaryButton, SecondaryButton, Spinner } from "../components/Buttons";
-import { useToast } from "../components/Toast";
+import { formatNumber } from "../lib/format";
+import { downloadCsv } from "../lib/partsExport";
+import {
+  DEFAULT_PARAMS,
+  PAGE_SIZE,
+  canManage,
+  canPrint,
+  partsListOptions,
+  type Part,
+  type PartFilter,
+  type PartSort,
+  type PartsPage as PartsData,
+} from "../lib/parts";
+import { isTypingTarget } from "../lib/scanner";
+import { AddPartDialog } from "../components/parts/AddPartDialog";
+import { BulkBar } from "../components/parts/BulkBar";
+import { DeletePartDialog } from "../components/parts/DeletePartDialog";
 import { ImportSheet } from "../components/parts/ImportSheet";
-import { LabelDialog } from "../components/parts/LabelDialog";
-import { PartFormSheet } from "../components/parts/PartFormSheet";
-import { PartsStack, PartsTable } from "../components/parts/PartsList";
+import { LabelDialog, type LabelSource } from "../components/parts/LabelDialog";
+import { PartCards } from "../components/parts/PartCards";
+import { PartsEmpty } from "../components/parts/PartsEmpty";
+import { columnsFor, type PartsContext } from "../components/parts/columns";
+import { useToast } from "../components/Toast";
+import { Alert } from "../components/ui/Alert";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { DataTable } from "../components/ui/DataTable";
+import { IconButton } from "../components/ui/IconButton";
+import { Pagination } from "../components/ui/Pagination";
+import { SearchField } from "../components/ui/SearchField";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { Select } from "../components/ui/Select";
+import { Skeleton } from "../components/ui/Skeleton";
 
-const initialSheet = (params: URLSearchParams): Open => (params.get("import") ? { kind: "import" } : null);
+const SEARCH_DELAY_MS = 150;
+const SKELETON_ROWS = 8;
+const FILTER_LABELS: Record<PartFilter, string> = {
+  all: "All",
+  unprinted: "Not printed",
+  low: "Low",
+  out: "Out",
+};
 
-type Open = { kind: "add" } | { kind: "import" } | { kind: "labels"; preset: LabelChoice } | null;
+const plural = (n: number, one: string, many: string): string => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
-function emptyText(filtered: boolean, manage: boolean): string {
-  if (filtered) return "No parts match that search.";
-  return manage
-    ? "No parts yet. Add one, or upload your Excel sheet."
-    : "No parts yet. A manager will add them.";
+function subtitle(total: number, categories: number, unprinted: number): string {
+  const base = `${plural(total, "part", "parts")} across ${plural(categories, "category", "categories")}`;
+  return unprinted > 0 ? `${base} · ${plural(unprinted, "label", "labels")} not printed` : base;
 }
 
-function Chips({
-  notPrinted,
-  onChange,
-}: {
-  notPrinted: boolean;
-  onChange: (v: boolean) => void;
-}): ReactElement {
-  const chip = (on: boolean, label: string, value: boolean): ReactElement => (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={() => onChange(value)}
-      className="min-h-[44px] cursor-pointer rounded-full border-0 bg-well px-4 font-[inherit] text-[14px] font-medium text-label-2 aria-pressed:bg-primary aria-pressed:text-on-primary"
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="flex gap-2">
-      {chip(!notPrinted, "All", false)}
-      {chip(notPrinted, "Not printed", true)}
-    </div>
-  );
+function describe(catalog: PartsData | undefined, none: boolean): string {
+  if (none) return "No parts yet";
+  if (!catalog) return "\u00a0";
+  return subtitle(catalog.counts.all, catalog.categories.length, catalog.counts.unprinted);
 }
 
-function Pager({ data, onPage }: { data: PartsData; onPage: (page: number) => void }): ReactElement {
-  const from = data.total === 0 ? 0 : (data.page - 1) * data.limit + 1;
-  const to = Math.min(data.page * data.limit, data.total);
+function SkeletonRows(): ReactElement {
   return (
-    <div className="mt-4 flex items-center justify-between gap-3 text-[14px] text-label-2">
-      <span>
-        Showing {from} to {to} of {data.total}
-      </span>
-      <div className="flex gap-2">
-        <SecondaryButton disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>
-          Previous
-        </SecondaryButton>
-        <SecondaryButton disabled={to >= data.total} onClick={() => onPage(data.page + 1)}>
-          Next
-        </SecondaryButton>
-      </div>
-    </div>
+    <ul aria-hidden="true" className="m-0 list-none p-0">
+      {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+        <li
+          key={i}
+          className="flex h-(--row-min) items-center gap-4 border-b border-(--border-subtle) px-4 last:border-b-0"
+        >
+          <Skeleton className="size-5" />
+          <Skeleton className="h-4 w-56 max-w-full" />
+          <Skeleton className="ml-auto h-4 w-24" />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -72,154 +81,292 @@ export function PartsPage(): ReactElement {
   const auth = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const wide = useMediaQuery("(min-width: 760px)");
-  const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
-  const notPrinted = params.get("printed") === "false";
-  const page = Math.max(1, Number(params.get("page")) || 1);
-  const [text, setText] = useState(q);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<Open>(() => (params.get("add") ? { kind: "add" } : initialSheet(params)));
+  const client = useQueryClient();
+  const desktop = useMediaQuery("(min-width: 900px)");
+  const [params, change] = usePartsParams();
+  const [raw] = useSearchParams();
+  const [text, setText] = useState(params.q);
+  // The Scan page sends an unknown code here as /parts?add=1&code=..., which opens Add part with that code.
+  const [dialog, setDialog] = useState<"add" | "import" | null>(() => (raw.get("add") ? "add" : null));
+  const [printing, setPrinting] = useState<LabelSource | null>(null);
+  const [deleting, setDeleting] = useState<Part | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState<{ key: string; parts: Map<string, Part> }>({
+    key: "",
+    parts: new Map(),
+  });
+  const searchRef = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const query = useQuery(partsListOptions(params));
+  const catalog = useQuery(partsListOptions(DEFAULT_PARAMS, 1)).data;
+  const data: PartsData | undefined = query.data;
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
   const manage = role !== null && canManage(role);
   const print = role !== null && canPrint(role);
-  const query = useQuery(partsListOptions({ q, notPrinted, page, limit: PAGE_SIZE }));
-  const data = query.data as PartsData | undefined;
+  const rows = useMemo(() => data?.items ?? [], [data]);
 
-  const change = (edit: (next: URLSearchParams) => void): void =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        edit(next);
-        return next;
-      },
-      { replace: true },
-    );
+  // A selection belongs to the search and filters it was made under; the page number does not count.
+  const selectionKey = `${params.q}|${params.filter}|${params.category}`;
+  const selected = useMemo(
+    () => (picked.key === selectionKey ? picked.parts : new Map<string, Part>()),
+    [picked, selectionKey],
+  );
+  const choose = (next: Map<string, Part>): void => setPicked({ key: selectionKey, parts: next });
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      e.preventDefault();
+      setSearching(true);
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const search = (value: string): void => {
     setText(value);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      change((n) => {
-        if (value.trim()) n.set("q", value.trim());
-        else n.delete("q");
-        n.delete("page");
-      });
-    }, 300);
+    timer.current = window.setTimeout(() => change({ q: value.trim() }), SEARCH_DELAY_MS);
   };
-  const toggle = (sku: string): void =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(sku)) next.add(sku);
-      return next;
-    });
-  const rowsKey = `${q}|${notPrinted}|${page}`;
-  const List = wide ? PartsTable : PartsStack;
+  const clearFilters = (): void => {
+    setText("");
+    change({ q: null, filter: null, category: null });
+  };
+  const sortBy = (id: PartSort): void => {
+    const dir = params.sort === id && params.dir === "asc" ? "desc" : "asc";
+    change({ sort: id === "name" && dir === "asc" ? null : id, dir: dir === "asc" ? null : dir });
+  };
+  const closeAdd = (): void => {
+    setDialog(null);
+    if (raw.get("add")) change({ add: null, code: null });
+  };
+  const openPart = (p: Part, query = ""): void =>
+    void navigate(`/parts/${encodeURIComponent(p.sku)}${query}`);
+
+  const ctx: PartsContext = {
+    sort: params.sort,
+    dir: params.dir,
+    selected,
+    rows,
+    canPrint: print,
+    canManage: manage,
+    canDelete: role === "admin",
+    onSort: sortBy,
+    onToggle: (p, on) => {
+      const next = new Map(selected);
+      if (on) next.set(p.sku, p);
+      else next.delete(p.sku);
+      choose(next);
+    },
+    onToggleAll: (on) => {
+      const next = new Map(selected);
+      for (const p of rows) {
+        if (on) next.set(p.sku, p);
+        else next.delete(p.sku);
+      }
+      choose(next);
+    },
+    onPrint: (p) => setPrinting({ kind: "parts", parts: [p] }),
+    onEdit: (p) => openPart(p, "?edit=1"),
+    onOpen: openPart,
+    onDelete: setDeleting,
+  };
+
+  const counts = data?.counts ?? catalog?.counts;
+  const total = catalog?.counts.all ?? 0;
+  const none = catalog !== undefined && total === 0;
+  const filtered = params.q !== "" || params.filter !== "all" || params.category !== "";
+  const headline = describe(catalog, none);
+  const printSource = (): LabelSource =>
+    selected.size > 0 ? { kind: "parts", parts: [...selected.values()] } : { kind: "unprinted" };
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto max-w-[960px] px-4 pb-10 md:px-10 md:pt-12">
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <h1 className="m-0 text-[26px] font-semibold leading-[1.1] tracking-[-0.022em] md:text-[28px]">
-          Parts
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          {print ? (
-            <SecondaryButton
-              onClick={() =>
-                setOpen({ kind: "labels", preset: selected.size > 0 ? "selected" : "unprinted" })
-              }
-            >
-              Print labels{selected.size > 0 ? ` (${selected.size})` : ""}
-            </SecondaryButton>
-          ) : null}
-          {manage ? (
-            <SecondaryButton onClick={() => setOpen({ kind: "import" })}>Upload Excel</SecondaryButton>
-          ) : null}
-          {manage ? <PrimaryButton onClick={() => setOpen({ kind: "add" })}>Add part</PrimaryButton> : null}
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-40 min-[900px]:px-6 min-[900px]:pt-8 min-[900px]:pb-12"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="m-0 t-title text-(--text-primary)">Parts</h1>
+          <p className="m-0 mt-1 t-body text-(--text-secondary)">
+            {headline}
+          </p>
         </div>
-      </div>
-
-      <div className="sticky top-0 z-10 -mx-4 mt-3 grid gap-2 bg-stage px-4 pb-3 pt-2 md:static md:mx-0 md:bg-transparent md:px-0">
-        <input
-          type="search"
-          aria-label="Search parts"
-          placeholder="Search by name, code or part number"
-          value={text}
-          onChange={(e) => search(e.target.value)}
-          className="h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus-visible:shadow-field-focus"
-        />
-        <Chips
-          notPrinted={notPrinted}
-          onChange={(v) =>
-            change((n) => {
-              if (v) n.set("printed", "false");
-              else n.delete("printed");
-              n.delete("page");
-            })
-          }
-        />
-      </div>
-
-      {query.isPending ? (
-        <p role="status" className="flex items-center gap-2 py-10 text-[15px] text-label-2">
-          <Spinner /> Loading parts…
-        </p>
-      ) : null}
-      {query.isError ? (
-        <div className="grid gap-3 py-4">
-          <Banner text={query.error.message} />
-          <SecondaryButton onClick={() => void query.refetch()} className="justify-self-start">
-            Try again
-          </SecondaryButton>
-        </div>
-      ) : null}
-      {data && data.items.length === 0 ? (
-        <div className="grid justify-items-center gap-3 rounded-[16px] border-[0.5px] border-hair bg-fill px-6 py-12 text-center shadow-soft">
-          <p className="m-0 text-[15px] text-label-2">{emptyText(Boolean(q) || notPrinted, manage)}</p>
-          {manage && !q && !notPrinted ? (
-            <PrimaryButton onClick={() => setOpen({ kind: "add" })}>Add part</PrimaryButton>
-          ) : null}
-        </div>
-      ) : null}
-      {data && data.items.length > 0 ? (
-        <>
-          <List key={rowsKey} parts={data.items} selected={selected} selectable={print} onToggle={toggle} />
-          <Pager
-            data={data}
-            onPage={(p) =>
-              change((n) => {
-                if (p > 1) n.set("page", String(p));
-                else n.delete("page");
-              })
-            }
+        {desktop ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {manage ? (
+              <Button variant="secondary" icon="upload" onClick={() => setDialog("import")}>
+                Upload Excel
+              </Button>
+            ) : null}
+            {print && !none ? (
+              <Button variant="secondary" icon="printer" onClick={() => setPrinting(printSource())}>
+                Print labels
+              </Button>
+            ) : null}
+            {manage ? (
+              <Button icon="plus" onClick={() => setDialog("add")}>
+                Add part
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <IconButton
+            label="Search parts"
+            icon="search"
+            aria-expanded={searching}
+            onClick={() => setSearching((s) => !s)}
           />
+        )}
+      </header>
+
+      {none ? (
+        <PartsEmpty
+          canManage={manage}
+          desktop={desktop}
+          onUpload={() => setDialog("import")}
+          onAdd={() => setDialog("add")}
+        />
+      ) : (
+        <Card as="section" aria-busy={query.isPending} className="mt-6 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) p-4">
+            {desktop || searching ? (
+              <SearchField
+                inputRef={searchRef}
+                label="Search parts"
+                placeholder="Name, code or part number"
+                value={text}
+                onChange={search}
+              />
+            ) : null}
+            <SegmentedControl
+              label="Filter parts"
+              value={params.filter}
+              scroll={!desktop}
+              onChange={(filter) => change({ filter: filter === "all" ? null : filter })}
+              options={(Object.keys(FILTER_LABELS) as PartFilter[]).map((f) => ({
+                value: f,
+                label: FILTER_LABELS[f],
+                count: counts?.[f],
+              }))}
+            />
+            <Select
+              label="Category"
+              className="min-w-44 [&>label]:sr-only"
+              value={params.category}
+              placeholder="All categories"
+              options={(catalog?.categories ?? []).map((c) => ({ value: c, label: c }))}
+              onChange={(category) => change({ category })}
+            />
+          </div>
+          {desktop ? (
+            <BulkBar
+              count={selected.size}
+              canPrint={print}
+              onPrint={() => setPrinting(printSource())}
+              onExport={() => downloadCsv([...selected.values()])}
+              onClear={() => choose(new Map())}
+            />
+          ) : null}
+
+          {query.isError && !data ? (
+            <Alert message={query.error.message} onRetry={() => void query.refetch()} />
+          ) : null}
+          {query.isPending ? <SkeletonRows /> : null}
+          {data && rows.length === 0 ? (
+            <Alert
+              tone="info"
+              message={
+                <>
+                  <strong>No parts match</strong> Try a different name, code or part number, or clear the
+                  filter.
+                </>
+              }
+              actions={
+                filtered ? (
+                  <Button variant="secondary" size="sm" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
+          {rows.length > 0 && desktop ? (
+            <DataTable
+              caption="Parts"
+              columns={columnsFor(ctx)}
+              rows={rows}
+              rowKey={(p) => p.sku}
+              rowClass={(p) => (selected.has(p.sku) ? "bg-(--bg-selected)" : "")}
+              onRowClick={(p) => openPart(p)}
+            />
+          ) : null}
+          {rows.length > 0 && !desktop ? <PartCards parts={rows} /> : null}
+
+          {data && rows.length > 0 ? (
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) px-4 py-3">
+              {data.total <= PAGE_SIZE ? (
+                <p className="m-0 t-subhead tabular text-(--text-secondary)">
+                  1–{formatNumber(data.total)} of {formatNumber(data.total)}
+                </p>
+              ) : null}
+              <Pagination
+                page={params.page}
+                pageSize={PAGE_SIZE}
+                total={data.total}
+                onChange={(page) => change({ page: page > 1 ? String(page) : null })}
+              />
+            </footer>
+          ) : null}
+        </Card>
+      )}
+
+      {!desktop && manage ? (
+        <>
+          <p className="m-0 mt-4 text-center t-callout text-(--text-secondary)">Upload from a computer</p>
+          <div className="fixed inset-x-4 bottom-[calc(var(--control-lg)+env(safe-area-inset-bottom)+0.75rem)] z-30">
+            <Button size="lg" icon="plus" className="w-full" onClick={() => setDialog("add")}>
+              Add part
+            </Button>
+          </div>
         </>
       ) : null}
 
-      {open?.kind === "add" ? (
-        <PartFormSheet
-          mode="add"
-          code={params.get("code") ?? undefined}
-          onClose={() => setOpen(null)}
-          onSaved={(part) => {
-            setOpen(null);
-            toast("Part added");
-            navigate(`/parts/${encodeURIComponent(part.sku)}`, { state: { justAdded: true } });
-          }}
-        />
-      ) : null}
-      {open?.kind === "import" ? (
-        <ImportSheet
-          onClose={() => setOpen(null)}
-          onPrintNew={() => setOpen({ kind: "labels", preset: "unprinted" })}
-        />
-      ) : null}
-      {open?.kind === "labels" ? (
-        <LabelDialog selected={[...selected]} preset={open.preset} onClose={() => setOpen(null)} />
-      ) : null}
+      <AddPartDialog
+        open={dialog === "add"}
+        sheet={!desktop}
+        initialCode={raw.get("code") ?? undefined}
+        categories={catalog?.categories ?? []}
+        onClose={closeAdd}
+        onSaved={(part, printLabel) => {
+          closeAdd();
+          toast(`Added ${part.name}`);
+          void client.invalidateQueries({ queryKey: ["parts"] });
+          if (printLabel) setPrinting({ kind: "parts", parts: [part] });
+        }}
+      />
+      <ImportSheet
+        open={dialog === "import"}
+        onClose={() => setDialog(null)}
+        onPrint={(codes) => setPrinting({ kind: "codes", codes })}
+      />
+      <LabelDialog source={printing} onClose={() => setPrinting(null)} />
+      <DeletePartDialog
+        part={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={(part) => {
+          setDeleting(null);
+          toast(`Deleted ${part.name}`);
+          const next = new Map(selected);
+          next.delete(part.sku);
+          choose(next);
+          void client.invalidateQueries({ queryKey: ["parts"] });
+        }}
+      />
     </main>
   );
 }

@@ -78,9 +78,24 @@ export const partSearchQuerySchema = z.object({
     .max(100)
     .optional()
     .transform((v) => (v === "" ? undefined : v)),
-  printed: z
-    .enum(["true", "false"], { error: "Use printed=true or printed=false." })
+  ids: z
+    .string()
+    .max(7000)
+    .transform((v) => v.split(",").filter((id) => id !== ""))
+    .pipe(z.array(z.string().max(64)).max(100, "Ask for up to 100 codes at a time."))
     .optional(),
+  filter: z
+    .enum(["all", "unprinted", "low", "out"], {
+      error: "Use filter=all, unprinted, low or out.",
+    })
+    .default("all"),
+  category: z.string().trim().min(1).max(200).optional(),
+  sort: z
+    .enum(["name", "code", "category", "onHand", "stock", "label"], {
+      error: "Use sort=name, code, category, onHand, stock or label.",
+    })
+    .default("name"),
+  dir: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });

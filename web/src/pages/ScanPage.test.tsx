@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { server } from "../test/server";
 import { failure } from "../test/dashboard";
-import { signIn } from "../test/parts";
+import { listOf, signIn } from "../test/parts";
 import { renderApp } from "../test/utils";
 import { ok, part, serve, todayRow } from "../test/scan";
 
@@ -191,13 +191,13 @@ async function pickMechanicAndMore(): Promise<void> {
 describe("scan page states", () => {
   it("should offer Add as new part and Try again for an unknown code when the person can add parts", async () => {
     serve();
-    server.use(http.get("/api/parts", () => ok([], { page: 1, limit: 25, total: 0 })));
+    server.use(http.get("/api/parts", () => HttpResponse.json(listOf([], 0))));
     await open("admin");
     await scan("acc-xx-0001");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No part has the code ACC-XX-0001.");
     await userEvent.click(screen.getByRole("button", { name: "Add as new part" }));
-    expect(await screen.findByText("ACC-XX-0001")).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Code" })).toHaveValue("ACC-XX-0001");
     expect(screen.getByRole("dialog", { name: "Add part" })).toBeInTheDocument();
   });
 

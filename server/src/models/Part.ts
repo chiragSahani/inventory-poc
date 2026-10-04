@@ -27,6 +27,9 @@ const partSchema = new Schema(
 );
 
 partSchema.index({ min_stock: 1 });
+partSchema.index({ part_no: 1 });
+partSchema.index({ category: 1 });
+partSchema.index({ printed_at: 1 });
 
 export type PartDoc = InferSchemaType<typeof partSchema>;
 export const Part = model("Part", partSchema);

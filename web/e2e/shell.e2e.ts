@@ -10,8 +10,11 @@ async function serve(page: Page): Promise<void> {
   await page.route("**/api/requests?**", (r) =>
     r.fulfill({ json: { success: true, data: [], error: null, meta: { page: 1, limit: 25, total: 0, totals: { pending: 0, approved: 0, declined: 0, all: 0 }, mechanics: [] } } }),
   );
-  await page.goto("/users");
-  await expect(page.getByRole("heading", { level: 1, name: "Users" })).toBeVisible();
+  await page.route("**/api/parts?**", (r) =>
+    r.fulfill({ json: { success: true, data: { items: [], total: 0, page: 1, limit: 25, counts: { all: 0, unprinted: 0, low: 0, out: 0 }, categories: [] }, error: null, meta: null } }),
+  );
+  await page.goto("/parts");
+  await expect(page.getByRole("heading", { level: 1, name: "Parts" })).toBeVisible();
 }
 
 const sidebarOutline = (page: Page): Promise<string[]> =>

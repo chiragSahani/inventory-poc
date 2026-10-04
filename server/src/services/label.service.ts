@@ -145,3 +145,14 @@ export async function partQr(
     throw new AppError("NOT_FOUND", 404, "Part not found.");
   return kind === "svg" ? qrSvg(sku) : qrPng(sku);
 }
+
+/** Called after the person confirms the labels came out right. Unknown codes are ignored. */
+export async function markLabelsPrinted(skus: string[]): Promise<number> {
+  const found = await findPartsByIds(skus);
+  await markPartsPrinted(
+    found.map((p) => p.id as string),
+    new Date(),
+  );
+  logger.info({ event: "labels.confirmed", count: found.length }, "labels.confirmed");
+  return found.length;
+}

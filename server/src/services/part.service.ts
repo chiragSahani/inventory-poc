@@ -9,20 +9,20 @@ import {
 import {
   createPart as createPartInDb,
   findPartById,
-  searchParts,
   updatePartFields,
 } from "../repositories/part.repository.js";
 import {
   insertMove,
   sumQtyBySku,
-  sumQtyBySkus,
 } from "../repositories/stock-move.repository.js";
+import { Part } from "../models/Part.js";
+import { listCategories, listPartRows } from "../repositories/part-list.repository.js";
 import { findSupplierById } from "../repositories/supplier.repository.js";
 import { AppError } from "../util/app-error.js";
 import type {
   CreatePartInput,
+  PartListDto,
   PartListItemDto,
-  PartSearchFilter,
   PartSearchQuery,
   PartWithStockDto,
   UpdatePartInput,
@@ -113,20 +113,12 @@ export async function getPartBySku(sku: string): Promise<PartWithStockDto> {
   return dto;
 }
 
-export async function listParts(query: PartSearchQuery): Promise<{
-  items: PartListItemDto[];
-  total: number;
-  page: number;
-  limit: number;
-}> {
+export async function listParts(query: PartSearchQuery): Promise<PartListDto> {
   const { page, limit } = query;
-  const filter: PartSearchFilter = {
-    q: query.q,
-    printed: query.printed === undefined ? undefined : query.printed === "true",
-  };
-  const { docs, total } = await searchParts(filter, page, limit);
-  const dtos = docs.map(toPartDto);
-  const onHand = await sumQtyBySkus(dtos.map((d) => d.sku));
-  const items = dtos.map((d) => ({ ...d, onHand: onHand.get(d.sku) ?? 0 }));
-  return { items, total, page, limit };
+  const { rows, total, counts } = await listPartRows(query);
+  const items = rows.map((row) => ({
+    ...toPartDto(Part.hydrate(row)),
+    onHand: row.onHand,
+  }));
+  return { items, total, page, limit, counts, categories: await listCategories() };
 }
