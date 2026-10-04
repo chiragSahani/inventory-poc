@@ -27,7 +27,9 @@ const issueRequestSchema = new Schema(
     },
     requested_by: { type: Types.ObjectId, ref: "AppUser", required: true },
     machine: { type: String },
-    issued_to: { type: String },
+    requested_by_name: { type: String },
+    // Where the request came from. A WhatsApp request is the same record, made by a service function.
+    channel: { type: String, enum: ["counter", "whatsapp"], default: "counter" },
     reason: { type: String },
     via: { type: String },
     status: {
