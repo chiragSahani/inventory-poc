@@ -5,6 +5,9 @@ const supplierSchema = new Schema(
     name: { type: String, required: true, trim: true },
     wa_phone: { type: String },
     gstin: { type: String },
+    blacklisted: { type: Boolean, default: false },
+    blacklist_reason: { type: String },
+    blacklisted_at: { type: Date },
     lead_days: {
       type: Number,
       default: 7,
