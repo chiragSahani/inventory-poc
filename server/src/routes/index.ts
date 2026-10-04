@@ -9,6 +9,7 @@ import { labelsRouter } from "./label.routes.js";
 import { meRouter } from "./me.routes.js";
 import { partsRouter } from "./part.routes.js";
 import { purchaseOrdersRouter } from "./purchase-order.routes.js";
+import { reordersRouter } from "./reorder.routes.js";
 import { suppliersRouter } from "./supplier.routes.js";
 import { usersRouter } from "./user.routes.js";
 
@@ -36,3 +37,4 @@ apiRouter.use(
 );
 apiRouter.use(dashboardRouter);
 apiRouter.use("/users", usersRouter);
+apiRouter.use("/reorders", reordersRouter);

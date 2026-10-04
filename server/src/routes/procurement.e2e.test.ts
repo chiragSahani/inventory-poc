@@ -76,7 +76,7 @@ async function runFlow(
   const issue = await call(
     "post",
     "/api/issue-requests",
-    await bearer("mechanic"),
+    await bearer("store"),
     {
       sku,
       qty: 2,

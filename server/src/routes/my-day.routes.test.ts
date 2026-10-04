@@ -22,7 +22,7 @@ async function seed(): Promise<void> {
   await Part.create({ _id: "SP-2", name: "Oil filter" });
 }
 const issue = (id: string, by: Types.ObjectId, status: string, extra: object = {}): Promise<unknown> =>
-  IssueRequest.create({ _id: id, sku: "SP-1", qty: 2, requested_by: by, via: "app", status, issued_to: "Rahul Verma", ...extra });
+  IssueRequest.create({ _id: id, sku: "SP-1", qty: 2, requested_by: by, via: "app", status, requested_by_name: "Rahul Verma", ...extra });
 
 describe("GET /api/movements?by=me&since=today", () => {
   it("should list my receives and my waiting or approved issues today, newest first", async () => {

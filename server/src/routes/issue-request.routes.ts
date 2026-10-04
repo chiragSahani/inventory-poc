@@ -25,9 +25,13 @@ const anyStaff = requireRole("mechanic", "store", "manager", "admin");
 
 issueRequestsRouter.use(requireAuth);
 
+// Only the store creates requests at the counter. Mechanic requests will come from the WhatsApp
+// handler through a service function, not this route.
+const storeOnly = requireRole("store");
+
 issueRequestsRouter.post(
   "/",
-  anyStaff,
+  storeOnly,
   idempotent,
   validate(createIssueRequestSchema, "body"),
   createIssueRequestController,
@@ -41,7 +45,7 @@ issueRequestsRouter.get(
 issueRequestsRouter.get("/:id", anyStaff, getIssueRequestController);
 issueRequestsRouter.post(
   "/:id/undo",
-  anyStaff,
+  storeOnly,
   validate(emptyBodySchema, "body"),
   undoRequestController,
 );
