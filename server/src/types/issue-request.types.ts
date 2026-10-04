@@ -1,4 +1,5 @@
 export type RequestStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type RequestChannel = "counter" | "whatsapp";
 export type VoterRole = "manager" | "admin";
 
 export interface RequestScope {
@@ -9,7 +10,8 @@ export interface CreateIssueRequestInput {
   sku: string;
   qty: number;
   machine?: string;
-  issuedTo?: string;
+  requestedByName?: string;
+  channel?: RequestChannel;
   reason?: string;
   via: string;
   requestedBy: string;
@@ -63,7 +65,8 @@ export interface IssueRequestDto {
   qty: number;
   requestedBy: string;
   machine?: string;
-  issuedTo?: string;
+  requestedByName?: string;
+  channel: RequestChannel;
   reason?: string;
   via?: string;
   status: RequestStatus;
@@ -79,7 +82,8 @@ export interface RequestInsertDoc {
   qty: number;
   requested_by: string;
   machine?: string;
-  issued_to?: string;
+  requested_by_name?: string;
+  channel: RequestChannel;
   reason?: string;
   via: string;
   status: RequestStatus;

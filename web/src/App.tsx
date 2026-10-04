@@ -5,6 +5,7 @@ import { homeFor, refresh, useAuth } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
 import { EmptyPage } from "./pages/EmptyPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { LowStockPage } from "./pages/LowStockPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { ScanPage } from "./pages/ScanPage";
 import { PartsPage } from "./pages/PartsPage";
@@ -57,7 +58,11 @@ export function AppRoutes(): ReactElement {
             <Route path="/parts/:sku" element={<PartDetailPage />} />
             <Route
               path="/low-stock"
-              element={<EmptyPage title="Low stock" note="Nothing needs ordering right now." />}
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <LowStockPage />
+                </RequireRole>
+              }
             />
             <Route
               path="/users"

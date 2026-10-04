@@ -12,6 +12,7 @@ import { Stepper } from "../ui/Stepper";
 import { StockBadge, stockLevel } from "../ui/StockBadge";
 import { TextField } from "../ui/TextField";
 import { formatNumber } from "../../lib/format";
+import type { ReorderState } from "../../lib/reorders";
 import type { SaveError } from "../../lib/scanSave";
 
 export type Lookup =
@@ -39,6 +40,7 @@ interface PartCardProps {
   onAddPart: ((code: string) => void) | null;
   onSwitchToReceive: (() => void) | null;
   onReorder: () => void;
+  reorder: ReorderState;
   /** Phone layout: no card chrome and bigger controls. */
   sheet?: boolean;
 }
@@ -70,7 +72,7 @@ export function confirmLabel(mode: Mode, qty: number, name: string): string {
 function blocker(
   mode: Mode | null,
   outOfStock: boolean,
-  actions: { onSwitchToReceive: (() => void) | null; onReorder: () => void },
+  actions: { onSwitchToReceive: (() => void) | null; onReorder: () => void; reorder: ReorderState },
 ): ReactElement | null {
   if (mode === null) {
     return (
@@ -80,15 +82,27 @@ function blocker(
     );
   }
   if (!outOfStock) return null;
+  const { reorder } = actions;
+  const sent = reorder.kind === "sent";
+  const message = sent
+    ? `Out of stock. 0 on hand. The owner has been told: ${formatNumber(reorder.qty)} requested.`
+    : "Out of stock. 0 on hand.";
   return (
-    <div className="mt-6">
+    <div className="mt-6 grid gap-3">
       <Alert
         bare
-        message="Out of stock. 0 on hand."
+        message={message}
         actions={
           <>
-            <Button variant="secondary" size="sm" onClick={actions.onReorder}>
-              Request reorder
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={sent ? "check" : undefined}
+              loading={reorder.kind === "saving"}
+              disabled={sent}
+              onClick={actions.onReorder}
+            >
+              {sent ? "Reorder requested" : "Request reorder"}
             </Button>
             {actions.onSwitchToReceive ? (
               <Button variant="secondary" size="sm" onClick={actions.onSwitchToReceive}>
@@ -98,6 +112,7 @@ function blocker(
           </>
         }
       />
+      {reorder.kind === "error" ? <Alert bare message={`Couldn't tell the owner. ${reorder.message}`} /> : null}
     </div>
   );
 }
@@ -123,7 +138,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   const issuing = mode === "issue";
   const outOfStock = issuing && part.onHand <= 0;
   const ready = issuing ? name !== "" : true;
-  const notice = blocker(mode, outOfStock, { onSwitchToReceive: props.onSwitchToReceive, onReorder: props.onReorder });
+  const notice = blocker(mode, outOfStock, { onSwitchToReceive: props.onSwitchToReceive, onReorder: props.onReorder, reorder: props.reorder });
 
   const form = (
     <div className="mt-6 grid gap-4">

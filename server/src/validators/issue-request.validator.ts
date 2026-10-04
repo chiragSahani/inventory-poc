@@ -6,7 +6,7 @@ export const createIssueRequestSchema = z.strictObject({
   sku: z.string().min(1),
   qty: z.number().int().min(1),
   machine: z.string().min(1).optional(),
-  issuedTo: z.string().trim().min(1).max(100).optional(),
+  requestedByName: z.string().trim().min(1).max(100).optional(),
   reason: z.string().min(1).optional(),
 });
 
