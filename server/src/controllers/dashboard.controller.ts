@@ -52,7 +52,9 @@ export const movementsController = handler(async (_req, res) => {
 });
 
 export const inboxController = handler(async (_req, res) => {
-  const { unread, limit } = query<{ unread: "true" | "false"; limit: number }>(res);
+  const { unread, limit } = query<{ unread: "true" | "false"; limit: number }>(
+    res,
+  );
   const { items, total } = await getInbox(unread === "true", limit);
   sendOk(res, items, { page: 1, limit, total });
 });
@@ -77,5 +79,8 @@ export const approveController = decide(true);
 export const declineController = decide(false);
 
 export const undoController = handler(async (req, res) => {
-  sendOk(res, await undoIssueDecision(String(req.params.id), currentUser(req).sub));
+  sendOk(
+    res,
+    await undoIssueDecision(String(req.params.id), currentUser(req).sub),
+  );
 });

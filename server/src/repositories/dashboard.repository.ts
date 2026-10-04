@@ -182,7 +182,10 @@ export async function listPendingRequests(
         approved_roles: {
           $map: {
             input: {
-              $filter: { input: "$approvals", cond: { $eq: ["$$this.ok", true] } },
+              $filter: {
+                input: "$approvals",
+                cond: { $eq: ["$$this.ok", true] },
+              },
             },
             in: "$$this.role",
           },

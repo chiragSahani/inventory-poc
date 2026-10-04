@@ -21,3 +21,6 @@ design/
 graphify-out/
 
 CLAUDE.md
+# Playwright
+web/test-results/
+web/playwright-report/
