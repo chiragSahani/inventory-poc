@@ -137,10 +137,30 @@ function decide(row: BulkPlannedRow, index: Index, seen: Seen): void {
   row.sku = row.data.code;
 }
 
+export interface VendorInfo {
+  id: string;
+  name: string;
+  blacklisted: boolean;
+}
+
+function resolveVendors(row: BulkPlannedRow, vendors: Map<string, VendorInfo>): void {
+  const ids: string[] = [];
+  for (const name of row.data.vendors ?? []) {
+    const found = vendors.get(name.toLowerCase());
+    if (!found) {
+      row.problems.push({ row: row.row, field: "vendors", message: `Vendor ${name} is not set up.`, fix: "Add the vendor under Vendors first, or fix the spelling." });
+    } else if (found.blacklisted) {
+      row.problems.push({ row: row.row, field: "vendors", message: `Vendor ${found.name} is blacklisted.`, fix: "Take it out of this row, or reinstate the vendor." });
+    } else ids.push(found.id);
+  }
+  row.supplierIds = [...new Set(ids)];
+}
+
 export function planBulk(
   rows: BulkRowInput[],
   mapping: BulkMapping,
   existing: ExistingPartKey[],
+  vendors: Map<string, VendorInfo> = new Map(),
 ): BulkPlannedRow[] {
   const index = indexOf(existing);
   const seen: Seen = { codes: new Map(), partNos: new Map(), names: new Map() };
@@ -165,7 +185,8 @@ export function planBulk(
       data,
       problems,
     };
-    if (problems.length === 0) decide(row, index, seen);
+    if (problems.length === 0) resolveVendors(row, vendors);
+    if (row.problems.length === 0) decide(row, index, seen);
     planned.push(row);
   }
   return planned;

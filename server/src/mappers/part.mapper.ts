@@ -11,6 +11,12 @@ import type {
 } from "../types/part.types.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
 
+// A part can have several vendors. The older single supplier counts as one of them.
+function vendorIds(obj: { supplier_id?: unknown; supplier_ids?: unknown[] | null }): string[] {
+  const all = [...(obj.supplier_ids ?? []), ...(obj.supplier_id ? [obj.supplier_id] : [])].map(String);
+  return [...new Set(all)];
+}
+
 export function toPartDto(doc: HydratedDocument<PartDoc>): PartDto {
   const obj = doc.toObject();
   const dto: PartDto = { sku: obj._id, name: obj.name };
@@ -26,6 +32,7 @@ export function toPartDto(doc: HydratedDocument<PartDoc>): PartDto {
   if (obj.price != null) dto.price = Number(obj.price.toString());
   if (obj.price_source != null) dto.priceSource = obj.price_source;
   if (obj.supplier_id != null) dto.supplierId = obj.supplier_id.toString();
+  dto.supplierIds = vendorIds(obj);
   if (obj.printed_at != null) dto.printedAt = obj.printed_at.toISOString();
   return dto;
 }
@@ -47,6 +54,7 @@ export function toPartInsertDoc(
     criticality: input.criticality,
     tracking: input.tracking,
     supplier_id: input.supplierId,
+    supplier_ids: input.supplierIds,
   };
 }
 
@@ -82,6 +90,7 @@ const PATCH_FIELDS = {
   criticality: "criticality",
   tracking: "tracking",
   supplierId: "supplier_id",
+  supplierIds: "supplier_ids",
 } as const;
 
 export function toPartPatch(

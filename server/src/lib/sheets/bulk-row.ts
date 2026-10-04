@@ -20,6 +20,7 @@ export const LABELS: Record<BulkField, string> = {
   qty: "Quantity",
   minStock: "Reorder at",
   tracking: "Part size",
+  vendors: "Vendors",
 };
 
 export interface ParsedBulkRow {
@@ -116,6 +117,8 @@ export function parseBulkRow(
   if (qty !== undefined) data.qty = qty;
   const minStock = whole(cells, fields, "minStock", MAX_QTY, out);
   if (minStock !== undefined) data.minStock = minStock;
+  const vendors = text(cells, fields, "vendors", out);
+  if (vendors !== undefined) data.vendors = vendors.split(/[,;/]/).map((v) => v.trim()).filter((v) => v !== "");
   const size = cleanText(cellOf(cells, fields, "tracking"));
   if (size !== null) {
     if (/^(big|large|serial|individual|piece)/i.test(size)) data.tracking = "serial";
