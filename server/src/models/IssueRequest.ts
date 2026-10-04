@@ -27,11 +27,12 @@ const issueRequestSchema = new Schema(
     },
     requested_by: { type: Types.ObjectId, ref: "AppUser", required: true },
     machine: { type: String },
+    issued_to: { type: String },
     reason: { type: String },
     via: { type: String },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "approved", "rejected", "cancelled"],
       default: "pending",
     },
     unusual: { type: Boolean, default: false },

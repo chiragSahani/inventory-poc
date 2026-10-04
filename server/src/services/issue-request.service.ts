@@ -126,6 +126,7 @@ async function recordRequest(
       qty: input.qty,
       requested_by: input.requestedBy,
       machine: input.machine,
+      issued_to: input.issuedTo,
       reason: input.reason,
       via: input.via,
       status: auto ? "approved" : "pending",

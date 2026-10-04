@@ -34,6 +34,7 @@ export function toIssueRequestDto(
     createdAt: obj.created_at.toISOString(),
   };
   if (obj.machine != null) dto.machine = obj.machine;
+  if (obj.issued_to != null) dto.issuedTo = obj.issued_to;
   if (obj.reason != null) dto.reason = obj.reason;
   if (obj.via != null) dto.via = obj.via;
   if (obj.auto_reason != null) dto.autoReason = obj.auto_reason;

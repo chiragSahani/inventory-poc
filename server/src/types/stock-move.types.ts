@@ -31,6 +31,7 @@ export interface MoveInsertDoc {
   type: MoveType;
   ref?: string;
   by_user?: string;
+  reverses?: string;
   unit_cost?: string;
   created_at?: Date;
 }
