@@ -13,6 +13,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "seed:admin": "node --env-file-if-exists=.env --import tsx scripts/seed-admin.ts",
+    "seed:demo": "node --env-file-if-exists=.env --import tsx scripts/seed-demo.ts",
+    "insights:run": "node --env-file-if-exists=.env --import tsx scripts/run-insights.ts",
     "seed:user": "node --env-file-if-exists=.env --import tsx scripts/seed-user.ts",
     "import:register": "node --env-file-if-exists=.env --import tsx scripts/import-register.ts",
     "dev:obs": "METRICS_PORT=9464 OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318} OTEL_SERVICE_NAME=inventory-poc-server node --env-file-if-exists=.env --import tsx --import ./src/instrumentation.ts --watch src/server.ts | pino-pretty",
