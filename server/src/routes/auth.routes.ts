@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   loginController,
   logoutController,
+  meController,
   refreshController,
   sendCodeController,
   verifyCodeController,
@@ -13,6 +14,7 @@ import {
   loginLimiter,
   refreshLimiter,
 } from "../middleware/rate-limit.middleware.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   loginSchema,
@@ -42,3 +44,4 @@ authRouter.post(
 );
 authRouter.post("/refresh", refreshLimiter, refreshController);
 authRouter.post("/logout", logoutController);
+authRouter.get("/me", requireAuth, meController);
