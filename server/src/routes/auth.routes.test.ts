@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { app } from "../app.js";
 import { AppUser } from "../models/AppUser.js";
+import { MAX_TRIES } from "../services/login-lockout.service.js";
 
 async function createUser(
   overrides: Partial<{ active: boolean }> = {},
@@ -120,7 +121,7 @@ describe("POST /api/auth/login", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("INVALID_CREDENTIALS");
-    expect(res.body.error.triesLeft).toBe(2);
+    expect(res.body.error.triesLeft).toBe(MAX_TRIES - 1);
   });
 
   it("should return 401 with the same body as a wrong password when the phone is unknown", async () => {

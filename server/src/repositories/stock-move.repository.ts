@@ -27,7 +27,7 @@ export async function sumIssuedSince(
   since: Date,
   session?: DbSession,
 ): Promise<number> {
-  return sumRows({ sku, type: "issue", created_at: { $gt: since } }, session);
+  return sumRows({ sku, type: { $in: ["issue", "reversal"] }, created_at: { $gt: since } }, session);
 }
 
 export async function insertMove(
