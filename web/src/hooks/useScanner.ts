@@ -40,10 +40,14 @@ export function useListening(fieldId: string): boolean {
       const active = document.activeElement;
       setReady(!active || active.id === fieldId || !isTypingTarget(active));
     };
+    const afterBlur = (): void => void setTimeout(update, 0);
     document.addEventListener("focusin", update);
-    document.addEventListener("focusout", () => setTimeout(update, 0));
+    document.addEventListener("focusout", afterBlur);
     update();
-    return () => document.removeEventListener("focusin", update);
+    return () => {
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", afterBlur);
+    };
   }, [fieldId]);
   return ready;
 }

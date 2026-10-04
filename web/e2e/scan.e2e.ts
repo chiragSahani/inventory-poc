@@ -1,0 +1,66 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const ok = (data: unknown, meta: unknown = null): object => ({ success: true, data, error: null, meta });
+const part = { sku: "SP-0001", name: "Brake pad set, front", rack: "R2-B4", category: "Brakes", onHand: 10, reorderAt: 4, pendingRequests: [] };
+
+async function serve(page: Page): Promise<{ cancelled: string[] }> {
+  const seen = { cancelled: [] as string[] };
+  await page.route("**/api/auth/refresh", (r) =>
+    r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Sam Store", role: "store" } }) }),
+  );
+  await page.route("**/api/parts/by-code/**", (r) => r.fulfill({ json: ok(part) }));
+  await page.route("**/api/users?**", (r) => r.fulfill({ json: ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 }) }));
+  await page.route("**/api/issue-requests", (r) =>
+    r.fulfill({ status: 201, json: ok({ id: "R-0001", status: "approved", partName: part.name, message: "ok" }) }),
+  );
+  await page.route("**/api/issue-requests/R-0001/undo", (r) => {
+    seen.cancelled.push("R-0001");
+    return r.fulfill({ json: ok({ id: "R-0001", status: "cancelled", message: "ok" }) });
+  });
+  await page.goto("/scan");
+  await expect(page.getByRole("heading", { level: 1, name: "Scan" })).toBeVisible();
+  return seen;
+}
+
+const audit = (page: Page): Promise<{ violations: { id: string }[] }> =>
+  new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+
+test("should issue and undo with a simulated scanner and the keyboard only", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const seen = await serve(page);
+  await expect(page.getByLabel("Part code")).toBeFocused();
+
+  // Focus is away from the field: the burst is still caught.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.type("SP-0001", { delay: 5 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
+
+  await page.getByLabel("Issue to").focus();
+  await page.keyboard.type("Rahul");
+  await expect(page.getByLabel("Issue to")).toHaveValue("m1");
+  await expect(page.getByRole("button", { name: "Issue 1 to Rahul Verma" })).toBeEnabled();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByRole("status")).toContainText("1 × Brake pad set, front issued to Rahul Verma");
+  await expect(page.getByLabel("Part code")).toBeFocused();
+
+  for (let i = 0; i < 30 && (await page.locator(":focus").getAttribute("aria-label")) !== "Undo 1 × Brake pad set, front"; i += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await page.keyboard.press("Enter");
+  await expect.poll(() => seen.cancelled).toEqual(["R-0001"]);
+  await expect(page.getByText("Nothing scanned yet today.")).toBeVisible();
+});
+
+for (const width of [1440, 390]) {
+  test(`should have no axe violations on /scan at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await serve(page);
+    expect((await audit(page)).violations).toEqual([]);
+    await page.getByLabel("Part code").fill("SP-0001");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
+    expect((await audit(page)).violations).toEqual([]);
+  });
+}

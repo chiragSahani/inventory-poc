@@ -7,7 +7,7 @@ interface Detector {
   detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
 }
 type DetectorCtor = new (options: { formats: string[] }) => Detector;
-interface TorchTrack extends MediaStreamTrack {
+interface TorchCapable {
   getCapabilities?: () => { torch?: boolean };
 }
 
@@ -47,7 +47,7 @@ async function watch(video: HTMLVideoElement, stream: MediaStream, found: (code:
 
 export function CameraView({ onCode, onStop }: CameraViewProps): ReactElement {
   const video = useRef<HTMLVideoElement>(null);
-  const track = useRef<TorchTrack | null>(null);
+  const track = useRef<MediaStreamTrack | null>(null);
   const latest = useRef(onCode);
   const [status, setStatus] = useState<Status>("asking");
   const [torch, setTorch] = useState<boolean | null>(null);
@@ -67,9 +67,10 @@ export function CameraView({ onCode, onStop }: CameraViewProps): ReactElement {
         if (cancelled || !el) return;
         el.srcObject = stream;
         await el.play();
-        const [first] = stream.getVideoTracks() as TorchTrack[];
+        const [first] = stream.getVideoTracks();
         track.current = first ?? null;
-        setTorch(first?.getCapabilities?.().torch ? false : null);
+        const caps = (first as unknown as TorchCapable | undefined)?.getCapabilities?.();
+        setTorch(caps?.torch ? false : null);
         setStatus("live");
         stopWatching = await watch(el, stream, (code) => latest.current(code));
       } catch (err) {

@@ -13,10 +13,12 @@ interface PanelProps {
   busy?: boolean;
   /** Replaces the rows, e.g. an inline error with a Retry action. */
   alert?: ReactNode;
+  /** A summary line under the rows. */
+  footer?: ReactNode;
   children?: ReactNode;
 }
 
-export function Panel({ title, count, link, emptyText, busy, alert, children }: PanelProps): ReactElement {
+export function Panel({ title, count, link, emptyText, busy, alert, footer, children }: PanelProps): ReactElement {
   const id = useId();
   const list = (
     <ul className="m-0 mt-1 list-none divide-y divide-(--border-subtle) border-t border-(--border-subtle) p-0">
@@ -49,6 +51,9 @@ export function Panel({ title, count, link, emptyText, busy, alert, children }: 
         ) : null}
       </header>
       {body}
+      {footer ? (
+        <div className="border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">{footer}</div>
+      ) : null}
     </Card>
   );
 }

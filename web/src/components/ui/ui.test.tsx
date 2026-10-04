@@ -7,7 +7,9 @@ import { Dialog } from "./Dialog";
 import { EmptyState } from "./EmptyState";
 import { Meter } from "./Meter";
 import { RequestRow } from "./RequestRow";
+import { SegmentedControl } from "./SegmentedControl";
 import { StatCard } from "./StatCard";
+import { Stepper, clampQty } from "./Stepper";
 import { StockBadge, stockLevel } from "./StockBadge";
 import { Toast } from "./Toast";
 
@@ -142,5 +144,32 @@ describe("Dialog", () => {
     render(<Dialog open onClose={onClose} title="Decline this request?">body</Dialog>);
     fireEvent.click(screen.getByRole("dialog"));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Stepper", () => {
+  it("should stop at the maximum and show the hint", () => {
+    const onChange = vi.fn();
+    render(<Stepper label="Quantity" value={3} max={3} maxHint="Only 3 on hand." onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Increase quantity" })).toBeDisabled();
+    expect(screen.getByText("Only 3 on hand.")).toBeInTheDocument();
+  });
+
+  it("should clamp typed values between the minimum and maximum", () => {
+    expect(clampQty(0, 1, 5)).toBe(1);
+    expect(clampQty(99, 1, 5)).toBe(5);
+    expect(clampQty(Number.NaN, 1, 5)).toBe(1);
+    expect(clampQty(2.7, 1, 5)).toBe(2);
+  });
+});
+
+describe("SegmentedControl", () => {
+  it("should check the selected option and move with the arrow keys", async () => {
+    const onChange = vi.fn();
+    render(<SegmentedControl label="Mode" value="issue" onChange={onChange} options={[{ value: "issue", label: "Issue" }, { value: "receive", label: "Receive" }]} />);
+    expect(screen.getByRole("radio", { name: "Issue" })).toBeChecked();
+    screen.getByRole("radio", { name: "Issue" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(onChange).toHaveBeenCalledWith("receive");
   });
 });

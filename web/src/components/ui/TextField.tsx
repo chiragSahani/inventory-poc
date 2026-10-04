@@ -17,7 +17,8 @@ export function TextField({
   className = "",
   ...input
 }: TextFieldProps): ReactElement {
-  const id = useId();
+  const generated = useId();
+  const id = input.id ?? generated;
   const noteId = `${id}-note`;
   const note = error ?? hint;
   return (
