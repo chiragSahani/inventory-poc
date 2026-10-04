@@ -17,6 +17,7 @@ const { LoginCode } = await import("../models/LoginCode.js");
 const { RefreshToken } = await import("../models/RefreshToken.js");
 const { LoginFailure } = await import("../models/LoginFailure.js");
 const { IdempotencyKey } = await import("../models/IdempotencyKey.js");
+const { ReorderRequest } = await import("../models/ReorderRequest.js");
 const { Part } = await import("../models/Part.js");
 const { StockMove } = await import("../models/StockMove.js");
 const { IssueRequest } = await import("../models/IssueRequest.js");
@@ -34,6 +35,7 @@ await Promise.all([
   RefreshToken.init(),
   LoginFailure.init(),
   IdempotencyKey.init(),
+  ReorderRequest.init(),
   Part.init(),
   StockMove.init(),
   IssueRequest.init(),
@@ -63,6 +65,7 @@ beforeEach(async () => {
     RefreshToken.deleteMany({}),
     LoginFailure.deleteMany({}),
     IdempotencyKey.deleteMany({}),
+    ReorderRequest.deleteMany({}),
     Part.deleteMany({}),
     StockMove.deleteMany({}),
     IssueRequest.deleteMany({}),

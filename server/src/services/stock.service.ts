@@ -3,6 +3,7 @@ import type { DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
 import { toStockMoveDto } from "../mappers/stock-move.mapper.js";
 import { findPartById } from "../repositories/part.repository.js";
+import { markReordersReceived } from "../repositories/reorder.repository.js";
 import {
   insertMove,
   listMovesBySku,
@@ -58,6 +59,7 @@ export async function recordMove(
     ref: input.ref,
     by_user: input.byUser,
   });
+  if (input.type === "receive") await markReordersReceived(input.sku);
   const onHand = await sumQtyBySku(input.sku);
   recordStockUnits(input.type, input.qty);
   logger.info(

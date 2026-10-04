@@ -126,7 +126,8 @@ async function recordRequest(
       qty: input.qty,
       requested_by: input.requestedBy,
       machine: input.machine,
-      issued_to: input.issuedTo,
+      requested_by_name: input.requestedByName,
+      channel: input.channel ?? "counter",
       reason: input.reason,
       via: input.via,
       status: auto ? "approved" : "pending",
@@ -278,6 +279,12 @@ async function decideInSession(
   pending.qty = 0;
   const req = await findRequestById(id, ANY_REQUESTER, session);
   if (!req) throw new AppError("NOT_FOUND", 404, `Request ${id} not found.`);
+  if (req.requested_by.toString() === input.userId)
+    throw new AppError(
+      "FORBIDDEN",
+      403,
+      "You can't approve or decline a request you made.",
+    );
   if (req.status !== "pending") return alreadyDecided(id, req.status);
 
   const voted = await pushVoteIfRoleNotVoted(

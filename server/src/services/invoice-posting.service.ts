@@ -17,6 +17,7 @@ import {
   findPoById,
   receivePoIfOpen,
 } from "../repositories/purchase-order.repository.js";
+import { markReordersReceived } from "../repositories/reorder.repository.js";
 import { insertMove } from "../repositories/stock-move.repository.js";
 import type {
   PostInvoiceInput,
@@ -98,6 +99,7 @@ async function receiveLines(
       },
       session,
     );
+    await markReordersReceived(line.sku, session);
     if (line.rate !== null)
       await setPartPrice(line.sku, line.rate, at, session);
   }
