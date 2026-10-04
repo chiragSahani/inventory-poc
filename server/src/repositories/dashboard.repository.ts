@@ -318,7 +318,7 @@ export interface MyIssueRow {
   qty: number;
   status: "pending" | "approved";
   created_at: Date;
-  issued_to?: string;
+  requested_by_name?: string;
   machine?: string;
   part_name?: string;
 }
@@ -353,7 +353,7 @@ export async function listMyIssues(
         qty: 1,
         status: 1,
         created_at: 1,
-        issued_to: 1,
+        requested_by_name: 1,
         machine: 1,
         part_name: first("$part.name"),
       },

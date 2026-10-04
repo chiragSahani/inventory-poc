@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { app } from "../app.js";
 import { signToken } from "../lib/jwt.js";
+import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
 import type { Role } from "../types/auth.types.js";
@@ -24,7 +25,19 @@ async function seed(stock = 10, price?: number): Promise<void> {
   await StockMove.create([{ sku: "P-1", qty: stock, type: "receive" }]);
 }
 
+// Only the store creates requests through the route. Tests that need a request "from" a mechanic
+// (or anyone else) make it as a store user with that person's id, so the data is the same.
 async function create(
+  token: string,
+  body: Record<string, unknown> = { sku: "P-1", qty: 2, machine: "M1" },
+): Promise<request.Response> {
+  const sub = JSON.parse(
+    Buffer.from(token.split(".")[1] ?? "", "base64url").toString(),
+  ).sub as string;
+  return createRaw(await bearer("store", sub), body);
+}
+
+async function createRaw(
   token: string,
   body: Record<string, unknown> = { sku: "P-1", qty: 2, machine: "M1" },
 ): Promise<request.Response> {
@@ -35,26 +48,45 @@ async function create(
 }
 
 describe("POST /api/issue-requests", () => {
-  it.each(["mechanic", "store", "manager", "admin"] as const)(
-    "should return 201 pending when a %s creates a request",
+  it("should return 201 pending when the store creates a request", async () => {
+    await seed();
+    const res = await createRaw(await bearer("store"));
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({
+      id: "R-0001",
+      status: "pending",
+      partName: "Bearing",
+      stock: 10,
+      unusual: false,
+      message: "Request R-0001 sent for approval.",
+    });
+  });
+
+  it.each(["admin", "manager", "mechanic", "supplier"] as const)(
+    "should return 403 and create nothing when a %s tries to create a request",
     async (role) => {
       await seed();
-      const res = await create(await bearer(role));
-      expect(res.status).toBe(201);
-      expect(res.body.data).toMatchObject({
-        id: "R-0001",
-        status: "pending",
-        partName: "Bearing",
-        stock: 10,
-        unusual: false,
-        message: "Request R-0001 sent for approval.",
-      });
+      const res = await createRaw(await bearer(role));
+      expect(res.status).toBe(403);
+      expect(await IssueRequest.countDocuments()).toBe(0);
     },
   );
 
-  it("should return 403 for a supplier", async () => {
-    const res = await create(await bearer("supplier"));
-    expect(res.status).toBe(403);
+  it("should record who the part is for and that it came from the counter", async () => {
+    await seed();
+    const res = await createRaw(await bearer("store"), {
+      sku: "P-1",
+      qty: 1,
+      requestedByName: "Rahul Verma",
+    });
+    expect(res.status).toBe(201);
+    const stored = await IssueRequest.findById("R-0001");
+    expect(stored?.requested_by_name).toBe("Rahul Verma");
+    expect(stored?.channel).toBe("counter");
+    const read = await request(app)
+      .get("/api/issue-requests/R-0001")
+      .set("Authorization", await bearer("admin"));
+    expect(read.body.data).toMatchObject({ requestedByName: "Rahul Verma", channel: "counter" });
   });
 
   it("should return 401 without a token", async () => {
