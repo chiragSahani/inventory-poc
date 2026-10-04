@@ -48,6 +48,7 @@ export function toDraftInsertDoc(
     po_id: input.poId,
     received_from: input.receivedFrom,
     status,
+    kind: input.kind ?? "unknown",
   };
 }
 

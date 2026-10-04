@@ -25,7 +25,7 @@ export function errorHandler(
     sendError(res, 400, "BAD_REQUEST", "The request could not be read.");
     return;
   }
-  logger.error({ err }, "Unhandled error");
+  logger.error({ err }, "unhandled error");
   sendError(
     res,
     500,
