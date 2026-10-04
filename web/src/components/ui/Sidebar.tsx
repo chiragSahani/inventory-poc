@@ -18,7 +18,7 @@ export const navItems: NavItem[] = [
   { to: "/scan", label: "Scan", icon: "scan" },
   { to: "/requests", label: "Requests", icon: "requests" },
   { to: "/parts", label: "Parts", icon: "parts" },
-  { to: "/low-stock", label: "Low stock", icon: "lowStock" },
+  { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"] },
   { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"] },
   { to: "/users", label: "Users", icon: "users", roles: ["admin"] },
 ];

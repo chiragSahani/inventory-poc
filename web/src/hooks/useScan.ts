@@ -5,6 +5,7 @@ import { useAuth, type Role } from "../lib/auth";
 import { formatNumber } from "../lib/format";
 import { HttpError } from "../lib/http";
 import { canManage } from "../lib/parts";
+import { requestReorder, type ReorderState } from "../lib/reorders";
 import {
   SAME_CODE_MS,
   lookupPart,
@@ -50,6 +51,7 @@ export function useScan() {
   const [qty, setQty] = useState(1);
   const [who, setWho] = useState(() => remember("scan.mechanic") ?? "");
   const [otherName, setOtherName] = useState("");
+  const [reorder, setReorder] = useState<ReorderState>({ kind: "idle" });
   const session = useScanSession(lookupPart, allowed.length > 0);
   const listening = useListening(CODE_FIELD_ID);
   const now = useNow(session.rows.length > 0);
@@ -87,6 +89,7 @@ export function useScan() {
         return;
       }
       setLookup({ kind: "loading" });
+      setReorder({ kind: "idle" });
       clearError();
       try {
         const found = await lookupPart(code);
@@ -127,6 +130,19 @@ export function useScan() {
     return () => window.removeEventListener("keydown", onKey);
   }, [changeMode, confirm]);
 
+  // "Request reorder" tells the owner. Nothing is ordered from a supplier.
+  const sendReorder = async (): Promise<void> => {
+    if (!part) return;
+    setReorder({ kind: "saving" });
+    try {
+      const made = await requestReorder(part.sku);
+      setReorder({ kind: "sent", qty: made.qty });
+      announce(`The owner has been told. ${made.qty} requested.`);
+    } catch (e) {
+      setReorder({ kind: "error", message: messageOf(e) });
+    }
+  };
+
   const tryAgain = (code: string, notFound: boolean): void => {
     if (notFound) {
       setLookup({ kind: "idle" });
@@ -164,7 +180,8 @@ export function useScan() {
     tryAgain,
     onAddPart: canManage(role) ? (code: string): void => void navigate(`/parts?add=1&code=${encodeURIComponent(code)}`) : null,
     onSwitchToReceive: allowed.includes("receive") ? (): void => changeMode("receive") : null,
-    onReorder: (): void => void navigate("/low-stock"),
+    reorder,
+    onReorder: (): void => void sendReorder(),
     listeningField: listening,
   };
 }

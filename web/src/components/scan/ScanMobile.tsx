@@ -108,6 +108,7 @@ export function ScanMobile({ scan }: { scan: Scan }): ReactElement {
               onAddPart={scan.onAddPart}
               onSwitchToReceive={scan.onSwitchToReceive}
               onReorder={scan.onReorder}
+              reorder={scan.reorder}
             />
           </div>
         </section>
