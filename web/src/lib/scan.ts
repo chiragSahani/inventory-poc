@@ -79,7 +79,7 @@ export const mechanicsOptions = () =>
 // The Idempotency-Key makes a retry safe: the server does the work once and repeats its answer.
 const keyed = (key: string): Record<string, string> => ({ "Idempotency-Key": key });
 
-export const createIssue = (body: { sku: string; qty: number; issuedTo: string }, key: string): Promise<IssueResult> =>
+export const createIssue = (body: { sku: string; qty: number; requestedByName: string }, key: string): Promise<IssueResult> =>
   sendJson<IssueResult>("/api/issue-requests", "POST", body, keyed(key));
 
 export const cancelIssue = (id: string): Promise<unknown> =>

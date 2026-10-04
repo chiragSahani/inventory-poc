@@ -103,7 +103,7 @@ describe("scan page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
     await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
     expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
-    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, issuedTo: "Rahul Verma" }]);
+    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, requestedByName: "Rahul Verma" }]);
     expect(field()).toHaveFocus();
     expect(await screen.findByText("1 issued · 0 received today")).toBeInTheDocument();
 
@@ -222,12 +222,31 @@ describe("scan page states", () => {
     expect(screen.getByRole("button", { name: "Receive 1" })).toBeInTheDocument();
   });
 
-  it("should open the order list from Request reorder", async () => {
+  it("should tell the owner when Request reorder is pressed, and say what was asked for", async () => {
     serve(part({ onHand: 0 }));
+    let body: unknown;
+    server.use(
+      http.post("/api/reorders", async ({ request }) => {
+        body = await request.json();
+        return ok({ id: "r1", sku: "SP-0001", qty: 9, status: "open" }, null);
+      }),
+    );
     await open();
     await scan("SP-0001");
     await userEvent.click(await screen.findByRole("button", { name: "Request reorder" }));
-    expect(await screen.findByRole("heading", { name: "Low stock" })).toBeInTheDocument();
+    expect(await screen.findByText(/The owner has been told: 9 requested\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reorder requested" })).toBeDisabled();
+    expect(body).toEqual({ sku: "SP-0001" });
+  });
+
+  it("should say so and let the store try again when the owner could not be told", async () => {
+    serve(part({ onHand: 0 }));
+    server.use(http.post("/api/reorders", () => failure("Part not found.", 404)));
+    await open();
+    await scan("SP-0001");
+    await userEvent.click(await screen.findByRole("button", { name: "Request reorder" }));
+    expect(await screen.findByText("Couldn't tell the owner. Part not found.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Request reorder" })).toBeEnabled();
   });
 
   it("should add a low stock line to the toast when the issue leaves the part low", async () => {
@@ -245,7 +264,7 @@ describe("scan page states", () => {
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
     await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Brake pad set, front is now low (1 left). Added to the order list.",
+      "Brake pad set, front is now low (1 left).",
     );
   });
 

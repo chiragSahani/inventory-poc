@@ -31,7 +31,7 @@ const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
   sync: state,
   sku: p.sku,
   part: p.partName,
-  who: p.mode === "issue" ? p.issuedTo : "you",
+  who: p.mode === "issue" ? p.requestedByName : "you",
   qty: p.qty,
   at: p.at,
 });
@@ -40,7 +40,7 @@ function lowStockLine(part: ScanPart, updated: ScanPart): string | undefined {
   const level = stockLevel(updated.onHand, updated.reorderAt ?? 0);
   if (updated.reorderAt === null || level === "ok") return undefined;
   const state = level === "out" ? "out of stock" : `low (${updated.onHand} left)`;
-  return `${part.name} is now ${state}. Added to the order list.`;
+  return `${part.name} is now ${state}.`;
 }
 
 const fromServer = (m: MyMovement): SessionRow => ({
@@ -138,7 +138,7 @@ export function useScanSession(
       const signature = `${mode}|${part.sku}|${qty}|${name}`;
       // The same entry sent again (a retry) keeps its key; any change makes a new request.
       if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
-      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, issuedTo: name, at: Date.now() };
+      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, requestedByName: name, at: Date.now() };
       setSaving(true);
       setError(null);
       try {

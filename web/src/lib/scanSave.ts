@@ -8,7 +8,7 @@ export interface Pending {
   sku: string;
   partName: string;
   qty: number;
-  issuedTo: string;
+  requestedByName: string;
   at: number;
 }
 
@@ -32,14 +32,14 @@ export async function saveMove(p: Pending): Promise<SavedMove> {
       undo: () => undoReceive(p.sku, done.id),
     };
   }
-  const made = await createIssue({ sku: p.sku, qty: p.qty, issuedTo: p.issuedTo }, p.key);
+  const made = await createIssue({ sku: p.sku, qty: p.qty, requestedByName: p.requestedByName }, p.key);
   const awaitingApproval = made.status === "pending";
   return {
     id: made.id,
     awaitingApproval,
     message: awaitingApproval
-      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.issuedTo}`
-      : `${p.qty} × ${p.partName} issued to ${p.issuedTo}`,
+      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.requestedByName}`
+      : `${p.qty} × ${p.partName} issued to ${p.requestedByName}`,
     undo: () => cancelIssue(made.id),
   };
 }
