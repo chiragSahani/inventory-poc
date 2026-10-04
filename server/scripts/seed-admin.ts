@@ -5,7 +5,7 @@ import { connect, disconnect } from "../src/lib/db.js";
 import { logger } from "../src/lib/logger.js";
 import {
   createUser,
-  findByPhoneWithPasswordHash,
+  findByEmailWithPasswordHash,
 } from "../src/repositories/user.repository.js";
 
 async function main(): Promise<void> {
@@ -30,9 +30,9 @@ async function main(): Promise<void> {
 
   await connect();
 
-  const existing = await findByPhoneWithPasswordHash(phone);
+  const existing = await findByEmailWithPasswordHash(email);
   if (existing) {
-    logger.info(`Admin ${phone} already exists. Nothing to do.`);
+    logger.info(`Admin ${email} already exists. Nothing to do.`);
     await disconnect();
     process.exit(0);
   }
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
     passwordHash,
     active: true,
   });
-  logger.info(`Admin ${phone} created.`);
+  logger.info(`Admin ${email} created.`);
   await disconnect();
   process.exit(0);
 }
