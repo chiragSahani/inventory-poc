@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { formatNumber } from "../../lib/format";
+import { formatNumber, formatRupees } from "../../lib/format";
 import type { Vendor } from "../../lib/vendors";
 import { ActionMenu, type MenuItem } from "../ui/ActionMenu";
 import { Badge } from "../ui/Badge";
@@ -32,14 +32,14 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
       rowHeader: true,
       cell: (v) => (
         <>
-          <span className="t-callout font-semibold text-(--text-primary)">{v.name}</span>
+          <Link to={`/vendors/${encodeURIComponent(v.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+            {v.name}
+          </Link>
           {v.blacklisted && v.blacklistReason ? <span className="block t-footnote text-(--text-secondary)">{v.blacklistReason}</span> : null}
         </>
       ),
     },
-    { id: "phone", header: "WhatsApp", cell: (v) => <span className="t-footnote t-mono">{v.waPhone ?? "—"}</span> },
-    { id: "gstin", header: "GSTIN", cell: (v) => <span className="t-footnote t-mono">{v.gstin ?? "—"}</span> },
-    { id: "lead", header: "Lead time", cell: (v) => <span className="t-callout">{v.leadDays} days</span> },
+    { id: "contact", header: "Contact", cell: (v) => <span className="t-callout">{v.contactName ?? v.waPhone ?? "—"}</span> },
     {
       id: "parts",
       header: "Parts",
@@ -49,6 +49,25 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
           {formatNumber(v.partCount ?? 0)}
         </Link>
       ),
+    },
+    {
+      id: "open",
+      header: "Open orders",
+      align: "right",
+      cell: (v) => <span className="tabular t-callout">{formatNumber(v.stats?.openOrders ?? 0)}</span>,
+    },
+    {
+      id: "lead",
+      header: "Lead time",
+      align: "right",
+      cell: (v) => <span className="tabular t-callout">{v.stats?.avgLeadDays != null ? `${v.stats.avgLeadDays} days` : `${v.leadDays} days (usual)`}</span>,
+    },
+    { id: "ontime", header: "On time", align: "right", cell: (v) => <span className="tabular t-callout">{v.stats?.onTimePct != null ? `${v.stats.onTimePct}%` : "—"}</span> },
+    {
+      id: "spend",
+      header: "Spend this year",
+      align: "right",
+      cell: (v) => <span className="tabular t-callout">{v.stats && v.stats.spendThisYear > 0 ? formatRupees(v.stats.spendThisYear) : "—"}</span>,
     },
     {
       id: "status",

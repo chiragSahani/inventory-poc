@@ -11,6 +11,9 @@ export interface LowStockItem {
   onHand: number;
   reorderAt: number;
   suggestedQty: number;
+  supplierId?: string;
+  supplierName?: string;
+  price?: number;
   orderedQty?: number;
   orderedAt?: string;
 }

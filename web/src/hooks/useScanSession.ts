@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { stockLevel } from "../components/ui/StockBadge";
 import type { SessionRow } from "../components/scan/SessionPanel";
 import { DASHBOARD_KEY } from "../lib/dashboard";
+import { PO_KEY } from "../lib/purchaseOrders";
 import { confirmFeedback } from "../lib/feedback";
 import { TODAY_KEY, cancelIssue, todayOptions, undoReceive, type Mode, type MyMovement, type ScanPart } from "../lib/scan";
 import { loadQueue, saveError, saveMove, type Pending, type SaveError, type SavedMove } from "../lib/scanSave";
@@ -22,6 +23,7 @@ interface ConfirmArgs {
   mode: Mode;
   qty: number;
   name: string;
+  ref?: string;
 }
 
 const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
@@ -93,6 +95,7 @@ export function useScanSession(
 
   const refreshLists = useCallback(async (): Promise<void> => {
     void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
+    void client.invalidateQueries({ queryKey: PO_KEY });
     await client.invalidateQueries({ queryKey: TODAY_KEY });
   }, [client]);
 
@@ -134,11 +137,11 @@ export function useScanSession(
   );
 
   const confirm = useCallback(
-    async ({ part, mode, qty, name }: ConfirmArgs): Promise<ConfirmResult> => {
-      const signature = `${mode}|${part.sku}|${qty}|${name}`;
+    async ({ part, mode, qty, name, ref }: ConfirmArgs): Promise<ConfirmResult> => {
+      const signature = `${mode}|${part.sku}|${qty}|${name}|${ref ?? ""}`;
       // The same entry sent again (a retry) keeps its key; any change makes a new request.
       if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
-      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, requestedByName: name, at: Date.now() };
+      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, requestedByName: name, at: Date.now(), ...(ref ? { ref } : {}) };
       setSaving(true);
       setError(null);
       try {

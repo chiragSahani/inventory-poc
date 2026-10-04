@@ -5,6 +5,7 @@ import {
   deleteSupplierController,
   getSupplierController,
   listSuppliersController,
+  supplierOverviewController,
   updateSupplierController,
 } from "../controllers/supplier.controller.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
@@ -34,6 +35,7 @@ suppliersRouter.get(
   validate(listSuppliersQuerySchema, "query"),
   listSuppliersController,
 );
+suppliersRouter.get("/:id/overview", readers, supplierOverviewController);
 suppliersRouter.get("/:id", readers, getSupplierController);
 suppliersRouter.patch(
   "/:id",

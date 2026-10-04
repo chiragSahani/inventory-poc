@@ -10,6 +10,8 @@ export interface Pending {
   qty: number;
   requestedByName: string;
   at: number;
+  /** The purchase order a receive belongs to. */
+  ref?: string;
 }
 
 export interface SavedMove {
@@ -24,7 +26,7 @@ export interface SavedMove {
 // Receive adds stock straight away.
 export async function saveMove(p: Pending): Promise<SavedMove> {
   if (p.mode === "receive") {
-    const done = await receiveStock(p.sku, p.qty, p.key);
+    const done = await receiveStock(p.sku, p.qty, p.key, p.ref);
     return {
       id: done.id,
       awaitingApproval: false,

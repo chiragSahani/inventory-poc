@@ -11,6 +11,30 @@ export interface PoScope {
 export interface PoLine {
   sku: string;
   qty: number;
+  rate?: number;
+  gstRate?: 0 | 5 | 12 | 18 | 28;
+}
+
+export type PoStatus = "draft" | "sent" | "partly" | "received" | "cancelled";
+
+export interface PoLineView extends PoLine {
+  name: string;
+  receivedQty: number;
+}
+
+export interface PoTotals {
+  subtotal: number;
+  gst: number;
+  total: number;
+}
+
+/** What the screens get: the order plus names, what has been received, a status and the money. */
+export interface PurchaseOrderViewDto extends Omit<PurchaseOrderDto, "lines"> {
+  supplierName: string;
+  lines: PoLineView[];
+  status: PoStatus;
+  overdue: boolean;
+  totals: PoTotals;
 }
 
 export interface PurchaseOrderDto {
@@ -28,21 +52,27 @@ export interface PurchaseOrderDto {
   dispatchedAt?: string;
   expectedOn?: string;
   receivedAt?: string;
+  cancelledAt?: string;
+  notes?: string;
   createdAt: string;
 }
 
 export interface CreatePurchaseOrderInput {
   supplierId: string;
   lines: PoLine[];
+  expectedOn?: string;
+  notes?: string;
   createdBy: string;
 }
 
 export interface PoInsertDoc {
   _id: string;
   supplier_id: string;
-  lines: PoLine[];
+  lines: { sku: string; qty: number; rate?: number; gst_rate?: number }[];
   summary: string;
   created_by: string;
+  expected_on?: Date;
+  notes?: string;
 }
 
 export interface PoCondition {
@@ -61,6 +91,8 @@ export interface PoSetDoc {
   confirmed_at?: Date;
   dispatched_at?: Date;
   expected_on?: Date;
+  cancelled_at?: Date;
+  received_at?: Date;
 }
 
 export interface PoActionInput {
@@ -80,4 +112,7 @@ export interface ListPurchaseOrdersQuery {
   page: number;
   limit: number;
   stage?: PoStage;
+  status?: PoStatus | "overdue";
+  supplierId?: string;
+  q?: string;
 }

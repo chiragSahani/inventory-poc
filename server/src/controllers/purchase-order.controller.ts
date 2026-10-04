@@ -1,10 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 
-import {
-  createPurchaseOrder,
-  transitionPurchaseOrder,
-} from "../services/purchase-order.service.js";
-import { getPo, listPos } from "../services/purchase-order-query.service.js";
+import { transitionPurchaseOrder } from "../services/purchase-order.service.js";
+import { createDraft } from "../services/purchase-order-flow.service.js";
+import { listPoViews, viewOf } from "../services/purchase-order-view.service.js";
 import type { AuthUser } from "../types/auth.types.js";
 import type {
   ListPurchaseOrdersQuery,
@@ -29,11 +27,10 @@ export async function createPurchaseOrderController(
     const body = res.locals.validated as {
       supplierId: string;
       lines: PoLine[];
+      expectedOn?: string;
+      notes?: string;
     };
-    const po = await createPurchaseOrder({
-      ...body,
-      createdBy: currentUser(req).sub,
-    });
+    const po = await createDraft(body, currentUser(req).sub);
     sendOk(res, po, null, 201);
   } catch (err) {
     next(err);
@@ -47,8 +44,8 @@ export async function listPurchaseOrdersController(
 ): Promise<void> {
   try {
     const query = res.locals.validated as ListPurchaseOrdersQuery;
-    const { items, total } = await listPos(currentUser(req), query);
-    sendOk(res, items, { page: query.page, limit: query.limit, total });
+    const { items, total, totals } = await listPoViews(currentUser(req), query);
+    sendOk(res, items, { page: query.page, limit: query.limit, total, totals });
   } catch (err) {
     next(err);
   }
@@ -60,7 +57,7 @@ export async function getPurchaseOrderController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    sendOk(res, await getPo(String(req.params.id), currentUser(req)));
+    sendOk(res, await viewOf(String(req.params.id), currentUser(req)));
   } catch (err) {
     next(err);
   }

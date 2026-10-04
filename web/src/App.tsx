@@ -15,6 +15,10 @@ import { PartsPage } from "./pages/PartsPage";
 import { VendorsPage } from "./pages/VendorsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { PartFormPage } from "./pages/PartFormPage";
+import { PurchaseOrderFormPage } from "./pages/PurchaseOrderFormPage";
+import { PurchaseOrderPage } from "./pages/PurchaseOrderPage";
+import { PurchaseOrdersPage } from "./pages/PurchaseOrdersPage";
+import { VendorPage } from "./pages/VendorPage";
 import { ToastProvider } from "./components/Toast";
 import { AppShell } from "./components/AppShell";
 import { RequireAuth, RequireRole } from "./components/RequireAuth";
@@ -90,6 +94,46 @@ export function AppRoutes(): ReactElement {
               }
             />
             <Route path="/parts/:sku" element={<PartDetailPage />} />
+            <Route
+              path="/purchase-orders"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <PurchaseOrdersPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/purchase-orders/new"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <PurchaseOrderFormPage mode="add" />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/purchase-orders/:id/edit"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <PurchaseOrderFormPage mode="edit" />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/purchase-orders/:id"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <PurchaseOrderPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/vendors/:id"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <VendorPage />
+                </RequireRole>
+              }
+            />
             <Route
               path="/vendors"
               element={

@@ -32,7 +32,12 @@ export function toPurchaseOrderDto(
   const dto: PurchaseOrderDto = {
     id: String(obj._id),
     supplierId: obj.supplier_id.toString(),
-    lines: obj.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
+    lines: obj.lines.map((l) => ({
+      sku: l.sku,
+      qty: l.qty,
+      ...(l.rate != null ? { rate: l.rate } : {}),
+      ...(l.gst_rate != null ? { gstRate: l.gst_rate as 0 | 5 | 12 | 18 | 28 } : {}),
+    })),
     summary: obj.summary ?? "",
     stage: obj.stage,
     held: obj.held,
@@ -48,5 +53,7 @@ export function toPurchaseOrderDto(
     dto.dispatchedAt = obj.dispatched_at.toISOString();
   if (obj.expected_on != null) dto.expectedOn = toDateOnly(obj.expected_on);
   if (obj.received_at != null) dto.receivedAt = obj.received_at.toISOString();
+  if (obj.cancelled_at != null) dto.cancelledAt = obj.cancelled_at.toISOString();
+  if (obj.notes != null) dto.notes = obj.notes;
   return dto;
 }

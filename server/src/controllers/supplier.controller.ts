@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 
+import { supplierOverview } from "../services/supplier-overview.service.js";
 import {
   createSupplier,
   deleteSupplier,
@@ -70,6 +71,18 @@ export async function deleteSupplierController(req: Request, res: Response, next
   try {
     await deleteSupplier(String(req.params.id));
     sendOk(res, { deleted: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function supplierOverviewController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    sendOk(res, await supplierOverview(String(req.params.id)));
   } catch (err) {
     next(err);
   }

@@ -12,6 +12,7 @@ import {
   listSuppliers as listSuppliersInDb,
   updateSupplier as updateSupplierInDb,
 } from "../repositories/supplier.repository.js";
+import { statsFor } from "./supplier-overview.service.js";
 import type {
   CreateSupplierInput,
   SupplierDto,
@@ -40,8 +41,9 @@ export async function listSuppliers(
   limit: number,
 ): Promise<{ items: SupplierDto[]; total: number }> {
   const { docs, total } = await listSuppliersInDb(page, limit);
-  const counts = await countPartsBySupplier(docs.map((d) => d.id as string));
-  return { items: docs.map((d) => ({ ...toSupplierDto(d), partCount: counts.get(d.id as string) ?? 0 })), total };
+  const ids = docs.map((d) => d.id as string);
+  const [counts, stats] = await Promise.all([countPartsBySupplier(ids), statsFor(ids)]);
+  return { items: docs.map((d) => ({ ...toSupplierDto(d), partCount: counts.get(d.id as string) ?? 0, stats: stats.get(d.id as string) })), total };
 }
 
 export async function updateSupplier(

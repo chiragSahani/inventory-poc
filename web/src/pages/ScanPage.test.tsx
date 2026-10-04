@@ -167,6 +167,30 @@ describe("scan page", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("24 × Brake pad set, front received");
   });
 
+  it("should receive for a purchase order when opened from one, and send its number with the movement", async () => {
+    serve();
+    let body: unknown = null;
+    server.use(
+      http.get("/api/purchase-orders/PO-001", () =>
+        ok({ id: "PO-001", supplierId: "v1", supplierName: "Bosch India", status: "sent", overdue: false, totals: { subtotal: 0, gst: 0, total: 0 }, createdAt: "2026-10-01T00:00:00.000Z", lines: [{ sku: "SP-0001", name: "Brake pad set, front", qty: 24, receivedQty: 4 }] }),
+      ),
+      http.post("/api/parts/:sku/moves", async ({ request }) => {
+        body = await request.json();
+        return ok({ id: "mv1", sku: "SP-0001", onHand: 34 });
+      }),
+    );
+    signIn("store");
+    renderApp("/scan?po=PO-001");
+    await screen.findByLabelText("Part code");
+    expect(await screen.findByText("Receiving for PO-001 · Bosch India")).toBeInTheDocument();
+    expect(screen.getByText("Brake pad set, front: 4 of 24")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Receive" })).toBeChecked();
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    await userEvent.click(screen.getByRole("button", { name: /^Receive/ }));
+    await waitFor(() => expect(body).toEqual({ type: "receive", qty: 1, ref: "PO-001" }));
+  });
+
   it("should let a mechanic look a part up but not change stock", async () => {
     serve();
     await open("mechanic");

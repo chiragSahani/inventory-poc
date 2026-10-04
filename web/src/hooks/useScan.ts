@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth, type Role } from "../lib/auth";
 import { formatNumber } from "../lib/format";
 import { HttpError } from "../lib/http";
@@ -41,11 +41,13 @@ function describe(found: ScanPart): string {
 export function useScan() {
   const auth = useAuth();
   const navigate = useNavigate();
+  // Opened from a purchase order: everything received here counts against that order.
+  const poId = useSearchParams()[0].get("po");
   const role: Role = auth.status === "signedIn" ? auth.user.role : "mechanic";
   const allowed = modesFor(role);
   const fieldRef = useRef<HTMLInputElement>(null);
   const lastScan = useRef({ code: "", at: 0 });
-  const [mode, setMode] = useState<Mode | null>(() => initialMode(allowed));
+  const [mode, setMode] = useState<Mode | null>(() => (poId && allowed.includes("receive") ? "receive" : initialMode(allowed)));
   const [text, setText] = useState("");
   const [lookup, setLookup] = useState<Lookup>({ kind: "idle" });
   const [qty, setQty] = useState(1);
@@ -111,12 +113,12 @@ export function useScan() {
     if (!part || !mode || session.saving) return;
     const name = whoName(who, mechanics, otherName);
     if (mode === "issue" && !name) return;
-    const result = await session.confirm({ part, mode, qty, name });
+    const result = await session.confirm({ part, mode, qty, name, ...(poId && mode === "receive" ? { ref: poId } : {}) });
     if (result.status === "error") return;
     if (result.status === "saved" && result.part) setLookup({ kind: "result", part: result.part });
     setQty(1);
     focusField();
-  }, [part, mode, session, who, mechanics, otherName, qty, focusField]);
+  }, [part, mode, session, who, mechanics, otherName, qty, focusField, poId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -154,6 +156,7 @@ export function useScan() {
 
   return {
     signedIn: auth.status === "signedIn",
+    poId,
     allowed,
     mode,
     changeMode,

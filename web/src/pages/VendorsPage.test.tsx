@@ -7,7 +7,7 @@ import { signIn } from "../test/parts";
 import { renderApp } from "../test/utils";
 import type { Vendor } from "../lib/vendors";
 
-const lohia: Vendor = { id: "v1", name: "Lohia Corp", waPhone: "915123045100", leadDays: 7, blacklisted: false, partCount: 12 };
+const lohia: Vendor = { id: "v1", name: "Lohia Corp", waPhone: "915123045100", leadDays: 7, blacklisted: false, partCount: 12, stats: { openOrders: 2, avgLeadDays: 6.5, onTimePct: 80, spendThisYear: 125000 } };
 const porwal: Vendor = { id: "v2", name: "Porwal Tech Corp", leadDays: 10, blacklisted: false, partCount: 0 };
 const newLong: Vendor = { id: "v3", name: "New Long India", leadDays: 5, blacklisted: true, blacklistReason: "Late deliveries", partCount: 4 };
 
@@ -33,7 +33,11 @@ describe("vendors page", () => {
     const table = screen.getByRole("table", { name: "Vendors" });
     const row = (name: string): HTMLElement => within(table).getByRole("rowheader", { name: new RegExp(name) }).closest("tr") as HTMLElement;
     expect(within(row("Lohia Corp")).getByText("Active")).toBeInTheDocument();
-    expect(within(row("Lohia Corp")).getByText("7 days")).toBeInTheDocument();
+    expect(within(row("Lohia Corp")).getByText("6.5 days")).toBeInTheDocument();
+    expect(within(row("Lohia Corp")).getByText("80%")).toBeInTheDocument();
+    expect(within(row("Lohia Corp")).getByText("₹1,25,000")).toBeInTheDocument();
+    expect(within(row("Lohia Corp")).getByRole("link", { name: "Lohia Corp" })).toHaveAttribute("href", "/vendors/v1");
+    expect(within(row("Porwal Tech Corp")).getByText("10 days (usual)")).toBeInTheDocument();
     expect(within(row("Lohia Corp")).getByRole("link", { name: "12 parts from Lohia Corp" })).toHaveAttribute("href", "/parts?vendor=v1");
     expect(within(row("New Long India")).getByText("Blacklisted")).toBeInTheDocument();
     expect(within(row("New Long India")).getByText("Late deliveries")).toBeInTheDocument();

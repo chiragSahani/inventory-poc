@@ -44,6 +44,8 @@ import {
   WarningDiamond,
   X,
   type Icon as PhosphorIcon,
+  ShoppingCartSimple,
+  ShareNetwork,
 } from "@phosphor-icons/react";
 
 // Phosphor, regular weight; the current page's icon uses the fill weight. Names stay ours so a screen
@@ -77,6 +79,8 @@ const icons = {
   sidebar: SidebarSimple,
   menu: List,
   vendors: Storefront,
+  orders: ShoppingCartSimple,
+  share: ShareNetwork,
   printer: Printer,
   upload: UploadSimple,
   download: DownloadSimple,

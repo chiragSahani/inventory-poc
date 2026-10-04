@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import type { Scan } from "../../hooks/useScan";
 import { Badge } from "../ui/Badge";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { PoScope } from "./PoScope";
 import { PartCard } from "./PartCard";
 import { ScanFeedback } from "./ScanFeedback";
 import { ScannerCard } from "./ScannerCard";
@@ -30,6 +31,12 @@ export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
         ) : null}
         {allowed.length === 1 ? <Badge tone="neutral">Receive stock</Badge> : null}
       </header>
+
+      {scan.poId ? (
+        <div className="mt-6">
+          <PoScope id={scan.poId} />
+        </div>
+      ) : null}
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
         <ScannerCard

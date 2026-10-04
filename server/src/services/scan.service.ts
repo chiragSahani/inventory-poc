@@ -8,6 +8,7 @@ import {
 } from "../repositories/stock-move.repository.js";
 import { listActiveByRole } from "../repositories/user.repository.js";
 import type { MechanicDto, ScanPartDto, UndoMoveResult } from "../types/scan.types.js";
+import { syncPoReceipts } from "./purchase-order-flow.service.js";
 import { AppError } from "../util/app-error.js";
 import { UNDO_WINDOW_MS } from "./issue-request-undo.service.js";
 
@@ -79,6 +80,7 @@ export async function undoReceive(
       if ((err as { code?: number }).code === 11000) throw tooLate();
       throw err;
     }
+    if (move.ref && /^PO-\d+$/.test(move.ref)) await syncPoReceipts(move.ref, session, true);
     const onHand = await sumQtyBySku(sku, session);
     return { id: moveId, sku, onHand, message: "Undone." };
   });

@@ -29,6 +29,9 @@ function VendorForm({ vendor, onClose, onSaved }: VendorDialogProps): ReactEleme
     name: vendor?.name ?? "",
     waPhone: vendor?.waPhone ?? "",
     gstin: vendor?.gstin ?? "",
+    contactName: vendor?.contactName ?? "",
+    email: vendor?.email ?? "",
+    paymentTerms: vendor?.paymentTerms ?? "",
     leadDays: vendor?.leadDays ?? 7,
   });
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -41,7 +44,7 @@ function VendorForm({ vendor, onClose, onSaved }: VendorDialogProps): ReactEleme
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    setTouched(new Set(["name", "waPhone", "gstin"]));
+    setTouched(new Set(["name", "waPhone", "gstin", "email"]));
     if (Object.keys(errors).length > 0) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
@@ -64,6 +67,9 @@ function VendorForm({ vendor, onClose, onSaved }: VendorDialogProps): ReactEleme
       <TextField label="Vendor name" value={values.name} onChange={(e) => set("name", e.target.value)} onBlur={blur("name")} error={shown("name")} autoComplete="off" required />
       <TextField label="WhatsApp number" value={values.waPhone} onChange={(e) => set("waPhone", e.target.value)} onBlur={blur("waPhone")} error={shown("waPhone")} hint="Optional. With the country code." inputMode="tel" autoComplete="off" />
       <TextField label="GSTIN" value={values.gstin} onChange={(e) => set("gstin", e.target.value)} onBlur={blur("gstin")} error={shown("gstin")} hint="Optional." mono autoComplete="off" />
+      <TextField label="Contact person" value={values.contactName} onChange={(e) => set("contactName", e.target.value)} hint="Optional." autoComplete="off" />
+      <TextField label="Email" type="email" value={values.email} onChange={(e) => set("email", e.target.value)} onBlur={blur("email")} error={shown("email")} hint="Optional." autoComplete="off" />
+      <TextField label="Payment terms" value={values.paymentTerms} onChange={(e) => set("paymentTerms", e.target.value)} hint="Optional. For example, 30 days." autoComplete="off" />
       <Stepper label="Lead time (days)" value={values.leadDays} min={0} max={365} onChange={(n) => set("leadDays", n)} />
       <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>

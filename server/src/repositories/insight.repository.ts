@@ -2,6 +2,7 @@ import type { Move } from "../lib/intelligence/types.js";
 import type { InsightRecord } from "../lib/intelligence/insight.js";
 import { Part } from "../models/Part.js";
 import { PartInsight, type PartInsightDoc } from "../models/PartInsight.js";
+import { receivedByPo } from "./purchase-order.repository.js";
 import { PurchaseOrder } from "../models/PurchaseOrder.js";
 import { Setting } from "../models/Setting.js";
 import { StockMove } from "../models/StockMove.js";
@@ -36,14 +37,20 @@ export async function loadMoves(skus?: string[]): Promise<MoveRow[]> {
   return rows.map((r) => ({ sku: r.sku, qty: r.qty, type: r.type, created_at: r.created_at, unit_cost: dec(r.unit_cost) }));
 }
 
-// Units on order: purchase orders that have been placed and not yet received or refused.
+// Units on order: what was placed on open purchase orders and has not arrived yet.
 export async function onOrderBySku(): Promise<Map<string, number>> {
-  const rows = await PurchaseOrder.aggregate<{ _id: string; qty: number }>([
-    { $match: { stage: { $in: ["ordered", "transit"] }, cant_supply: { $ne: true } } },
-    { $unwind: "$lines" },
-    { $group: { _id: "$lines.sku", qty: { $sum: "$lines.qty" } } },
-  ]);
-  return new Map(rows.map((r) => [r._id, r.qty]));
+  const open = await PurchaseOrder.find(
+    { stage: { $in: ["ordered", "transit"] }, cant_supply: { $ne: true }, cancelled_at: null },
+    { lines: 1 },
+  ).lean<{ _id: string; lines: { sku: string; qty: number }[] }[]>();
+  const got = await receivedByPo(open.map((o) => o._id));
+  const out = new Map<string, number>();
+  for (const o of open)
+    for (const l of o.lines) {
+      const left = Math.max(0, l.qty - (got.get(o._id)?.get(l.sku) ?? 0));
+      out.set(l.sku, (out.get(l.sku) ?? 0) + left);
+    }
+  return out;
 }
 
 // How long suppliers really take: days from order to receipt, averaged over a part's last five deliveries.

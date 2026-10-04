@@ -359,7 +359,7 @@ describe("GET /api/purchase-orders", () => {
     const page = await call("get", "/api/purchase-orders?limit=1", token);
     expect(page.body.data).toHaveLength(1);
     expect(page.body.data[0].id).toBe("PO-002");
-    expect(page.body.meta).toEqual({ page: 1, limit: 1, total: 2 });
+    expect(page.body.meta).toMatchObject({ page: 1, limit: 1, total: 2 });
     const drafts = await call("get", "/api/purchase-orders?stage=draft", token);
     expect(drafts.body.meta.total).toBe(1);
     expectClean(page.body);

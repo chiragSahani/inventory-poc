@@ -6,10 +6,21 @@ export interface Vendor {
   name: string;
   waPhone?: string;
   gstin?: string;
+  contactName?: string;
+  email?: string;
+  paymentTerms?: string;
   leadDays: number;
   blacklisted: boolean;
   blacklistReason?: string;
   partCount?: number;
+  stats?: VendorStats;
+}
+
+export interface VendorStats {
+  openOrders: number;
+  avgLeadDays: number | null;
+  onTimePct: number | null;
+  spendThisYear: number;
 }
 
 export interface VendorList {
@@ -21,6 +32,9 @@ export interface VendorFields {
   name: string;
   waPhone?: string;
   gstin?: string;
+  contactName?: string;
+  email?: string;
+  paymentTerms?: string;
   leadDays?: number;
 }
 
@@ -50,10 +64,13 @@ export interface VendorValues {
   name: string;
   waPhone: string;
   gstin: string;
+  contactName: string;
+  email: string;
+  paymentTerms: string;
   leadDays: number;
 }
 
-export type VendorErrors = Partial<Record<"name" | "waPhone" | "gstin", string>>;
+export type VendorErrors = Partial<Record<"name" | "waPhone" | "gstin" | "email", string>>;
 
 export function validateVendor(v: VendorValues): VendorErrors {
   const errors: VendorErrors = {};
@@ -61,6 +78,7 @@ export function validateVendor(v: VendorValues): VendorErrors {
   const phone = v.waPhone.replace(/\D/g, "");
   if (v.waPhone.trim() !== "" && !PHONE_RE.test(phone)) errors.waPhone = "Enter a valid WhatsApp number with the country code, like 919876543210.";
   if (v.gstin.trim() !== "" && !GSTIN_RE.test(v.gstin.trim().toUpperCase())) errors.gstin = "GSTIN should be 15 characters, like 27ABCDE1234F1Z5.";
+  if (v.email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(v.email.trim())) errors.email = "Enter a valid email, like name@company.com.";
   return errors;
 }
 
@@ -70,6 +88,23 @@ export function vendorBody(v: VendorValues): VendorFields {
     name: v.name.trim(),
     ...(phone ? { waPhone: phone } : {}),
     ...(v.gstin.trim() ? { gstin: v.gstin.trim().toUpperCase() } : {}),
+    ...(v.contactName.trim() ? { contactName: v.contactName.trim() } : {}),
+    ...(v.email.trim() ? { email: v.email.trim() } : {}),
+    ...(v.paymentTerms.trim() ? { paymentTerms: v.paymentTerms.trim() } : {}),
     leadDays: v.leadDays,
   };
 }
+
+export interface VendorOverview {
+  supplier: Vendor;
+  stats: VendorStats;
+  parts: { sku: string; name: string; supplierPartNo?: string; lastCost?: number }[];
+  orders: import("./purchaseOrders").PurchaseOrder[];
+  invoices: { id: string; number: string; type: string; status: string; receivedAt: string }[];
+}
+
+export const vendorOverviewOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...VENDORS_KEY, "overview", id],
+    queryFn: () => getJson<VendorOverview>(`/api/suppliers/${encodeURIComponent(id)}/overview`),
+  });

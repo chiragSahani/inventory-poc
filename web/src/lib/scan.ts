@@ -86,8 +86,9 @@ export const createIssue = (body: { sku: string; qty: number; requestedByName: s
 export const cancelIssue = (id: string): Promise<unknown> =>
   sendJson(`/api/issue-requests/${encodeURIComponent(id)}/undo`, "POST", {});
 
-export const receiveStock = (sku: string, qty: number, key: string): Promise<ReceiveResult> =>
-  sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty }, keyed(key));
+// `ref` is the purchase order this delivery is for, so the order counts it.
+export const receiveStock = (sku: string, qty: number, key: string, ref?: string): Promise<ReceiveResult> =>
+  sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty, ...(ref ? { ref } : {}) }, keyed(key));
 
 export const undoReceive = (sku: string, moveId: string): Promise<unknown> =>
   sendJson(`/api/parts/${encodeURIComponent(sku)}/moves/${encodeURIComponent(moveId)}/undo`, "POST", {});

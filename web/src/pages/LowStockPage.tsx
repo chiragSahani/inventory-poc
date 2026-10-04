@@ -14,6 +14,7 @@ import {
   type LowStockTab,
 } from "../lib/lowStock";
 import { useToast } from "../components/Toast";
+import { CreatePoDialog } from "../components/lowStock/CreatePoDialog";
 import { orderedColumns, toOrderColumns, type PickContext } from "../components/lowStock/columns";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
@@ -78,10 +79,13 @@ function MessagePanel({
   text,
   empty,
   onCopy,
+  onCreatePo,
 }: {
   text: string;
   empty: boolean;
   onCopy: () => void;
+  /** Only for people who can order. */
+  onCreatePo: (() => void) | null;
 }): ReactElement {
   return (
     <Panel
@@ -91,9 +95,14 @@ function MessagePanel({
           <pre className="m-0 whitespace-pre-wrap rounded-(--radius-md) bg-(--bg-sunken) p-4 font-[inherit] t-callout text-(--text-primary)">
             {empty ? "Pick parts in the list to build the message." : text}
           </pre>
-          <Button icon="copy" className="mt-4 w-full" onClick={onCopy}>
+          <Button variant={onCreatePo ? "secondary" : "primary"} icon="copy" className="mt-4 w-full" onClick={onCopy}>
             Copy list
           </Button>
+          {onCreatePo ? (
+            <Button icon="orders" className="mt-2 w-full" disabled={empty} onClick={onCreatePo}>
+              Create purchase order
+            </Button>
+          ) : null}
           <p className="m-0 mt-3 t-footnote text-(--text-secondary)">
             Paste it in WhatsApp or an email to the owner, then mark the parts as ordered.
           </p>
@@ -113,6 +122,7 @@ export function LowStockPage(): ReactElement {
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const order = useMutation({
     mutationFn: placeOrders,
     onSuccess: (result) => {
@@ -257,7 +267,7 @@ export function LowStockPage(): ReactElement {
                 rowClass={(i) => (selected.has(i.partId) ? "bg-(--bg-selected)" : "")}
               />
             </Card>
-            <MessagePanel text={message} empty={chosen.length === 0} onCopy={copy} />
+            <MessagePanel text={message} empty={chosen.length === 0} onCopy={copy} onCreatePo={canOrder ? () => setCreating(true) : null} />
           </div>
         ) : null}
         {data && items.length > 0 && tab === "ordered" ? (
@@ -272,6 +282,11 @@ export function LowStockPage(): ReactElement {
           </Card>
         ) : null}
       </div>
+      <CreatePoDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        items={chosen.map((c) => ({ partId: c.partId, name: c.name, qty: c.qty, supplierId: items.find((i) => i.partId === c.partId)?.supplierId }))}
+      />
     </main>
   );
 }

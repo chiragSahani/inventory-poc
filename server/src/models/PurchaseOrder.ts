@@ -12,6 +12,9 @@ const lineSchema = new Schema(
         message: "qty must be an integer",
       },
     },
+    // Money as a plain number with two decimals: a PO line is a quote, the ledger keeps the exact cost.
+    rate: { type: Number, min: 0 },
+    gst_rate: { type: Number, enum: [0, 5, 12, 18, 28] },
   },
   { _id: false },
 );
@@ -36,6 +39,10 @@ const purchaseOrderSchema = new Schema(
     dispatched_at: { type: Date },
     expected_on: { type: Date },
     received_at: { type: Date },
+    cancelled_at: { type: Date },
+    // Kept in step with the ledger by syncPoReceipts, so the list can filter on it.
+    any_received: { type: Boolean, default: false },
+    notes: { type: String },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },

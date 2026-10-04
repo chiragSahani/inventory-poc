@@ -192,3 +192,49 @@ describe("low stock page", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 });
+
+describe("create purchase order from low stock", () => {
+  const boschBelt = item("SP-1", { name: "Fan belt", partNo: "FB-220", onHand: 0, reorderAt: 4, suggestedQty: 8, supplierId: "v1", supplierName: "Bosch India" });
+  const noVendor = item("SP-2", { name: "Air filter", partNo: "AF-1", onHand: 0, reorderAt: 5, suggestedQty: 7 });
+  const vendors = http.get("/api/suppliers", () =>
+    ok([{ id: "v1", name: "Bosch India", leadDays: 5, blacklisted: false }, { id: "v2", name: "Gates", leadDays: 5, blacklisted: false }], { page: 1, limit: 100, total: 2 }),
+  );
+
+  it("should group the picked parts by vendor, and make the person pick one for a part without a vendor", async () => {
+    serve([boschBelt, noVendor]);
+    let sent: unknown = null;
+    server.use(
+      vendors,
+      http.post("/api/purchase-orders/from-low-stock", async ({ request }) => {
+        sent = await request.json();
+        return ok([{ id: "PO-007" }, { id: "PO-008" }]);
+      }),
+    );
+    open("manager");
+    await userEvent.click(await screen.findByRole("button", { name: "Create purchase order" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create purchase orders" });
+    expect(within(dialog).getByRole("region", { name: "Order to Bosch India" })).toHaveTextContent("Fan belt × 8");
+    const create = within(dialog).getByRole("button", { name: "Create draft order" });
+    expect(create).toBeDisabled();
+    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "Vendor for Air filter" }), "Gates");
+    expect(within(dialog).getByRole("button", { name: "Create 2 draft orders" })).toBeEnabled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create 2 draft orders" }));
+    await waitFor(() =>
+      expect(sent).toEqual({ items: [{ partId: "SP-1", qty: 8, supplierId: "v1" }, { partId: "SP-2", qty: 7, supplierId: "v2" }] }),
+    );
+  });
+
+  it("should keep Create purchase order for people who can order", async () => {
+    serve([boschBelt]);
+    open("store");
+    await screen.findByRole("button", { name: "Copy list" });
+    expect(screen.queryByRole("button", { name: "Create purchase order" })).not.toBeInTheDocument();
+  });
+
+  it("should put Create purchase order after Copy list, as the main action", async () => {
+    serve([boschBelt]);
+    open("manager");
+    const buttons = within(await screen.findByRole("region", { name: "Message to the owner" })).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Copy list", "Create purchase order"]);
+  });
+});

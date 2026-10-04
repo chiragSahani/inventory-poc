@@ -7,6 +7,7 @@ import {
   orderOpenReorder,
   type LowPartRow,
 } from "../repositories/low-stock.repository.js";
+import { findSuppliersByIds } from "../repositories/supplier.repository.js";
 import { findPartsByIds } from "../repositories/part.repository.js";
 import {
   listReorders,
@@ -30,6 +31,9 @@ function fromPart(p: LowPartRow): LowStockItemDto {
     suggestedQty: suggestedQty(p.min_stock, p.on_hand),
   };
   if (p.part_no) dto.partNo = p.part_no;
+  const vendor = p.supplier_id ?? p.supplier_ids?.[0];
+  if (vendor) dto.supplierId = vendor.toString();
+  if (p.price) dto.price = Number(p.price.toString());
   return dto;
 }
 
@@ -61,8 +65,12 @@ export async function getLowStock(status: LowStockStatus): Promise<{
     (min, r) => (!min || r.updated_at < min ? r.updated_at : min),
     null,
   );
+  const items = status === "ordered" ? ordered.map(fromOrder) : toOrder.map(fromPart);
+  const vendors = await findSuppliersByIds([...new Set(items.flatMap((i) => (i.supplierId ? [i.supplierId] : [])))]);
+  const names = new Map(vendors.map((v) => [v.id as string, v.name]));
+  for (const i of items) if (i.supplierId && names.has(i.supplierId)) i.supplierName = names.get(i.supplierId);
   return {
-    items: status === "ordered" ? ordered.map(fromOrder) : toOrder.map(fromPart),
+    items,
     totals: {
       out,
       low: toOrder.length - out,

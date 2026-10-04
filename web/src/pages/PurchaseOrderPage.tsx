@@ -1,0 +1,162 @@
+import { useState, type ReactElement } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "../lib/auth";
+import { formatDate, formatNumber, formatRupees } from "../lib/format";
+import { HttpError } from "../lib/http";
+import { lineTotal, poOptions, type PoLine } from "../lib/purchaseOrders";
+import { PoActions } from "../components/purchaseOrders/PoActions";
+import { ShareDialog } from "../components/purchaseOrders/ShareDialog";
+import { StatusBadge } from "../components/purchaseOrders/StatusBadge";
+import { useToast } from "../components/Toast";
+import { Alert } from "../components/ui/Alert";
+import { Badge } from "../components/ui/Badge";
+import { Card } from "../components/ui/Card";
+import { DataTable, type Column } from "../components/ui/DataTable";
+import { Icon } from "../components/ui/Icon";
+import { Skeleton } from "../components/ui/Skeleton";
+
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+
+function Back(): ReactElement {
+  return (
+    <Link to="/purchase-orders" className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+      <Icon name="arrowLeft" size={16} />
+      Purchase orders
+    </Link>
+  );
+}
+
+const lineColumns: Column<PoLine>[] = [
+  {
+    id: "part",
+    header: "Part",
+    rowHeader: true,
+    cell: (l) => (
+      <Link to={`/parts/${encodeURIComponent(l.sku)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+        {l.name}
+      </Link>
+    ),
+  },
+  { id: "qty", header: "Ordered", align: "right", cell: (l) => <span className="tabular t-callout">{formatNumber(l.qty)}</span> },
+  {
+    id: "got",
+    header: "Received",
+    align: "right",
+    cell: (l) =>
+      l.receivedQty >= l.qty ? (
+        <Badge tone="success" icon="check">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</Badge>
+      ) : (
+        <span className="tabular t-callout">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</span>
+      ),
+  },
+  { id: "rate", header: "Rate", align: "right", cell: (l) => <span className="tabular t-callout">{l.rate === undefined ? "—" : formatRupees(l.rate)}</span> },
+  { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-callout">{l.gstRate === undefined ? "—" : `${l.gstRate}%`}</span> },
+  { id: "amount", header: "Amount", align: "right", cell: (l) => <span className="tabular t-callout">{l.rate === undefined ? "—" : formatRupees(lineTotal(l))}</span> },
+];
+
+function Facts({ items }: { items: [string, string][] }): ReactElement {
+  return (
+    <dl className="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-3 min-[700px]:grid-cols-4">
+      {items.map(([k, v]) => (
+        <div key={k}>
+          <dt className="t-subhead text-(--text-secondary)">{k}</dt>
+          <dd className="m-0 mt-0.5 t-callout font-medium text-(--text-primary)">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function PurchaseOrderPage(): ReactElement {
+  const { id = "" } = useParams();
+  const auth = useAuth();
+  const toast = useToast();
+  const query = useQuery(poOptions(id));
+  const [sharing, setSharing] = useState<string | null>(null);
+  const po = query.data;
+  const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
+
+  if (query.isError) {
+    const missing = query.error instanceof HttpError && query.error.status === 404;
+    return (
+      <main id="main" tabIndex={-1} className={MAIN}>
+        <Back />
+        <h1 className="m-0 mt-2 t-title">{missing ? "Order not found" : "Couldn't load this order"}</h1>
+        <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
+          <Alert bare message={missing ? "We can't find that purchase order." : query.error.message} onRetry={missing ? undefined : () => void query.refetch()} />
+        </div>
+      </main>
+    );
+  }
+  if (!po) {
+    return (
+      <main id="main" tabIndex={-1} aria-busy="true" className={MAIN}>
+        <Back />
+        <h1 className="sr-only">Loading order</h1>
+        <Skeleton className="mt-3 h-9 w-56" />
+        <Skeleton className="mt-6 h-64 w-full" />
+      </main>
+    );
+  }
+
+  const facts: [string, string][] = [
+    ["Vendor", po.supplierName],
+    ["Expected", po.expectedOn ? formatDate(po.expectedOn) : "Not set"],
+    ["Created", formatDate(po.createdAt)],
+    ["Sent", po.orderedAt ? formatDate(po.orderedAt) : "Not yet"],
+  ];
+
+  return (
+    <main id="main" tabIndex={-1} className={MAIN}>
+      <Back />
+      <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="m-0 flex flex-wrap items-center gap-3 t-title text-(--text-primary)">
+            {po.id}
+            <StatusBadge po={po} />
+          </h1>
+          <p className="m-0 mt-1 t-body text-(--text-secondary)">
+            <Link to={`/vendors/${encodeURIComponent(po.supplierId)}`} className="font-semibold text-(--text-brand) no-underline hover:underline">
+              {po.supplierName}
+            </Link>
+          </p>
+        </div>
+        <PoActions po={po} manage={manage} onShare={() => setSharing(po.id)} />
+      </header>
+
+      <Card className="mt-6 p-5">
+        <h2 className="m-0 t-panel">Details</h2>
+        <Facts items={facts} />
+        {po.notes ? <p className="m-0 mt-4 whitespace-pre-wrap t-callout text-(--text-secondary)">{po.notes}</p> : null}
+      </Card>
+
+      <Card as="section" aria-labelledby="po-lines" className="mt-6 overflow-hidden">
+        <h2 id="po-lines" className="m-0 px-5 pt-5 t-panel">
+          Parts
+        </h2>
+        <div className="mt-2">
+          <DataTable cards caption={`Parts on ${po.id}`} columns={lineColumns} rows={po.lines} rowKey={(l) => l.sku} />
+        </div>
+        {po.totals.total > 0 ? (
+          <dl className="m-0 ml-auto grid max-w-xs gap-1 border-t border-(--border-subtle) p-5">
+            <div className="flex justify-between gap-6 t-callout">
+              <dt className="text-(--text-secondary)">Before GST</dt>
+              <dd className="tabular m-0">{formatRupees(po.totals.subtotal)}</dd>
+            </div>
+            <div className="flex justify-between gap-6 t-callout">
+              <dt className="text-(--text-secondary)">GST</dt>
+              <dd className="tabular m-0">{formatRupees(po.totals.gst)}</dd>
+            </div>
+            <div className="flex justify-between gap-6 t-panel">
+              <dt>Total</dt>
+              <dd className="tabular m-0">{formatRupees(po.totals.total)}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </Card>
+
+      <ShareDialog id={sharing} onClose={() => setSharing(null)} onCopied={() => toast("Order copied. Paste it in WhatsApp or an email.")} />
+    </main>
+  );
+}

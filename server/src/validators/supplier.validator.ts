@@ -23,6 +23,9 @@ const fields = {
   waPhone: waPhoneSchema,
   gstin: gstinSchema,
   leadDays: z.number().int().min(0).max(365),
+  contactName: z.string().trim().min(1).max(100),
+  email: z.string().trim().max(200).pipe(z.email("Enter a valid email.")),
+  paymentTerms: z.string().trim().min(1).max(100),
 };
 
 export const createSupplierSchema = z.strictObject({
@@ -30,6 +33,9 @@ export const createSupplierSchema = z.strictObject({
   waPhone: fields.waPhone.optional(),
   gstin: fields.gstin.optional(),
   leadDays: fields.leadDays.optional(),
+  contactName: fields.contactName.optional(),
+  email: fields.email.optional(),
+  paymentTerms: fields.paymentTerms.optional(),
 });
 
 export const updateSupplierSchema = z
@@ -40,6 +46,9 @@ export const updateSupplierSchema = z
     waPhone: fields.waPhone.optional(),
     gstin: fields.gstin.optional(),
     leadDays: fields.leadDays.optional(),
+    contactName: fields.contactName.optional(),
+    email: fields.email.optional(),
+    paymentTerms: fields.paymentTerms.optional(),
   })
   .refine((b) => Object.keys(b).length > 0, {
     message: "Send at least one field to change.",

@@ -8,6 +8,7 @@ import { IconButton } from "../ui/IconButton";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { TextField } from "../ui/TextField";
 import { CameraView } from "./CameraView";
+import { PoScope } from "./PoScope";
 import { PartCard } from "./PartCard";
 import { ScanFeedback } from "./ScanFeedback";
 import { SessionPanel } from "./SessionPanel";
@@ -58,6 +59,11 @@ export function ScanMobile({ scan }: { scan: Scan }): ReactElement {
         ) : null}
       </section>
 
+      {scan.poId ? (
+        <div className="p-4 pb-0">
+          <PoScope id={scan.poId} />
+        </div>
+      ) : null}
       {session.rows.length > 0 ? (
         <div className="p-4">
           <SessionPanel rows={session.rows} now={scan.now} onUndo={(row) => void session.undoRow(row)} />

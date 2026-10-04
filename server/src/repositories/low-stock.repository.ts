@@ -8,6 +8,9 @@ export interface LowPartRow {
   part_no?: string;
   on_hand: number;
   min_stock: number;
+  supplier_id?: { toString(): string };
+  supplier_ids?: { toString(): string }[];
+  price?: { toString(): string };
 }
 
 const first = (field: string): { $first: string } => ({ $first: field });
@@ -41,7 +44,7 @@ export async function listPartsToOrder(): Promise<LowPartRow[]> {
       $addFields: { out_rank: { $cond: [{ $lte: ["$on_hand", 0] }, 0, 1] } },
     },
     { $sort: { out_rank: 1, name: 1, _id: 1 } },
-    { $project: { name: 1, part_no: 1, on_hand: 1, min_stock: 1 } },
+    { $project: { name: 1, part_no: 1, on_hand: 1, min_stock: 1, supplier_id: 1, supplier_ids: 1, price: 1 } },
   ]);
 }
 

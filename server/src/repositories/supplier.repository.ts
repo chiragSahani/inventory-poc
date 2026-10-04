@@ -75,6 +75,11 @@ export async function countPartsBySupplier(ids: string[]): Promise<Map<string, n
   return new Map(rows.map((r) => [r._id.toString(), r.n]));
 }
 
+export async function findSupplierIdsByName(rx: RegExp): Promise<string[]> {
+  const rows = await Supplier.find({ name: rx }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>();
+  return rows.map((r) => r._id.toString());
+}
+
 export async function supplierHasHistory(id: string): Promise<boolean> {
   const [po, user] = await Promise.all([PurchaseOrder.exists({ supplier_id: id }), AppUser.exists({ supplier_id: id })]);
   return Boolean(po ?? user);

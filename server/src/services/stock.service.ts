@@ -17,9 +17,11 @@ import type {
   RecordMoveInput,
   StockMoveDto,
 } from "../types/stock-move.types.js";
+import { syncPoReceipts } from "./purchase-order-flow.service.js";
 import { namesByIds } from "../repositories/user.repository.js";
 import { AppError } from "../util/app-error.js";
 
+const PO_REF = /^PO-\d+$/;
 const USUAL_WINDOW_DAYS = 91;
 const USUAL_WINDOW_WEEKS = 13;
 
@@ -62,6 +64,7 @@ export async function recordMove(
     by_user: input.byUser,
   });
   if (input.type === "receive") await markReordersReceived(input.sku);
+  if (input.type === "receive" && input.ref && PO_REF.test(input.ref)) await syncPoReceipts(input.ref);
   const onHand = await sumQtyBySku(input.sku);
   recordStockUnits(input.type, input.qty);
   logger.info(

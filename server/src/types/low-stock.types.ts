@@ -7,6 +7,10 @@ export interface LowStockItemDto {
   onHand: number;
   reorderAt: number;
   suggestedQty: number;
+  /** The preferred vendor, when the part has one, and its last cost. */
+  supplierId?: string;
+  supplierName?: string;
+  price?: number;
   orderedQty?: number;
   orderedAt?: string;
 }
