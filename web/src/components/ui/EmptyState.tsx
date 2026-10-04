@@ -5,7 +5,7 @@ interface EmptyStateProps {
   icon: IconName;
   title: string;
   text: string;
-  primary: ReactNode;
+  primary?: ReactNode;
   secondary?: ReactNode;
 }
 

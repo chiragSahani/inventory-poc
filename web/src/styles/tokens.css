@@ -78,6 +78,7 @@
   --ease-ui: cubic-bezier(0.2, 0, 0.2, 1);
   --sidebar-width: 248px;
   --text-empty: 600 22px/28px var(--font-ui);
+  --text-numeral: 700 32px/36px var(--font-ui);
   --icon-size: 24px;
   --well-sm: 40px;
   --well-lg: 56px;

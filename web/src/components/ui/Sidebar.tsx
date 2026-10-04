@@ -43,6 +43,8 @@ function Pill({ count, tone }: { count: number; tone: "red" | "amber" }): ReactE
   );
 }
 
+const roleLabel = (role: string): string => role.charAt(0).toUpperCase() + role.slice(1);
+
 export function Sidebar({ user, counts = {}, onSignOut }: SidebarProps): ReactElement {
   const pills: Record<string, ReactElement | null> = {
     "/requests": counts.requests ? <Pill count={counts.requests} tone="red" /> : null,
@@ -69,10 +71,16 @@ export function Sidebar({ user, counts = {}, onSignOut }: SidebarProps): ReactEl
             </li>
           ))}
       </ul>
-      <div className="mt-auto flex items-center gap-3 border-t border-(--border-subtle) px-3 pt-4">
+      <div
+        role="group"
+        aria-label={`Signed in as ${user.name}, ${roleLabel(user.role)}`}
+        className="mt-auto flex items-center gap-3 border-t border-(--border-subtle) px-3 pt-4"
+      >
         <Avatar name={user.name} />
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate t-callout font-semibold text-(--text-primary)">{user.name}</p>
+          <p title={user.name} className="m-0 line-clamp-2 break-words t-callout font-semibold text-(--text-primary)">
+            {user.name}
+          </p>
           <p className="m-0 t-footnote text-(--text-secondary) capitalize">{user.role}</p>
         </div>
         <IconButton label="Sign out" icon="signOut" onClick={onSignOut} />

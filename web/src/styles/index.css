@@ -143,6 +143,7 @@
   .t-callout { font: var(--text-callout); }
   .t-subhead { font: var(--text-subhead); }
   .t-footnote { font: var(--text-footnote); }
+  .t-numeral { font: var(--text-numeral); font-variant-numeric: tabular-nums; }
   .t-empty { font: var(--text-empty); }
   .t-mono { font-family: var(--font-mono); }
   .tabular { font-variant-numeric: tabular-nums; }
@@ -159,5 +160,21 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .shimmer { animation: none; background-image: none; }
+  }
+}
+
+/* Scanner: a red line sweeping the viewfinder and a gently pulsing "ready" dot. Both stop under reduced motion. */
+@layer components {
+  .scan-line { animation: scan-sweep 2.2s ease-in-out infinite alternate; }
+  .pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  @keyframes scan-sweep {
+    from { top: 8%; }
+    to { top: 92%; }
+  }
+  @keyframes pulse-dot {
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scan-line, .pulse-dot { animation: none; }
   }
 }
