@@ -10,6 +10,7 @@ export interface SessionRow {
   kind: "issued" | "received";
   pending: boolean;
   sync?: "queued" | "failed";
+  sku: string;
   part: string;
   who: string;
   qty: number;
@@ -48,7 +49,7 @@ function summary(rows: SessionRow[]): string {
     waiting > 0 ? `${waiting} awaiting approval` : "",
     unsynced > 0 ? `${unsynced} waiting to sync` : "",
   ].filter(Boolean);
-  return [`${issued} issued · ${received} received this session`, ...extra].join(" · ");
+  return [`${issued} issued · ${received} received today`, ...extra].join(" · ");
 }
 
 export function SessionPanel({ rows, now, onUndo }: SessionPanelProps): ReactElement {

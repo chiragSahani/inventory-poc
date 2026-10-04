@@ -9,7 +9,7 @@ Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string): MediaQueryList =>
     ({
-      matches: query.includes("prefers-reduced-motion"),
+      matches: query.includes("prefers-reduced-motion") || query.includes("min-width: 900px"),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
 import { summaryOptions } from "../lib/dashboard";
@@ -22,10 +22,12 @@ const tabClass = ({ isActive }: { isActive: boolean }): string =>
 export function AppShell(): ReactElement {
   const auth = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
+  const { pathname } = useLocation();
   const manages = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const summary = useQuery({ ...summaryOptions(), enabled: manages });
   if (auth.status !== "signedIn") return <Outlet />;
   const { user } = auth;
+  const waiting = summary.data?.pendingRequests ?? 0;
 
   return (
     <div className="min-h-dvh min-[900px]:flex">
@@ -41,9 +43,11 @@ export function AppShell(): ReactElement {
         onSignOut={() => void signOut()}
       />
       <div className="min-w-0 flex-1 pb-[calc(var(--control-lg)+env(safe-area-inset-bottom))] min-[900px]:pb-0">
-        <div className="flex items-center px-4 pt-[env(safe-area-inset-top)] min-[900px]:hidden">
-          <BrandLogo className="my-3 h-7 w-auto" />
-        </div>
+        {pathname === "/scan" ? null : (
+          <div className="flex items-center px-4 pt-[env(safe-area-inset-top)] min-[900px]:hidden">
+            <BrandLogo className="my-3 h-7 w-auto" />
+          </div>
+        )}
         <Outlet />
       </div>
       <nav
@@ -52,7 +56,15 @@ export function AppShell(): ReactElement {
       >
         {tabs.map((t) => (
           <NavLink key={t.to} to={t.to} className={tabClass}>
-            <Icon name={t.icon} />
+            <span className="relative">
+              <Icon name={t.icon} />
+              {t.to === "/requests" && waiting > 0 ? (
+                <span className="absolute -top-1 -right-3 rounded-full bg-(--action-primary) px-1.5 t-footnote font-semibold tabular text-(--text-inverse)">
+                  <span aria-hidden="true">{waiting}</span>
+                  <span className="sr-only">{waiting} waiting</span>
+                </span>
+              ) : null}
+            </span>
             {t.label}
           </NavLink>
         ))}

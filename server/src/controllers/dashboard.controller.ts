@@ -3,6 +3,7 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 import {
   getInbox,
   getLowStock,
+  getMyDay,
   getPendingRequests,
   getRecentMovements,
   getSummary,
@@ -45,8 +46,18 @@ export const lowStockController = handler(async (_req, res) => {
   sendOk(res, items, { page: 1, limit, total });
 });
 
-export const movementsController = handler(async (_req, res) => {
-  const { limit } = query<{ limit: number }>(res);
+export const movementsController = handler(async (req, res) => {
+  const q = query<{ by?: "me"; limit?: number }>(res);
+  if (q.by === "me") {
+    const limit = q.limit ?? 50;
+    const items = await getMyDay(currentUser(req).sub, limit);
+    sendOk(res, items, { page: 1, limit, total: items.length });
+    return;
+  }
+  // The shared feed is for people who approve, not for the store.
+  if (currentUser(req).role === "store")
+    throw new AppError("FORBIDDEN", 403, "You don't have permission to do this.");
+  const limit = q.limit ?? 3;
   const items = await getRecentMovements(limit);
   sendOk(res, items, { page: 1, limit, total: items.length });
 });

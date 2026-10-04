@@ -1,4 +1,4 @@
-import type { Types } from "mongoose";
+import { Types } from "mongoose";
 
 import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
@@ -265,4 +265,98 @@ export async function listInbox(
     InvoiceDraft.countDocuments(filter),
   ]);
   return { rows, total };
+}
+
+export interface MyReceiveRow {
+  _id: Types.ObjectId;
+  sku: string;
+  qty: number;
+  created_at: Date;
+  part_name?: string;
+}
+
+// Receives the person recorded since `since`, leaving out any that were undone.
+export async function listMyReceives(
+  userId: string,
+  since: Date,
+  limit: number,
+): Promise<MyReceiveRow[]> {
+  return StockMove.aggregate<MyReceiveRow>([
+    {
+      $match: {
+        type: "receive",
+        by_user: new Types.ObjectId(userId),
+        created_at: { $gte: since },
+      },
+    },
+    {
+      $lookup: {
+        from: "stock_moves",
+        localField: "_id",
+        foreignField: "reverses",
+        as: "undone",
+      },
+    },
+    { $match: { undone: { $size: 0 } } },
+    { $sort: { created_at: -1, _id: -1 } },
+    { $limit: limit },
+    {
+      $lookup: {
+        from: "parts",
+        localField: "sku",
+        foreignField: "_id",
+        as: "part",
+      },
+    },
+    { $project: { sku: 1, qty: 1, created_at: 1, part_name: first("$part.name") } },
+  ]);
+}
+
+export interface MyIssueRow {
+  _id: string;
+  sku: string;
+  qty: number;
+  status: "pending" | "approved";
+  created_at: Date;
+  issued_to?: string;
+  machine?: string;
+  part_name?: string;
+}
+
+// Issue requests the person made since `since`: waiting or approved. Cancelled and rejected ones are left out.
+export async function listMyIssues(
+  userId: string,
+  since: Date,
+  limit: number,
+): Promise<MyIssueRow[]> {
+  return IssueRequest.aggregate<MyIssueRow>([
+    {
+      $match: {
+        requested_by: new Types.ObjectId(userId),
+        created_at: { $gte: since },
+        status: { $in: ["pending", "approved"] },
+      },
+    },
+    { $sort: { created_at: -1, _id: -1 } },
+    { $limit: limit },
+    {
+      $lookup: {
+        from: "parts",
+        localField: "sku",
+        foreignField: "_id",
+        as: "part",
+      },
+    },
+    {
+      $project: {
+        sku: 1,
+        qty: 1,
+        status: 1,
+        created_at: 1,
+        issued_to: 1,
+        machine: 1,
+        part_name: first("$part.name"),
+      },
+    },
+  ]);
 }

@@ -52,3 +52,15 @@ export interface UndoResult {
   status: "pending";
   message: string;
 }
+
+export interface MyMovementDto {
+  id: string;
+  kind: "issued" | "received";
+  /** An issue that is still waiting for approval: no stock has moved yet. */
+  pending: boolean;
+  sku: string;
+  partName: string;
+  who: string;
+  qty: number;
+  at: string;
+}

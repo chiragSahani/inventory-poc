@@ -17,6 +17,7 @@ import {
   declineSchema,
   inboxQuerySchema,
   limitQuerySchema,
+  movementsQuerySchema,
   pendingRequestsQuerySchema,
 } from "../validators/dashboard.validator.js";
 
@@ -56,10 +57,12 @@ dashboardRouter.get(
   validate(limitQuerySchema, "query"),
   lowStockController,
 );
+// Admin and manager see the shared feed; the store may ask for its own day with by=me.
 dashboardRouter.get(
   "/movements",
-  ...guard,
-  validate(limitQuerySchema, "query"),
+  requireAuth,
+  requireRole("admin", "manager", "store"),
+  validate(movementsQuerySchema, "query"),
   movementsController,
 );
 dashboardRouter.get(

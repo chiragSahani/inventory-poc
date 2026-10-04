@@ -33,6 +33,27 @@ export interface ReceiveResult {
   onHand: number;
 }
 
+export interface MyMovement {
+  id: string;
+  kind: "issued" | "received";
+  pending: boolean;
+  sku: string;
+  partName: string;
+  who: string;
+  qty: number;
+  at: string;
+}
+
+export const TODAY_KEY = ["scan", "today"] as const;
+
+// What this person recorded today. The server is the record, so the list survives a reload.
+export const todayOptions = (enabled: boolean) =>
+  queryOptions({
+    queryKey: TODAY_KEY,
+    queryFn: () => getJson<List<MyMovement>>("/api/movements?by=me&since=today&limit=50"),
+    enabled,
+  });
+
 export const UNDO_WINDOW_MS = 10_000;
 export const SAME_CODE_MS = 5_000;
 export const OTHER = "__other";

@@ -21,3 +21,20 @@ export const inboxQuerySchema = z.object({
 export const declineSchema = z.strictObject({
   reason: z.string().trim().min(1).max(500).optional(),
 });
+
+// Recent movements for the dashboard (admin, manager), or "by=me&since=today": what the signed-in
+// person did today, for the Scan screen. The dashboard form keeps its small limit.
+export const movementsQuerySchema = z
+  .object({
+    by: z.literal("me").optional(),
+    since: z.literal("today").optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .refine((q) => (q.by === undefined) === (q.since === undefined), {
+    message: "Use by=me and since=today together.",
+    path: ["by"],
+  })
+  .refine((q) => q.by !== undefined || (q.limit ?? 3) <= 20, {
+    message: "limit can be at most 20.",
+    path: ["limit"],
+  });

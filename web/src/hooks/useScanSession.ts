@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { stockLevel } from "../components/ui/StockBadge";
 import type { SessionRow } from "../components/scan/SessionPanel";
 import { DASHBOARD_KEY } from "../lib/dashboard";
 import { confirmFeedback } from "../lib/feedback";
-import type { Mode, ScanPart } from "../lib/scan";
+import { TODAY_KEY, cancelIssue, todayOptions, undoReceive, type Mode, type MyMovement, type ScanPart } from "../lib/scan";
 import { loadQueue, saveError, saveMove, type Pending, type SaveError, type SavedMove } from "../lib/scanSave";
 import { useOfflineQueue } from "./useOfflineQueue";
 
@@ -24,11 +24,12 @@ interface ConfirmArgs {
   name: string;
 }
 
-const rowOf = (p: Pending, state: SessionRow["sync"], awaiting = false, id = p.key): SessionRow => ({
-  key: id,
+const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
+  key: p.key,
   kind: p.mode === "issue" ? "issued" : "received",
-  pending: awaiting,
+  pending: false,
   sync: state,
+  sku: p.sku,
   part: p.partName,
   who: p.mode === "issue" ? p.issuedTo : "you",
   qty: p.qty,
@@ -42,9 +43,24 @@ function lowStockLine(part: ScanPart, updated: ScanPart): string | undefined {
   return `${part.name} is now ${state}. Added to the order list.`;
 }
 
+const fromServer = (m: MyMovement): SessionRow => ({
+  key: m.id,
+  kind: m.kind,
+  pending: m.pending,
+  sku: m.sku,
+  part: m.partName,
+  who: m.who || "someone",
+  qty: m.qty,
+  at: Date.parse(m.at),
+});
+
 // Everything that happens after "confirm": saving with an Idempotency-Key, queueing while offline,
-// the Undo toast, and the list of what was scanned this session.
-export function useScanSession(refreshPart: (sku: string) => Promise<ScanPart>): {
+// the Undo toast, and today's list. Saved work comes from the server, so it survives a reload; only
+// movements waiting to sync (or refused when they tried) live on this device.
+export function useScanSession(
+  refreshPart: (sku: string) => Promise<ScanPart>,
+  listEnabled: boolean,
+): {
   rows: SessionRow[];
   toast: ToastState | null;
   saving: boolean;
@@ -62,38 +78,42 @@ export function useScanSession(refreshPart: (sku: string) => Promise<ScanPart>):
   useEffect(() => {
     refresh.current = refreshPart;
   });
-  const undoers = useRef(new Map<string, () => Promise<unknown>>());
   const attempt = useRef<{ signature: string; key: string } | null>(null);
-  const [rows, setRows] = useState<SessionRow[]>(() => loadQueue().map((p) => rowOf(p, "queued")));
+  const today = useQuery(todayOptions(listEnabled)).data;
+  const [local, setLocal] = useState<SessionRow[]>(() => loadQueue().map((p) => localRow(p, "queued")));
   const [toast, setToast] = useState<ToastState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
-  const refreshDashboard = useCallback((): void => {
+  const rows = useMemo(
+    () => [...local, ...(today?.items ?? []).map(fromServer)].sort((a, b) => b.at - a.at),
+    [local, today],
+  );
+
+  const refreshLists = useCallback(async (): Promise<void> => {
     void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
+    await client.invalidateQueries({ queryKey: TODAY_KEY });
   }, [client]);
 
   const queue = useOfflineQueue({
     onSynced: (p, saved) => {
-      undoers.current.set(saved.id, saved.undo);
-      setRows((r) => r.map((x) => (x.key === p.key ? rowOf(p, undefined, saved.awaitingApproval, saved.id) : x)));
+      setLocal((r) => r.filter((x) => x.key !== p.key));
       setAnnouncement(`Back online. ${saved.message}`);
-      refreshDashboard();
+      void refreshLists();
     },
     onFailed: (p, message) => {
-      setRows((r) => r.map((x) => (x.key === p.key ? rowOf(p, "failed") : x)));
+      setLocal((r) => r.map((x) => (x.key === p.key ? localRow(p, "failed") : x)));
       setAnnouncement(`Couldn't save ${p.qty} × ${p.partName}. ${message}`);
     },
   });
-
   const { enqueue } = queue;
 
   const queueOffline = useCallback(
     (p: Pending): ConfirmResult => {
       enqueue(p);
       attempt.current = null;
-      setRows((r) => [rowOf(p, "queued"), ...r]);
+      setLocal((r) => [localRow(p, "queued"), ...r]);
       setAnnouncement("Saved on this device. It will sync when you're back online.");
       return { status: "queued" };
     },
@@ -104,16 +124,13 @@ export function useScanSession(refreshPart: (sku: string) => Promise<ScanPart>):
     async (p: Pending, part: ScanPart, move: SavedMove): Promise<ConfirmResult> => {
       attempt.current = null;
       confirmFeedback();
-      undoers.current.set(move.id, move.undo);
-      setRows((r) => [rowOf(p, undefined, move.awaitingApproval, move.id), ...r]);
-      const updated = await refresh.current(p.sku).catch(() => null);
+      const [updated] = await Promise.all([refresh.current(p.sku).catch(() => null), refreshLists()]);
       const detail = updated && p.mode === "issue" && !move.awaitingApproval ? lowStockLine(part, updated) : undefined;
       setToast({ key: move.id, message: move.message, detail, undo: move.undo });
       setAnnouncement(detail ? `${move.message}. ${detail}` : move.message);
-      refreshDashboard();
       return { status: "saved", part: updated };
     },
-    [refreshDashboard],
+    [refreshLists],
   );
 
   const confirm = useCallback(
@@ -139,40 +156,36 @@ export function useScanSession(refreshPart: (sku: string) => Promise<ScanPart>):
     [queueOffline, settle],
   );
 
-  const dropRow = (key: string): void => setRows((r) => r.filter((x) => x.key !== key));
-
   const undoMove = useCallback(
-    async (key: string, run: () => Promise<unknown>): Promise<void> => {
+    async (run: () => Promise<unknown>): Promise<void> => {
       try {
         await run();
-        dropRow(key);
         setAnnouncement("Undone.");
-        refreshDashboard();
+        await refreshLists();
       } catch (e) {
         setError(saveError(e));
       }
     },
-    [refreshDashboard],
+    [refreshLists],
   );
 
   const undoRow = useCallback(
     async (row: SessionRow): Promise<void> => {
       if (row.sync) {
         queue.remove(row.key);
-        dropRow(row.key);
+        setLocal((r) => r.filter((x) => x.key !== row.key));
         return;
       }
-      const run = undoers.current.get(row.key);
-      if (run) await undoMove(row.key, run);
+      await undoMove(() => (row.kind === "received" ? undoReceive(row.sku, row.key) : cancelIssue(row.key)));
     },
     [queue, undoMove],
   );
 
   const undoToast = useCallback(async (): Promise<void> => {
     if (!toast?.undo) return;
-    const { key, undo } = toast;
+    const { undo } = toast;
     setToast(null);
-    await undoMove(key, undo);
+    await undoMove(undo);
   }, [toast, undoMove]);
 
   return {

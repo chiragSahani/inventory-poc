@@ -6,39 +6,7 @@ import { server } from "../test/server";
 import { failure } from "../test/dashboard";
 import { signIn } from "../test/parts";
 import { renderApp } from "../test/utils";
-import type { ScanPart } from "../lib/scan";
-
-const part = (overrides: Partial<ScanPart> = {}): ScanPart => ({
-  sku: "SP-0001",
-  name: "Brake pad set, front",
-  rack: "R2-B4",
-  category: "Brakes",
-  onHand: 10,
-  reorderAt: 4,
-  pendingRequests: [],
-  ...overrides,
-});
-const ok = (data: unknown, meta: unknown = null): Response => HttpResponse.json({ success: true, data, error: null, meta });
-
-function serve(found: ScanPart | null = part()): { issued: unknown[]; cancelled: string[] } {
-  const seen = { issued: [] as unknown[], cancelled: [] as string[] };
-  server.use(
-    http.get("/api/dashboard/summary", () => ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 })),
-    http.get("/api/parts/by-code/:code", ({ params }) =>
-      found && String(params.code).toUpperCase() === found.sku ? ok(found) : failure(`No part has the code ${String(params.code)}.`, 404),
-    ),
-    http.get("/api/users", () => ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 })),
-    http.post("/api/issue-requests", async ({ request }) => {
-      seen.issued.push(await request.json());
-      return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
-    }),
-    http.post("/api/issue-requests/:id/undo", ({ params }) => {
-      seen.cancelled.push(String(params.id));
-      return ok({ id: params.id, status: "cancelled", message: "ok" });
-    }),
-  );
-  return seen;
-}
+import { ok, part, serve, todayRow } from "../test/scan";
 
 const field = (): HTMLInputElement => screen.getByLabelText("Part code") as HTMLInputElement;
 const qtyBox = (): HTMLInputElement => screen.getByRole("textbox", { name: "Quantity" }) as HTMLInputElement;
@@ -137,7 +105,7 @@ describe("scan page", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
     expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, issuedTo: "Rahul Verma" }]);
     expect(field()).toHaveFocus();
-    expect(screen.getByText("1 issued · 0 received this session")).toBeInTheDocument();
+    expect(await screen.findByText("1 issued · 0 received today")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(seen.cancelled).toEqual(["R-0001"]));
@@ -167,9 +135,6 @@ describe("scan page", () => {
 
   it("should offer only Receive to an admin, with no Issue controls", async () => {
     serve();
-    server.use(
-      http.post("/api/parts/SP-0001/moves", () => ok({ id: "mv1", sku: "SP-0001", onHand: 34 })),
-    );
     await open("admin");
     expect(screen.queryByRole("radiogroup", { name: "Mode" })).not.toBeInTheDocument();
     await scan("SP-0001");
@@ -334,11 +299,12 @@ describe("scan page states", () => {
   });
 
   it("should queue a movement while offline, show Waiting to sync, and send it when the connection returns", async () => {
-    serve();
+    const seen = serve();
     const keys: (string | null)[] = [];
     server.use(
       http.post("/api/issue-requests", ({ request }) => {
         keys.push(request.headers.get("idempotency-key"));
+        seen.rows.unshift(todayRow({ id: "R-0009" }));
         return ok({ id: "R-0009", status: "approved", partName: "Brake pad set, front", message: "ok" });
       }),
     );
@@ -392,5 +358,29 @@ describe("scan page states", () => {
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
     await screen.findByRole("status");
+  });
+});
+
+describe("today's list", () => {
+  it("should show what was recorded earlier today when the page opens, with the day's totals", async () => {
+    const seen = serve();
+    seen.rows = [
+      todayRow({ id: "R-0003", pending: true, at: new Date(Date.now() - 60_000).toISOString() }),
+      todayRow({ id: "R-0002", at: new Date(Date.now() - 3_600_000).toISOString() }),
+      todayRow({ id: "mv9", kind: "received", who: "you", qty: 24, at: new Date(Date.now() - 7_200_000).toISOString() }),
+    ];
+    await open();
+    expect(await screen.findByText("1 issued · 1 received today · 1 awaiting approval")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting approval")).toBeInTheDocument();
+    expect(screen.getByText("Received")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
+  });
+
+  it("should undo a receive from the list after a reload, within the 10 seconds", async () => {
+    const seen = serve();
+    seen.rows = [todayRow({ id: "mv1", kind: "received", who: "you", qty: 5 })];
+    await open("admin");
+    await userEvent.click(await screen.findByRole("button", { name: "Undo 5 × Brake pad set, front" }));
+    expect(await screen.findByText("Nothing scanned yet today.")).toBeInTheDocument();
   });
 });

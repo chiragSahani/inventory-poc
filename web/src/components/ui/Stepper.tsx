@@ -9,13 +9,16 @@ interface StepperProps {
   max?: number;
   /** Shown under the control while the value is at the maximum, e.g. "Only 3 on hand." */
   maxHint?: string;
+  size?: "md" | "lg";
 }
 
 export const clampQty = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, Number.isFinite(value) ? Math.trunc(value) : min));
 
-export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, maxHint }: StepperProps): ReactElement {
+export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, maxHint, size = "md" }: StepperProps): ReactElement {
   const id = useId();
+  const large = size === "lg";
+  const box = large ? "size-(--control-lg)" : "size-(--control-md)";
   const set = (n: number): void => onChange(clampQty(n, min, max));
   return (
     <div role="group" aria-labelledby={id}>
@@ -23,7 +26,7 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
         {label}
       </span>
       <div className="mt-1 flex items-center gap-2">
-        <IconButton label={`Decrease ${label.toLowerCase()}`} icon="minus" disabled={value <= min} onClick={() => set(value - 1)} className="border border-(--border-strong)" />
+        <IconButton label={`Decrease ${label.toLowerCase()}`} icon="minus" disabled={value <= min} onClick={() => set(value - 1)} className={`${box} border border-(--border-strong)`} />
         <input
           aria-labelledby={id}
           inputMode="numeric"
@@ -35,9 +38,9 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
             else return;
             e.preventDefault();
           }}
-          className="min-h-(--control-md) w-20 rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) text-center t-panel font-bold tabular text-(--text-primary)"
+          className={`${large ? "min-h-(--control-lg) w-24 t-numeral" : "min-h-(--control-md) w-20 t-panel"} rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) text-center font-bold tabular text-(--text-primary)`}
         />
-        <IconButton label={`Increase ${label.toLowerCase()}`} icon="plus" disabled={value >= max} onClick={() => set(value + 1)} className="border border-(--border-strong)" />
+        <IconButton label={`Increase ${label.toLowerCase()}`} icon="plus" disabled={value >= max} onClick={() => set(value + 1)} className={`${box} border border-(--border-strong)`} />
       </div>
       {maxHint && value >= max ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{maxHint}</p> : null}
     </div>

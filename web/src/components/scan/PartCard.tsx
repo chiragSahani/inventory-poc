@@ -39,6 +39,8 @@ interface PartCardProps {
   onAddPart: ((code: string) => void) | null;
   onSwitchToReceive: (() => void) | null;
   onReorder: () => void;
+  /** Phone layout: no card chrome and bigger controls. */
+  sheet?: boolean;
 }
 
 const tone = { out: "danger", low: "warning", ok: "success" } as const;
@@ -156,6 +158,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
         min={1}
         max={issuing ? part.onHand : undefined}
         maxHint={`Only ${formatNumber(part.onHand)} on hand.`}
+        size={props.sheet ? "lg" : "md"}
       />
       {saveError ? <Alert bare message={saveError.message} onRetry={saveError.retry ? onConfirm : undefined} /> : null}
       <Button size="lg" className="w-full" loading={saving} disabled={!ready} onClick={onConfirm}>
@@ -243,11 +246,22 @@ export function PartCard(props: PartCardProps): ReactElement {
         text="Its stock, rack and the quantity to issue or receive will appear here."
       />
     );
+  const heading = (
+    <h2 id="part-title" className="sr-only">
+      Part
+    </h2>
+  );
+  if (props.sheet) {
+    return (
+      <section aria-labelledby="part-title" aria-busy={lookup.kind === "loading"}>
+        {heading}
+        {body}
+      </section>
+    );
+  }
   return (
     <Card as="section" aria-labelledby="part-title" aria-busy={lookup.kind === "loading"} className="p-6">
-      <h2 id="part-title" className="sr-only">
-        Part
-      </h2>
+      {heading}
       {body}
     </Card>
   );

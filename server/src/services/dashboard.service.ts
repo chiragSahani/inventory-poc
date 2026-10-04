@@ -1,5 +1,7 @@
 import {
   listInbox,
+  listMyIssues,
+  listMyReceives,
   listPendingRequests,
   listRecentMovements,
   lowStockReport,
@@ -11,6 +13,7 @@ import type {
   InboxInvoiceDto,
   LowStockDto,
   MovementDto,
+  MyMovementDto,
   PendingRequestDto,
 } from "../types/dashboard.types.js";
 
@@ -95,4 +98,45 @@ export async function getInbox(
     kind: r.kind,
   }));
   return { items, total };
+}
+
+const startOfToday = (): Date => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+// What the signed-in person recorded today, newest first. "Today" is the server's calendar day.
+export async function getMyDay(
+  userId: string,
+  limit: number,
+): Promise<MyMovementDto[]> {
+  const since = startOfToday();
+  const [receives, issues] = await Promise.all([
+    listMyReceives(userId, since, limit),
+    listMyIssues(userId, since, limit),
+  ]);
+  const rows: MyMovementDto[] = [
+    ...receives.map((r) => ({
+      id: r._id.toString(),
+      kind: "received" as const,
+      pending: false,
+      sku: r.sku,
+      partName: r.part_name ?? r.sku,
+      who: "you",
+      qty: r.qty,
+      at: r.created_at.toISOString(),
+    })),
+    ...issues.map((r) => ({
+      id: r._id,
+      kind: "issued" as const,
+      pending: r.status === "pending",
+      sku: r.sku,
+      partName: r.part_name ?? r.sku,
+      who: r.issued_to ?? r.machine ?? "",
+      qty: r.qty,
+      at: r.created_at.toISOString(),
+    })),
+  ];
+  return rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }

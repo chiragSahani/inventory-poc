@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactElement, type RefObject } from "react";
+import { useState, type FormEvent, type ReactElement, type RefObject } from "react";
+import { useHasCamera } from "../../hooks/useHasCamera";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { TextField } from "../ui/TextField";
@@ -12,18 +13,6 @@ interface ScannerCardProps {
   onValue: (value: string) => void;
   onSubmit: (code: string) => void;
   listening: boolean;
-}
-
-function useHasCamera(): boolean {
-  const [has, setHas] = useState(false);
-  useEffect(() => {
-    if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices.enumerateDevices) return;
-    void navigator.mediaDevices
-      .enumerateDevices()
-      .then((devices) => setHas(devices.some((d) => d.kind === "videoinput")))
-      .catch(() => setHas(false));
-  }, []);
-  return has;
 }
 
 export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: ScannerCardProps): ReactElement {
@@ -68,7 +57,7 @@ export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: S
         />
       </form>
 
-      {hasCamera && !cameraOn ? (
+      {hasCamera === true && !cameraOn ? (
         <Button variant="secondary" icon="camera" className="mt-4" onClick={() => setCameraOn(true)}>
           Use camera
         </Button>

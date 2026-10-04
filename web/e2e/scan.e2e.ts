@@ -6,16 +6,20 @@ const part = { sku: "SP-0001", name: "Brake pad set, front", rack: "R2-B4", cate
 
 async function serve(page: Page): Promise<{ cancelled: string[] }> {
   const seen = { cancelled: [] as string[] };
+  let today: object[] = [];
   await page.route("**/api/auth/refresh", (r) =>
     r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Sam Store", role: "store" } }) }),
   );
   await page.route("**/api/parts/by-code/**", (r) => r.fulfill({ json: ok(part) }));
   await page.route("**/api/users?**", (r) => r.fulfill({ json: ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 }) }));
-  await page.route("**/api/issue-requests", (r) =>
-    r.fulfill({ status: 201, json: ok({ id: "R-0001", status: "approved", partName: part.name, message: "ok" }) }),
-  );
+  await page.route("**/api/movements?**", (r) => r.fulfill({ json: ok(today, { page: 1, limit: 50, total: today.length }) }));
+  await page.route("**/api/issue-requests", (r) => {
+    today = [{ id: "R-0001", kind: "issued", pending: false, sku: part.sku, partName: part.name, who: "Rahul Verma", qty: 1, at: new Date().toISOString() }];
+    return r.fulfill({ status: 201, json: ok({ id: "R-0001", status: "approved", partName: part.name, message: "ok" }) });
+  });
   await page.route("**/api/issue-requests/R-0001/undo", (r) => {
     seen.cancelled.push("R-0001");
+    today = [];
     return r.fulfill({ json: ok({ id: "R-0001", status: "cancelled", message: "ok" }) });
   });
   await page.goto("/scan");
@@ -53,17 +57,54 @@ test("should issue and undo with a simulated scanner and the keyboard only", asy
   await expect(page.getByText("Nothing scanned yet today.")).toBeVisible();
 });
 
-for (const width of [1440, 390]) {
-  test(`should have no axe violations on /scan at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+test("should have no axe violations on /scan at 1440px", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await serve(page);
+  expect((await audit(page)).violations).toEqual([]);
+  await page.getByLabel("Part code").fill("SP-0001");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
+  expect((await audit(page)).violations).toEqual([]);
+});
+
+test.describe("phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    permissions: ["camera"],
+  });
+
+  test("should start the camera by itself and have no axe violations", async ({ page }) => {
     await serve(page);
-    expect((await audit(page)).violations).toEqual([]);
-    await page.getByLabel("Part code").fill("SP-0001");
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
+    await expect(page.getByText("Point at a part label")).toBeVisible();
+    await expect(page.locator("video")).toBeVisible();
+    await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(1);
     expect((await audit(page)).violations).toEqual([]);
   });
-}
+
+  test("should type a code from a sheet, then keep every action in the bottom half above the tab bar", async ({ page }) => {
+    await serve(page);
+    await page.getByRole("button", { name: "Type a code instead" }).click();
+    await page.getByLabel("Part code").fill("SP-0001");
+    await page.getByRole("button", { name: "Look up" }).click();
+    const sheet = page.getByRole("region", { name: "Scan result" });
+    await expect(sheet.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
+    await sheet.getByLabel("Issue to").selectOption("m1");
+    const confirm = sheet.getByRole("button", { name: "Issue 1 to Rahul Verma" });
+    const tabs = page.getByRole("navigation", { name: "Tabs" });
+    const [c, t] = await Promise.all([confirm.boundingBox(), tabs.boundingBox()]);
+    expect(c && c.y > 844 / 2).toBe(true);
+    expect(c && t && c.y + c.height <= t.y).toBe(true);
+    expect(c && c.height >= 52).toBe(true);
+    expect((await audit(page)).violations).toEqual([]);
+  });
+
+  test("should have no axe violations with the type-a-code sheet open", async ({ page }) => {
+    await serve(page);
+    await page.getByRole("button", { name: "Type a code instead" }).click();
+    await expect(page.getByRole("dialog", { name: "Type a code" })).toBeVisible();
+    expect((await audit(page)).violations).toEqual([]);
+  });
+});
 
 test("should have no axe violations for the unknown-code and out-of-stock states", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
