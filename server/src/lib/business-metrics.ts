@@ -13,7 +13,8 @@ export type DecisionOutcome =
   | "already_voted"
   | "already_decided"
   | "held_back";
-export type MoveType = "opening" | "receive" | "issue" | "return" | "adjust";
+export type MoveType =
+  "opening" | "receive" | "issue" | "return" | "adjust" | "reversal";
 export type LabelSize = "thermal" | "a4";
 export type ImportAction = "add" | "update" | "skip";
 export type PoAction =
