@@ -36,6 +36,12 @@ const invoiceDraftSchema = new Schema(
       default: "staged",
     },
     posted_at: { type: Date },
+    kind: {
+      type: String,
+      enum: ["tax", "proforma", "unknown"],
+      default: "unknown",
+    },
+    read_at: { type: Date, default: null },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -48,6 +54,7 @@ invoiceDraftSchema.index(
   { unique: true, partialFilterExpression: { status: "posted" } },
 );
 invoiceDraftSchema.index({ created_at: -1 });
+invoiceDraftSchema.index({ status: 1, read_at: 1, created_at: -1 });
 
 export type InvoiceDraftDoc = InferSchemaType<typeof invoiceDraftSchema>;
 export const InvoiceDraft = model("InvoiceDraft", invoiceDraftSchema);
