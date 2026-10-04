@@ -25,6 +25,7 @@ const paths = {
   flash: "M13 3 5 14h6l-1 7 8-11h-6l1-7z",
   undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   copy: "M8 8h12v13H8zM5 16V3h12",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.5-4.5",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0",
 } as const;
 

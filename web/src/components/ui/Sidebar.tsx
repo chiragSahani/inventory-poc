@@ -16,7 +16,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "manager"] },
   { to: "/scan", label: "Scan", icon: "scan" },
-  { to: "/requests", label: "Requests", icon: "requests" },
+  { to: "/requests", label: "Requests", icon: "requests", roles: ["admin", "manager"] },
   { to: "/parts", label: "Parts", icon: "parts" },
   { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"] },
   { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"] },

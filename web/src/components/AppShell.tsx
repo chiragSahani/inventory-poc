@@ -4,15 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
 import { summaryOptions } from "../lib/dashboard";
 import { BrandLogo } from "./Brand";
+import { RouteFocus } from "./RouteFocus";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Icon, type IconName } from "./ui/Icon";
 import { Sidebar } from "./ui/Sidebar";
 
-const tabs: { to: string; label: string; icon: IconName }[] = [
+const tabs: { to: string; label: string; icon: IconName; manage?: boolean }[] = [
   { to: "/scan", label: "Scan", icon: "scan" },
-  { to: "/requests", label: "Requests", icon: "requests" },
+  { to: "/requests", label: "Requests", icon: "requests", manage: true },
   { to: "/parts", label: "Parts", icon: "parts" },
 ];
 
@@ -33,10 +34,11 @@ export function AppShell(): ReactElement {
     <div className="min-h-dvh min-[900px]:flex">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-(--radius-lg) focus:bg-(--bg-surface) focus:px-4 focus:py-3 focus:t-callout focus:font-semibold focus:text-(--text-primary) focus:shadow-e2"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-(--radius-lg) focus-visible:bg-(--bg-surface) focus-visible:px-4 focus-visible:py-3 focus-visible:t-callout focus-visible:font-semibold focus-visible:text-(--text-primary) focus-visible:shadow-e2"
       >
         Skip to main content
       </a>
+      <RouteFocus />
       <Sidebar
         user={user}
         counts={{ requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock }}
@@ -54,7 +56,7 @@ export function AppShell(): ReactElement {
         aria-label="Tabs"
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-(--border-subtle) bg-(--bg-surface) pb-[env(safe-area-inset-bottom)] min-[900px]:hidden"
       >
-        {tabs.map((t) => (
+        {tabs.filter((t) => !t.manage || manages).map((t) => (
           <NavLink key={t.to} to={t.to} className={tabClass}>
             <span className="relative">
               <Icon name={t.icon} />

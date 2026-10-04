@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from "react";
 
 const well =
-  "h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus:shadow-field-focus";
+  "h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus-visible:shadow-field-focus";
 
 function describedBy(id: string, error?: string, hint?: string): string | undefined {
   if (error) return `${id}-err`;

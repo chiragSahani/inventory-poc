@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { REQUESTS_KEY } from "../lib/requests";
 import {
   DASHBOARD_KEY,
   approveRequest,
@@ -45,6 +46,7 @@ export function useDecisions(): {
 
   const refresh = useCallback((): void => {
     void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
+    void client.invalidateQueries({ queryKey: REQUESTS_KEY });
   }, [client]);
 
   const closeToast = useCallback((): void => {

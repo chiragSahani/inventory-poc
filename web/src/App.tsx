@@ -8,6 +8,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { LowStockPage } from "./pages/LowStockPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { ScanPage } from "./pages/ScanPage";
+import { RequestsPage } from "./pages/RequestsPage";
 import { PartsPage } from "./pages/PartsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { ToastProvider } from "./components/Toast";
@@ -52,7 +53,11 @@ export function AppRoutes(): ReactElement {
             <Route path="/scan" element={<ScanPage />} />
             <Route
               path="/requests"
-              element={<EmptyPage title="Requests" note="No requests waiting for you." />}
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <RequestsPage />
+                </RequireRole>
+              }
             />
             <Route path="/parts" element={<PartsPage />} />
             <Route path="/parts/:sku" element={<PartDetailPage />} />

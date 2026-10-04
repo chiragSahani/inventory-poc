@@ -9,4 +9,8 @@ export interface Meta {
   page: number;
   limit: number;
   total: number;
+  /** Request counts per tab, ignoring search and filters. */
+  totals?: Record<string, number>;
+  /** Names that can be picked in a "mechanic" filter. */
+  mechanics?: string[];
 }

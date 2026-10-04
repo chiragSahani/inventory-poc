@@ -12,6 +12,8 @@ export interface DashboardSummary {
   newPartsForLabels: number;
 }
 
+// One row of the requests list. The first seven fields are what the dashboard has always had; the
+// rest are additive.
 export interface PendingRequestDto {
   id: string;
   sku: string;
@@ -20,6 +22,15 @@ export interface PendingRequestDto {
   qty: number;
   createdAt: string;
   approvedBy: VoterRole[];
+  status: "pending" | "approved" | "declined";
+  onHand: number;
+  reorderAt: number | null;
+  onOrder: boolean;
+  requestedById: string;
+  handledBy?: string;
+  handledById?: string;
+  handledAt?: string;
+  reason?: string;
 }
 
 export interface LowStockDto {

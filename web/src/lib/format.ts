@@ -27,3 +27,21 @@ export function ageOf(when: string | Date, now: Date = new Date()): string {
 }
 
 export const countOf = plural;
+
+const clock = (d: Date): string => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+const sameDay = (a: Date, b: Date): boolean => a.toDateString() === b.toDateString();
+
+// "25 min ago" and "2 h ago" under a day, then "Yesterday, 5:40 pm" or "4 Oct, 5:40 pm".
+export function whenOf(when: string | Date, now: Date = new Date()): string {
+  const date = new Date(when);
+  const diff = Math.max(0, now.getTime() - date.getTime());
+  if (diff < MINUTE) return "just now";
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)} min ago`;
+  if (diff < DAY) return `${Math.floor(diff / HOUR)} h ago`;
+  const yesterday = new Date(now.getTime() - DAY);
+  if (sameDay(date, yesterday)) return `Yesterday, ${clock(date)}`;
+  return `${date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${clock(date)}`;
+}
+
+export const isOlderThanADay = (when: string | Date, now: Date = new Date()): boolean =>
+  now.getTime() - new Date(when).getTime() >= DAY;

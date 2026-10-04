@@ -8,9 +8,14 @@ const limit = (
 
 export const limitQuerySchema = z.object({ limit: limit(20, 4) });
 
-export const pendingRequestsQuerySchema = z.object({
-  status: z.literal("pending").default("pending"),
-  limit: limit(20, 4),
+// New parameters are additive: with none of them this is still "the four oldest pending requests".
+export const requestsQuerySchema = z.object({
+  status: z.enum(["pending", "approved", "declined", "all"]).default("pending"),
+  q: z.string().trim().max(100).optional(),
+  mechanic: z.string().trim().max(100).optional(),
+  sort: z.enum(["oldest", "newest", "mechanic", "part"]).default("oldest"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: limit(100, 4),
 });
 
 export const inboxQuerySchema = z.object({

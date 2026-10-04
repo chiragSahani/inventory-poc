@@ -149,7 +149,7 @@ export function PartsPage(): ReactElement {
           placeholder="Search by name, code or part number"
           value={text}
           onChange={(e) => search(e.target.value)}
-          className="h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus:shadow-field-focus"
+          className="h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus-visible:shadow-field-focus"
         />
         <Chips
           notPrinted={notPrinted}

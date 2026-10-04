@@ -81,6 +81,8 @@
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.01em;
   }
+  /* Programmatic focus only (route changes): the heading is not in the tab order. */
+  h1[tabindex="-1"]:focus,
   main:focus {
     outline: none;
   }
