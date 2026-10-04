@@ -18,7 +18,7 @@ import {
   inboxQuerySchema,
   limitQuerySchema,
   movementsQuerySchema,
-  pendingRequestsQuerySchema,
+  requestsQuerySchema,
 } from "../validators/dashboard.validator.js";
 
 // Mounted at the API root: every route names its full path and carries its own guard.
@@ -30,7 +30,7 @@ dashboardRouter.get("/dashboard/summary", ...guard, summaryController);
 dashboardRouter.get(
   "/requests",
   ...guard,
-  validate(pendingRequestsQuerySchema, "query"),
+  validate(requestsQuerySchema, "query"),
   pendingRequestsController,
 );
 dashboardRouter.post(

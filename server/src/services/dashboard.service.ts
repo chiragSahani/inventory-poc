@@ -2,12 +2,18 @@ import {
   listInbox,
   listMyIssues,
   listMyReceives,
-  listPendingRequests,
   listRecentMovements,
   lowStockReport,
   partCounts,
   pendingStats,
 } from "../repositories/dashboard.repository.js";
+import {
+  listRequestRows,
+  requestMechanics,
+  requestTotals,
+  type RequestListRow,
+  type RequestQuery,
+} from "../repositories/request-list.repository.js";
 import type {
   DashboardSummary,
   InboxInvoiceDto,
@@ -38,23 +44,42 @@ export async function getSummary(): Promise<DashboardSummary> {
   };
 }
 
-export async function getPendingRequests(
-  limit: number,
-): Promise<{ items: PendingRequestDto[]; total: number }> {
-  const [rows, stats] = await Promise.all([
-    listPendingRequests(limit),
-    pendingStats(),
-  ]);
-  const items = rows.map((r) => ({
+const TAB_OF = { pending: "pending", approved: "approved", rejected: "declined", cancelled: "declined" } as const;
+
+function toRequestDto(r: RequestListRow): PendingRequestDto {
+  const dto: PendingRequestDto = {
     id: r._id,
     sku: r.sku,
     partName: r.part_name ?? r.sku,
-    mechanic: r.mechanic ?? "Unknown",
+    mechanic: r.mechanic_name,
     qty: r.qty,
     createdAt: r.created_at.toISOString(),
     approvedBy: r.approved_roles,
-  }));
-  return { items, total: stats.count };
+    status: TAB_OF[r.status],
+    onHand: r.on_hand,
+    reorderAt: r.min_stock ?? null,
+    onOrder: r.on_order,
+    requestedById: r.requested_by.toString(),
+  };
+  if (r.handled_by) dto.handledBy = r.handled_by;
+  if (r.handled_by_id) dto.handledById = r.handled_by_id.toString();
+  if (r.handled_at) dto.handledAt = r.handled_at.toISOString();
+  if (r.decline_reason) dto.reason = r.decline_reason;
+  return dto;
+}
+
+export async function getRequests(query: RequestQuery): Promise<{
+  items: PendingRequestDto[];
+  total: number;
+  totals: Record<string, number>;
+  mechanics: string[];
+}> {
+  const [list, totals, mechanics] = await Promise.all([
+    listRequestRows(query),
+    requestTotals(),
+    requestMechanics(query.status),
+  ]);
+  return { items: list.rows.map(toRequestDto), total: list.total, totals, mechanics };
 }
 
 export async function getLowStock(
