@@ -158,3 +158,12 @@ export async function maxSpCodeNumber(session?: DbSession): Promise<number> {
   ]).session(session ?? null);
   return row?.max ?? 0;
 }
+
+export async function findPartByCode(
+  code: string,
+): Promise<HydratedDocument<PartDoc> | null> {
+  const exact = await Part.findById(code);
+  if (exact) return exact;
+  const anyCase = new RegExp(`^${escapeRegex(code)}$`, "i");
+  return Part.findOne({ $or: [{ _id: anyCase }, { part_no: anyCase }] });
+}

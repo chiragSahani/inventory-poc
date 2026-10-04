@@ -3,9 +3,10 @@ import {
   findRequestById,
   pullVote,
   reopenRequest,
+  transitionRequest,
 } from "../repositories/issue-request.repository.js";
 import { insertMove } from "../repositories/stock-move.repository.js";
-import type { UndoResult } from "../types/dashboard.types.js";
+import type { UndoResult }  from "../types/dashboard.types.js";
 import { AppError } from "../util/app-error.js";
 
 export const UNDO_WINDOW_MS = 10_000;
@@ -46,5 +47,33 @@ export async function undoIssueDecision(
       status: "pending",
       message: `Undone. ${id} is waiting again.`,
     };
+  });
+}
+
+// Takes back a request the caller just made, within 10 seconds. Pending: it is cancelled. Auto-approved:
+// the issue is reversed with a "reversal" move, then it is cancelled.
+export async function undoIssueRequest(
+  id: string,
+  userId: string,
+): Promise<{ id: string; status: "cancelled"; message: string }> {
+  return withTransaction(async (session) => {
+    const req = await findRequestById(id, { requestedBy: userId }, session);
+    if (!req) throw new AppError("NOT_FOUND", 404, `Request ${id} not found.`);
+    if (Date.now() - req.created_at.getTime() > UNDO_WINDOW_MS) throw tooLate();
+    if (req.status !== "pending" && req.status !== "approved") throw tooLate();
+    if (req.status === "approved")
+      await insertMove(
+        {
+          sku: req.sku,
+          qty: req.qty,
+          type: "reversal",
+          ref: `${id} · cancelled`,
+          by_user: userId,
+        },
+        session,
+      );
+    if (!(await transitionRequest(id, req.status, "cancelled", session)))
+      throw tooLate();
+    return { id, status: "cancelled", message: `Cancelled ${id}.` };
   });
 }

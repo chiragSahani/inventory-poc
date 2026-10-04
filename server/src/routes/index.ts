@@ -10,6 +10,7 @@ import { meRouter } from "./me.routes.js";
 import { partsRouter } from "./part.routes.js";
 import { purchaseOrdersRouter } from "./purchase-order.routes.js";
 import { suppliersRouter } from "./supplier.routes.js";
+import { usersRouter } from "./user.routes.js";
 
 export const apiRouter = Router();
 
@@ -34,3 +35,4 @@ apiRouter.use(
   invoiceDraftsRouter,
 );
 apiRouter.use(dashboardRouter);
+apiRouter.use("/users", usersRouter);

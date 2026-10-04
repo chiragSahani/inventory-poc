@@ -51,3 +51,9 @@ export async function findUserById(
   if (!isObjectIdOrHexString(id)) return null;
   return AppUser.findById(id);
 }
+
+export async function listActiveByRole(
+  role: Role,
+): Promise<HydratedDocument<AppUserDoc>[]> {
+  return AppUser.find({ role, active: true }).sort({ name: 1 });
+}

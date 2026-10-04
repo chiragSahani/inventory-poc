@@ -126,3 +126,27 @@ export async function reopenRequest(
   );
   return res.modifiedCount === 1;
 }
+
+export interface PendingForSkuRow {
+  _id: string;
+  qty: number;
+  mechanic?: string;
+}
+
+export async function listPendingForSku(
+  sku: string,
+): Promise<PendingForSkuRow[]> {
+  return IssueRequest.aggregate<PendingForSkuRow>([
+    { $match: { sku, status: "pending" } },
+    { $sort: { created_at: 1, _id: 1 } },
+    {
+      $lookup: {
+        from: "app_users",
+        localField: "requested_by",
+        foreignField: "_id",
+        as: "user",
+      },
+    },
+    { $project: { qty: 1, mechanic: { $first: "$user.name" } } },
+  ]);
+}

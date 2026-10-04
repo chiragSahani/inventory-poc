@@ -1,4 +1,4 @@
-import type { HydratedDocument, Types } from "mongoose";
+import { isObjectIdOrHexString, type HydratedDocument, type Types } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
 import { StockMove, type StockMoveDoc } from "../models/StockMove.js";
@@ -95,4 +95,12 @@ export async function sumQtyBySkus(
     { $group: { _id: "$sku", total: { $sum: "$qty" } } },
   ]).session(session ?? null);
   return new Map(rows.map((r) => [r._id, r.total]));
+}
+
+export async function findMoveById(
+  id: string,
+  session?: DbSession,
+): Promise<HydratedDocument<StockMoveDoc> | null> {
+  if (!isObjectIdOrHexString(id)) return null;
+  return StockMove.findById(id).session(session ?? null);
 }

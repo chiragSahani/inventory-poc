@@ -6,6 +6,10 @@ import {
   getIssueRequestController,
   listIssueRequestsController,
 } from "../controllers/issue-request.controller.js";
+import {
+  undoRequestController,
+} from "../controllers/scan.controller.js";
+import { emptyBodySchema } from "../validators/common.validator.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -33,6 +37,12 @@ issueRequestsRouter.get(
   listIssueRequestsController,
 );
 issueRequestsRouter.get("/:id", anyStaff, getIssueRequestController);
+issueRequestsRouter.post(
+  "/:id/undo",
+  anyStaff,
+  validate(emptyBodySchema, "body"),
+  undoRequestController,
+);
 issueRequestsRouter.post(
   "/:id/decision",
   requireRole("manager", "admin"),

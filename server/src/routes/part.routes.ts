@@ -12,6 +12,10 @@ import {
   partQrController,
 } from "../controllers/label.controller.js";
 import {
+  partByCodeController,
+  undoMoveController,
+} from "../controllers/scan.controller.js";
+import {
   listMovesController,
   recordMoveController,
 } from "../controllers/stock-move.controller.js";
@@ -26,6 +30,7 @@ import {
   updatePartSchema,
 } from "../validators/part.validator.js";
 import { partLabelQuerySchema } from "../validators/label.validator.js";
+import { emptyBodySchema } from "../validators/common.validator.js";
 import { recordMoveSchema } from "../validators/stock-move.validator.js";
 
 export const partsRouter = Router();
@@ -53,6 +58,7 @@ partsRouter.patch(
   validate(updatePartSchema, "body"),
   updatePartController,
 );
+partsRouter.get("/by-code/:code", readRoles, partByCodeController);
 partsRouter.get("/:sku", readRoles, getPartController);
 partsRouter.get("/:sku/qr.svg", readRoles, partQrController("svg"));
 partsRouter.get("/:sku/qr.png", readRoles, partQrController("png"));
@@ -76,6 +82,12 @@ partsRouter.post(
   moveRoles,
   validate(recordMoveSchema, "body"),
   recordMoveController,
+);
+partsRouter.post(
+  "/:sku/moves/:moveId/undo",
+  moveRoles,
+  validate(emptyBodySchema, "body"),
+  undoMoveController,
 );
 partsRouter.get(
   "/:sku/moves",
