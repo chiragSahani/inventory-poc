@@ -133,7 +133,7 @@ export async function getMyDay(
       pending: r.status === "pending",
       sku: r.sku,
       partName: r.part_name ?? r.sku,
-      who: r.issued_to ?? r.machine ?? "",
+      who: r.requested_by_name ?? r.machine ?? "",
       qty: r.qty,
       at: r.created_at.toISOString(),
     })),

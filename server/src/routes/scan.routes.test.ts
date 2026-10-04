@@ -85,12 +85,12 @@ describe("GET /api/users?role=mechanic", () => {
   });
 });
 
-describe("issue request with issuedTo, and undo", () => {
+describe("issue request with requestedByName, and undo", () => {
   it("should store who the part is for", async () => {
     await part(10, { criticality: "Vital" });
-    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, issuedTo: "Rahul Verma" });
+    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, requestedByName: "Rahul Verma" });
     expect(res.status).toBe(201);
-    expect((await IssueRequest.findById(res.body.data.id))?.issued_to).toBe("Rahul Verma");
+    expect((await IssueRequest.findById(res.body.data.id))?.requested_by_name).toBe("Rahul Verma");
   });
 
   it("should cancel a pending request on undo", async () => {
@@ -114,7 +114,7 @@ describe("issue request with issuedTo, and undo", () => {
   it("should refuse undo after 10 seconds or for another person's request", async () => {
     await part(10, { criticality: "Vital" });
     const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 1 });
-    const other = await post(`/api/issue-requests/${made.body.data.id}/undo`, {}, "admin", someoneElse);
+    const other = await post(`/api/issue-requests/${made.body.data.id}/undo`, {}, "store", someoneElse);
     expect(other.status).toBe(404);
     await IssueRequest.collection.updateOne({ _id: made.body.data.id }, { $set: { created_at: new Date(Date.now() - 11_000) } });
     const late = await post(`/api/issue-requests/${made.body.data.id}/undo`);
