@@ -29,7 +29,7 @@ export async function createIssueRequestController(
       sku: string;
       qty: number;
       machine?: string;
-      issuedTo?: string;
+      requestedByName?: string;
       reason?: string;
     };
     const result = await createIssueRequest({
