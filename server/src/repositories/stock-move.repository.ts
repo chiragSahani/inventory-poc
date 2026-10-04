@@ -104,3 +104,17 @@ export async function findMoveById(
   if (!isObjectIdOrHexString(id)) return null;
   return StockMove.findById(id).session(session ?? null);
 }
+
+// Units moved since a given movement, newest first order: later in time, or the same instant and a later id.
+export async function sumNewerThan(
+  sku: string,
+  than: { created_at: Date; _id: Types.ObjectId },
+): Promise<number> {
+  return sumRows({
+    sku,
+    $or: [
+      { created_at: { $gt: than.created_at } },
+      { created_at: than.created_at, _id: { $gt: than._id } },
+    ],
+  });
+}

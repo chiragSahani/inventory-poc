@@ -57,3 +57,10 @@ export async function listActiveByRole(
 ): Promise<HydratedDocument<AppUserDoc>[]> {
   return AppUser.find({ role, active: true }).sort({ name: 1 });
 }
+
+export async function namesByIds(ids: string[]): Promise<Map<string, string>> {
+  const valid = ids.filter((id) => isObjectIdOrHexString(id));
+  if (valid.length === 0) return new Map();
+  const rows = await AppUser.find({ _id: { $in: valid } }, { name: 1 }).lean<{ _id: { toString(): string }; name: string }[]>();
+  return new Map(rows.map((r) => [r._id.toString(), r.name]));
+}
