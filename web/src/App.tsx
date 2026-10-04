@@ -1,4 +1,4 @@
-import { useEffect, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { homeFor, refresh, useAuth } from "./lib/auth";
@@ -12,6 +12,7 @@ import { UsersPage } from "./pages/UsersPage";
 import { ScanPage } from "./pages/ScanPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { PartsPage } from "./pages/PartsPage";
+import { VendorsPage } from "./pages/VendorsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
 import { ToastProvider } from "./components/Toast";
 import { AppShell } from "./components/AppShell";
@@ -73,6 +74,14 @@ export function AppRoutes(): ReactElement {
             <Route path="/parts" element={<PartsPage />} />
             <Route path="/parts/:sku" element={<PartDetailPage />} />
             <Route
+              path="/vendors"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <VendorsPage />
+                </RequireRole>
+              }
+            />
+            <Route
               path="/low-stock"
               element={
                 <RequireRole roles={["admin", "manager", "store"]}>
@@ -88,6 +97,16 @@ export function AppRoutes(): ReactElement {
                 </RequireRole>
               }
             />
+            {import.meta.env.DEV ? (
+              <Route
+                path="/dev/charts"
+                element={
+                  <Suspense fallback={null}>
+                    <DevChartsPage />
+                  </Suspense>
+                }
+              />
+            ) : null}
             <Route path="*" element={<Home />} />
           </Route>
         </Route>
@@ -95,6 +114,9 @@ export function AppRoutes(): ReactElement {
     </ToastProvider>
   );
 }
+
+// Chart wrappers on sample data, development builds only.
+const DevChartsPage = lazy(() => import("./pages/DevChartsPage").then((m) => ({ default: m.DevChartsPage })));
 
 const queryClient = new QueryClient();
 

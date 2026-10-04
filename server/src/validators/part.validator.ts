@@ -30,6 +30,7 @@ export const createPartSchema = z.strictObject({
   criticality: criticality.optional(),
   tracking: tracking.optional(),
   supplierId: objectIdSchema.optional(),
+  supplierIds: z.array(objectIdSchema).max(20).optional(),
   openingStock: z.number().int().min(0).max(1_000_000).default(0),
 });
 
@@ -55,6 +56,7 @@ export const updatePartSchema = z
     criticality: criticality.nullable().optional(),
     tracking: tracking.optional(),
     supplierId: objectIdSchema.nullable().optional(),
+    supplierIds: z.array(objectIdSchema).max(20).optional(),
     price: positiveMoneySchema("Price").optional(),
     sku: z.never({ error: "The part code can't be changed." }).optional(),
     onHand: z
@@ -90,6 +92,7 @@ export const partSearchQuerySchema = z.object({
     })
     .default("all"),
   category: z.string().trim().min(1).max(200).optional(),
+  vendor: objectIdSchema.optional(),
   sort: z
     .enum(["name", "code", "category", "onHand", "stock", "label"], {
       error: "Use sort=name, code, category, onHand, stock or label.",

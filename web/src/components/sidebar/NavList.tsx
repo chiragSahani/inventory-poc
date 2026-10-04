@@ -4,7 +4,7 @@ import type { Role } from "../../lib/auth";
 import { Icon, type IconName } from "../ui/Icon";
 import { Tooltip } from "../ui/Tooltip";
 
-interface NavItem {
+export interface NavItem {
   to: string;
   label: string;
   icon: IconName;
@@ -13,34 +13,38 @@ interface NavItem {
   countWord?: string;
 }
 
-interface NavGroup {
+export interface NavGroup {
   label: string;
   items: NavItem[];
 }
 
 export const navGroups: NavGroup[] = [
+  { label: "Overview", items: [{ to: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "manager"] }] },
+  {
+    label: "Operations",
+    items: [
+      { to: "/scan", label: "Scan", icon: "scan" },
+      { to: "/requests", label: "Requests", icon: "requests", roles: ["admin", "manager"], countWord: "waiting" },
+    ],
+  },
   {
     label: "Inventory",
     items: [
-      { to: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "manager"] },
-      { to: "/scan", label: "Scan", icon: "scan" },
-      { to: "/requests", label: "Requests", icon: "requests", roles: ["admin", "manager"], countWord: "waiting" },
       { to: "/parts", label: "Parts", icon: "parts" },
       { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"], countWord: "low" },
     ],
   },
   {
-    label: "Admin",
-    items: [
-      { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"] },
-      { to: "/users", label: "Users", icon: "users", roles: ["admin"] },
-    ],
+    label: "Purchasing",
+    items: [{ to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"], countWord: "to review" }],
   },
+  { label: "Admin", items: [{ to: "/users", label: "Users", icon: "users", roles: ["admin"] }] },
 ];
 
 export interface NavCounts {
   requests?: number;
   lowStock?: number;
+  invoices?: number;
 }
 
 interface NavListProps {
@@ -58,6 +62,7 @@ interface NavListProps {
 function countFor(to: string, counts: NavCounts): number {
   if (to === "/requests") return counts.requests ?? 0;
   if (to === "/low-stock") return counts.lowStock ?? 0;
+  if (to === "/invoices") return counts.invoices ?? 0;
   return 0;
 }
 
@@ -73,7 +78,7 @@ function Badge({ count, tone, collapsed }: { count: number; tone: "red" | "amber
 
 function Item({ item, count, collapsed, touch, fade, onNavigate }: { item: NavItem; count: number; collapsed: boolean; touch: boolean; fade: boolean; onNavigate?: () => void }): ReactElement {
   const word = item.countWord ?? "";
-  const tone = item.to === "/requests" ? "red" : "amber";
+  const tone = item.to === "/low-stock" ? "amber" : "red";
   const tip = count > 0 ? `${item.label} · ${count} ${word}` : item.label;
   const size = collapsed ? "mx-auto size-10 justify-center" : `${touch ? "min-h-11" : "min-h-9"} gap-2.5 px-2.5`;
   return (

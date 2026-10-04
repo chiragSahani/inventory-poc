@@ -1,8 +1,8 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { rowClass } from "./Panel";
 
-export function Skeleton({ className = "" }: { className?: string }): ReactElement {
-  return <span aria-hidden="true" className={`shimmer block rounded-(--radius-md) ${className}`} />;
+export function Skeleton({ className = "", style }: { className?: string; style?: CSSProperties }): ReactElement {
+  return <span aria-hidden="true" style={style} className={`shimmer block rounded-(--radius-md) ${className}`} />;
 }
 
 export function SkeletonStat(): ReactElement {

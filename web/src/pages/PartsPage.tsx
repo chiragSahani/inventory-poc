@@ -17,6 +17,7 @@ import {
   type PartSort,
   type PartsPage as PartsData,
 } from "../lib/parts";
+import { vendorsOptions } from "../lib/vendors";
 import { isTypingTarget } from "../lib/scanner";
 import { AddPartDialog } from "../components/parts/AddPartDialog";
 import { BulkBar } from "../components/parts/BulkBar";
@@ -99,6 +100,7 @@ export function PartsPage(): ReactElement {
   const timer = useRef(0);
   const query = useQuery(partsListOptions(params));
   const catalog = useQuery(partsListOptions(DEFAULT_PARAMS, 1)).data;
+  const vendors = useQuery(vendorsOptions()).data?.items ?? [];
   const data: PartsData | undefined = query.data;
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
@@ -107,7 +109,7 @@ export function PartsPage(): ReactElement {
   const rows = useMemo(() => data?.items ?? [], [data]);
 
   // A selection belongs to the search and filters it was made under; the page number does not count.
-  const selectionKey = `${params.q}|${params.filter}|${params.category}`;
+  const selectionKey = `${params.q}|${params.filter}|${params.category}|${params.vendor}`;
   const selected = useMemo(
     () => (picked.key === selectionKey ? picked.parts : new Map<string, Part>()),
     [picked, selectionKey],
@@ -133,7 +135,7 @@ export function PartsPage(): ReactElement {
   };
   const clearFilters = (): void => {
     setText("");
-    change({ q: null, filter: null, category: null });
+    change({ q: null, filter: null, category: null, vendor: null });
   };
   const sortBy = (id: PartSort): void => {
     const dir = params.sort === id && params.dir === "asc" ? "desc" : "asc";
@@ -178,7 +180,7 @@ export function PartsPage(): ReactElement {
   const counts = data?.counts ?? catalog?.counts;
   const total = catalog?.counts.all ?? 0;
   const none = catalog !== undefined && total === 0;
-  const filtered = params.q !== "" || params.filter !== "all" || params.category !== "";
+  const filtered = params.q !== "" || params.filter !== "all" || params.category !== "" || params.vendor !== "";
   const headline = describe(catalog, none);
   const printSource = (): LabelSource =>
     selected.size > 0 ? { kind: "parts", parts: [...selected.values()] } : { kind: "unprinted" };
@@ -262,6 +264,14 @@ export function PartsPage(): ReactElement {
               options={(catalog?.categories ?? []).map((c) => ({ value: c, label: c }))}
               onChange={(category) => change({ category })}
             />
+            <Select
+              label="Vendor"
+              className="min-w-44 [&>label]:sr-only"
+              value={params.vendor}
+              placeholder="All vendors"
+              options={vendors.map((v) => ({ value: v.id, label: v.blacklisted ? `${v.name} (blacklisted)` : v.name }))}
+              onChange={(vendor) => change({ vendor })}
+            />
           </div>
           {desktop ? (
             <BulkBar
@@ -341,6 +351,7 @@ export function PartsPage(): ReactElement {
         sheet={!desktop}
         initialCode={raw.get("code") ?? undefined}
         categories={catalog?.categories ?? []}
+        vendors={vendors.filter((v) => !v.blacklisted)}
         onClose={closeAdd}
         onSaved={(part, printLabel) => {
           closeAdd();

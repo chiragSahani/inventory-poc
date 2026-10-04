@@ -25,6 +25,7 @@ const ROLE_LABEL: Record<Role, string> = {
 const SHORTCUTS: { keys: string; does: string }[] = [
   { keys: "[", does: "Collapse or expand the sidebar" },
   { keys: "Ctrl or ⌘ + B", does: "Collapse or expand the sidebar" },
+  { keys: "Ctrl or ⌘ + K", does: "Search parts, requests, pages and actions" },
   { keys: "/", does: "Search, on pages that have it" },
   { keys: "Esc", does: "Close a menu, tooltip or dialog" },
 ];

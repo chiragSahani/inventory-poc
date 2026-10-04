@@ -5,6 +5,8 @@ export interface ScanPartDto {
   category: string | null;
   onHand: number;
   reorderAt: number | null;
+  /** bulk: a small part counted by hand. serial: a big part with a label on each piece. */
+  tracking: "bulk" | "serial";
   pendingRequests: { id: string; mechanic: string; qty: number }[];
 }
 

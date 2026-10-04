@@ -79,7 +79,7 @@
     color: var(--label);
     background: var(--stage);
     -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
   }
   /* One place for the pointer rules. Hand cursor on whatever acts, arrow on text, a text cursor in fields.
      Hover and focus styles still change too: the cursor is never the only sign. */

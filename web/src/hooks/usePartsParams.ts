@@ -13,6 +13,7 @@ export function usePartsParams(): [PartsParams, ChangeParams] {
     q: search.get("q") ?? "",
     filter: asFilter(search.get("filter")),
     category: search.get("category") ?? "",
+    vendor: search.get("vendor") ?? "",
     sort: asSort(search.get("sort")),
     dir: search.get("dir") === "desc" ? "desc" : "asc",
     page: Math.max(1, Number(search.get("page")) || 1),

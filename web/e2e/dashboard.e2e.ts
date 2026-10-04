@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { dashboardFixture } from "./fixtures";
 
 const ago = (ms: number): string => new Date(Date.now() - ms).toISOString();
 const ok = (data: unknown, meta: unknown = null): object => ({ success: true, data, error: null, meta });
@@ -37,6 +38,7 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
     r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }) }),
   );
   await page.route("**/api/dashboard/summary", (r) => r.fulfill({ json: ok(data.summary ?? summary) }));
+  await page.route("**/api/insights/dashboard?**", (r) => r.fulfill({ json: ok(dashboardFixture) }));
   await page.route("**/api/requests?**", (r) => r.fulfill({ json: ok(requests, page1(2)) }));
   await page.route("**/api/stock/low?**", (r) => r.fulfill({ json: ok(low, page1(3)) }));
   await page.route("**/api/movements?**", (r) => r.fulfill({ json: ok(moves, page1(2)) }));
@@ -46,7 +48,7 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
   );
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  if (!data.empty) await expect(page.getByText("Brake pad set, front")).toBeVisible();
+  if (!data.empty) await expect(page.getByText("Brake pad set, front").first()).toBeVisible();
 }
 
 async function tabTo(page: Page, name: string): Promise<void> {

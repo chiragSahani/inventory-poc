@@ -12,6 +12,7 @@ export interface ScanPart {
   category: string | null;
   onHand: number;
   reorderAt: number | null;
+  tracking?: "bulk" | "serial";
   pendingRequests: { id: string; mechanic: string; qty: number }[];
 }
 

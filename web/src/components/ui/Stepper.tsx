@@ -9,13 +9,17 @@ interface StepperProps {
   max?: number;
   /** Shown under the control while the value is at the maximum, e.g. "Only 3 on hand." */
   maxHint?: string;
+  /** Always shown under the control. */
+  hint?: string;
+  /** Put the cursor in the number, selected, so the person can type the count at once. */
+  autoFocus?: boolean;
   size?: "md" | "lg";
 }
 
 export const clampQty = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, Number.isFinite(value) ? Math.trunc(value) : min));
 
-export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, maxHint, size = "md" }: StepperProps): ReactElement {
+export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE_INTEGER, maxHint, hint, autoFocus = false, size = "md" }: StepperProps): ReactElement {
   const id = useId();
   const large = size === "lg";
   const box = large ? "size-(--control-lg)" : "size-(--control-md)";
@@ -30,6 +34,8 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
         <input
           aria-labelledby={id}
           inputMode="numeric"
+          autoFocus={autoFocus}
+          onFocus={autoFocus ? (e) => e.target.select() : undefined}
           value={value}
           onChange={(e) => set(Number(e.target.value.replace(/\D/g, "")))}
           onKeyDown={(e) => {
@@ -42,6 +48,7 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
         />
         <IconButton label={`Increase ${label.toLowerCase()}`} icon="plus" disabled={value >= max} onClick={() => set(value + 1)} className={`${box} border border-(--border-strong)`} />
       </div>
+      {hint ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{hint}</p> : null}
       {maxHint && value >= max ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{maxHint}</p> : null}
     </div>
   );

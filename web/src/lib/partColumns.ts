@@ -1,4 +1,4 @@
-export type FieldKey = "name" | "qty" | "partNo" | "category" | "rack" | "minStock" | "code" | "tracking";
+export type FieldKey = "name" | "qty" | "partNo" | "category" | "rack" | "minStock" | "code" | "tracking" | "vendors";
 
 export interface Field {
   key: FieldKey;
@@ -17,6 +17,7 @@ export const FIELDS: readonly Field[] = [
   { key: "qty", label: "Quantity on hand", required: true, rule: "Required, a whole number", example: "12" },
   { key: "minStock", label: "Reorder at", required: false, rule: "Optional, default 0", example: "4" },
   { key: "tracking", label: "Part size", required: false, rule: "Optional: Small or Big, default Small", example: "Small" },
+  { key: "vendors", label: "Vendors", required: false, rule: "Optional: names set up under Vendors, separated by commas", example: "Lohia Corp, Porwal Tech Corp" },
   { key: "code", label: "Code", required: false, rule: "Optional, made for you if empty", example: "SP-0142" },
 ];
 
@@ -34,6 +35,7 @@ const RULES: [FieldKey, (h: string) => boolean][] = [
   ["minStock", (h) => has(h, "reorder", "minstock", "minimum", "minqty") || h === "min"],
   ["qty", (h) => has(h, "quantity", "qty", "onhand", "stock", "balance", "count")],
   ["tracking", (h) => has(h, "partsize", "size", "tracking", "bigsmall")],
+  ["vendors", (h) => has(h, "vendor", "supplier")],
   ["category", (h) => has(h, "categor", "group") || h === "type"],
   ["rack", (h) => has(h, "rack", "bin", "shelf", "location")],
   ["name", (h) => has(h, "name", "description") || h === "item" || h === "part"],
@@ -41,7 +43,7 @@ const RULES: [FieldKey, (h: string) => boolean][] = [
 
 /** Guesses which column holds each field from the header names. Each column is used once. */
 export function autoMatch(headers: string[]): Mapping {
-  const mapping: Mapping = { name: null, qty: null, partNo: null, category: null, rack: null, minStock: null, code: null, tracking: null };
+  const mapping: Mapping = { name: null, qty: null, partNo: null, category: null, rack: null, minStock: null, code: null, tracking: null, vendors: null };
   const used = new Set<number>();
   for (const [key, test] of RULES) {
     const index = headers.findIndex((header, i) => !used.has(i) && !isSkipped(norm(header)) && test(norm(header)));

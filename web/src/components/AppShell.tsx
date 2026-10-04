@@ -1,17 +1,18 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
 import { summaryOptions } from "../lib/dashboard";
-import { BrandLogo } from "./Brand";
+import { invoicesOptions } from "../lib/invoices";
 import { RouteFocus } from "./RouteFocus";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Icon, type IconName } from "./ui/Icon";
-import { IconButton } from "./ui/IconButton";
 import { Sidebar } from "./ui/Sidebar";
 import { NavDrawer } from "./sidebar/NavDrawer";
+import { CommandPalette } from "./topbar/CommandPalette";
+import { TopBar } from "./topbar/TopBar";
 
 const tabs: { to: string; label: string; icon: IconName; manage?: boolean }[] = [
   { to: "/scan", label: "Scan", icon: "scan" },
@@ -26,13 +27,27 @@ export function AppShell(): ReactElement {
   const auth = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const { pathname } = useLocation();
   const manages = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const summary = useQuery({ ...summaryOptions(), enabled: manages });
+  const toReview = useQuery({ ...invoicesOptions({ tab: "to-review", q: "", supplier: "", period: "" }), enabled: manages, refetchInterval: 60_000 });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   if (auth.status !== "signedIn") return <Outlet />;
   const { user } = auth;
   const waiting = summary.data?.pendingRequests ?? 0;
-  const counts = { requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock };
+  const invoices = toReview.data?.totals?.["to-review"];
+  const counts = { requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock, invoices };
 
   return (
     <div className="min-h-dvh min-[900px]:flex">
@@ -46,18 +61,19 @@ export function AppShell(): ReactElement {
       <Sidebar user={user} counts={counts} onSignOut={() => void signOut()} />
       <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} user={user} counts={counts} onSignOut={() => void signOut()} />
       <div className="min-w-0 flex-1 pb-[calc(var(--control-lg)+env(safe-area-inset-bottom))] min-[900px]:pb-0">
-        {pathname === "/scan" ? null : (
-          <div className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)] min-[900px]:hidden">
-            <IconButton
-              label="Open menu"
-              icon="menu"
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-            />
-            <BrandLogo className="my-3 h-7 w-auto" />
-          </div>
-        )}
+        <TopBar
+          role={user.role}
+          counts={{
+            requests: summary.data?.pendingRequests ?? 0,
+            lowStock: summary.data?.lowStock ?? 0,
+            outOfStock: summary.data?.outOfStock ?? 0,
+            invoices: invoices ?? 0,
+          }}
+          menuOpen={menuOpen}
+          onOpenMenu={() => setMenuOpen(true)}
+          onSearch={() => setSearching(true)}
+          onScan={pathname === "/scan"}
+        />
         <Outlet />
       </div>
       <nav
@@ -87,6 +103,7 @@ export function AppShell(): ReactElement {
           Account
         </button>
       </nav>
+      <CommandPalette open={searching} onClose={() => setSearching(false)} role={user.role} />
       <Dialog open={accountOpen} onClose={() => setAccountOpen(false)} title="Account">
         <div className="mt-4 flex items-center gap-3">
           <Avatar name={user.name} />

@@ -1,5 +1,5 @@
 export type MoveType =
-  "opening" | "receive" | "issue" | "return" | "adjust" | "reversal";
+  "opening" | "receive" | "issue" | "return" | "adjust" | "reversal" | "count" | "transfer";
 export type ManualMoveType = "opening" | "receive" | "return" | "adjust";
 
 export interface StockMoveDto {
@@ -10,6 +10,11 @@ export interface StockMoveDto {
   ref?: string;
   unitCost?: number;
   byUser?: string;
+  /** The person's name, on the movement log. */
+  byName?: string;
+  /** On hand before and after this movement, on the movement log. */
+  before?: number;
+  after?: number;
   createdAt: string;
 }
 

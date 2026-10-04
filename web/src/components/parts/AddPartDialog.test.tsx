@@ -6,6 +6,12 @@ import { server } from "../../test/server";
 import { listOf, part, serveList, signIn } from "../../test/parts";
 import { renderApp } from "../../test/utils";
 
+const VENDORS = [
+  { id: "v1", name: "Lohia Corp", leadDays: 7, blacklisted: false, partCount: 3 },
+  { id: "v2", name: "Porwal Tech Corp", leadDays: 7, blacklisted: false, partCount: 1 },
+  { id: "v3", name: "New Long India", leadDays: 7, blacklisted: true, partCount: 0 },
+];
+
 function serveCodes(taken: string[] = []): void {
   server.use(
     http.get("/api/parts/next-code", () => HttpResponse.json({ code: "SP-0007" })),
@@ -100,6 +106,22 @@ describe("add part", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Add part" }));
     await screen.findByText("Added Ball bearing 6205");
     expect(body.tracking).toBe("serial");
+  });
+
+  it("should offer the vendors that are not blacklisted and send the ones ticked", async () => {
+    serveCodes();
+    server.use(http.get("/api/suppliers", () => HttpResponse.json({ success: true, data: VENDORS, error: null, meta: { page: 1, limit: 100, total: 3 } })));
+    let body: { supplierIds?: string[] } = {};
+    server.use(http.post("/api/parts", async ({ request }) => ((body = (await request.json()) as { supplierIds?: string[] }), HttpResponse.json(part({ sku: "SP-0007" }), { status: 201 }))));
+    const dialog = await openAdd();
+    await userEvent.type(field(dialog, "Part name"), "Roller cap");
+    expect(await within(dialog).findByRole("checkbox", { name: "Lohia Corp" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox", { name: "New Long India" })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Lohia Corp" }));
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Porwal Tech Corp" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add part" }));
+    await screen.findByText("Added Ball bearing 6205");
+    expect(body.supplierIds).toEqual(["v1", "v2"]);
   });
 
   it("should not print when Print label after saving is unchecked, and send a code that was typed", async () => {

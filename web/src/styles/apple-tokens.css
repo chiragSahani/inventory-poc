@@ -2,16 +2,16 @@
    Names are semantic, so components never mention a hex value. */
 :root {
   --on-primary: #ffffff;
-  --success: #2e7d5b;
+  --success: #15803d;
   --label-2: var(--ink-muted);
-  --label-3: #86868b;
-  --label-4: #c7c7cc;
-  --bg-grouped: #f6f2eb;
+  --label-3: #6b7280;
+  --label-4: #d1d5db;
+  --bg-grouped: #f1f3f6;
   --bg: #ffffff;
   --row: #ffffff;
-  --separator: #d2d2d7;
-  --field-border: #d2d2d7;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --separator: #d1d5db;
+  --field-border: #d1d5db;
+  --font: var(--font-ui);
   --radius: 12px;
   --radius-icon: 22.5%;
 }
@@ -23,6 +23,6 @@
   --hair: rgb(16 24 40 / 0.1);
   --track: rgb(16 24 40 / 0.065);
   --shadow-rgb: 16 24 40;
-  --well: #f1eee8;
-  --warm-rgb: 84 66 40;
+  --well: #eef0f3;
+  --warm-rgb: 15 23 42;
 }

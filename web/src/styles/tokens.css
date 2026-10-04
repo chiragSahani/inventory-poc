@@ -4,49 +4,52 @@
 :root {
   color-scheme: light;
   /* Surfaces */
-  --bg-canvas: #faf7f5;
+  --bg-canvas: #f6f7f9;
   --bg-surface: #ffffff;
-  --bg-sunken: #f4efe6;
-  --bg-muted: #efeae1;
-  --bg-hover: rgb(120 104 80 / 0.08);
-  --bg-pressed: rgb(120 104 80 / 0.14);
-  --bg-selected: #fdecec;
-  --bg-inverse: #0e0e0b;
+  --bg-sunken: #eef0f3;
+  --bg-muted: #e8ebef;
+  --bg-hover: rgb(15 23 42 / 0.06);
+  --bg-pressed: rgb(15 23 42 / 0.12);
+  --bg-selected: #eff4fb;
+  --bg-inverse: #111827;
   /* Text */
-  --text-primary: #0e0e0b;
-  --text-secondary: #5b5b60;
-  --text-disabled: #6f6f74;
-  --text-brand: #cd0f18;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-disabled: #6b7280;
+  --text-brand: #c8102e;
   --text-inverse: #ffffff;
   /* Borders: subtle is decorative only, strong is for inputs and outlined buttons */
-  --border-subtle: #e9e3da;
-  --border-default: #d6cfc4;
-  --border-strong: #8c877e;
+  --border-subtle: #e5e7eb;
+  --border-default: #d1d5db;
+  --border-strong: #6b7280;
   /* Action: --brand is for the logo only, never text and never behind white text */
-  --action-primary: #cd0f18;
-  --action-primary-hover: #a80c13;
-  --action-primary-pressed: #7f0a10;
+  --action-primary: #c8102e;
+  --action-primary-hover: #a50d25;
+  --action-primary-pressed: #820a1d;
   --brand: #f8101c;
   /* Status */
-  --info-bg: #e8f0fb;
-  --info-fg: #1f4f99;
-  --success-bg: #e4f3e8;
-  --success-fg: #1b6b38;
-  --warning-bg: #fff1d6;
-  --warning-fg: #7a4a00;
-  --danger-bg: #fdecec;
-  --danger-fg: #a80c13;
-  --focus-ring: #0e0e0b;
+  --info-bg: #eff6ff;
+  --info-fg: #1d4ed8;
+  --success-bg: #f0fdf4;
+  --success-fg: #15803d;
+  --warning-bg: #fffbeb;
+  --warning-fg: #b45309;
+  --danger-bg: #fef2f2;
+  --danger-fg: #b91c1c;
+  --focus-ring: #2563eb;
+  /* Charts: one neutral series, the current one in the brand red */
+  --chart-previous: #9ca3af;
+  --chart-grid: #eceef1;
   /* Radius */
   --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
   --radius-pill: 999px;
   /* Shadows */
-  --elevation-1: 0 1px 2px rgb(40 28 10 / 0.05), 0 6px 20px rgb(40 28 10 / 0.06);
-  --elevation-2: 0 2px 4px rgb(40 28 10 / 0.06), 0 12px 28px rgb(40 28 10 / 0.1);
+  --elevation-1: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
+  --elevation-2: 0 2px 4px rgb(15 23 42 / 0.06), 0 12px 28px rgb(15 23 42 / 0.12);
   /* Spacing, 4px grid */
   --space-1: 4px;
   --space-2: 8px;
@@ -58,8 +61,8 @@
   --space-10: 40px;
   --space-12: 48px;
   /* Type */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, monospace;
+  --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
   --text-title: 700 34px/40px var(--font-ui);
   --text-stat: 700 40px/44px var(--font-ui);
   --text-panel: 600 17px/24px var(--font-ui);
@@ -70,7 +73,7 @@
   --tracking-title: -0.02em;
   /* Control heights: 44 is the default and the minimum touch target */
   --control-sm: 36px;
-  --control-md: 44px;
+  --control-md: 44px; /* 36px beside a mouse, see the media query at the bottom */
   --control-lg: 52px;
   /* Motion */
   --motion-fast: 120ms;
@@ -97,7 +100,7 @@
   --surface: var(--bg-surface);
   --border: var(--border-subtle);
   --border-control: var(--border-strong);
-  --input-border: #ddd7cd; /* the light stroke round an input box: between border and border-control */
+  --input-border: #d1d5db; /* the light stroke round an input box: between border and border-control */
   --ink: var(--text-primary);
   --ink-muted: var(--text-secondary);
   --brand-text: var(--text-brand);
@@ -116,4 +119,11 @@
 
 html[data-sidebar="collapsed"] {
   --content-max: 1368px;
+}
+
+/* Inputs and buttons are 36px with a mouse and 44px on touch screens. Scan uses --control-lg. */
+@media (min-width: 900px) {
+  :root {
+    --control-md: 36px;
+  }
 }

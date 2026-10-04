@@ -10,6 +10,8 @@ export interface AddValues {
   code: string;
   /** small: one label for the box, counted by hand. big: its own label on each piece. */
   tracking: "bulk" | "serial";
+  /** Ids of the vendors that supply this part. */
+  vendorIds: string[];
 }
 
 export type AddErrors = Partial<Record<"name" | "newCategory" | "code", string>>;

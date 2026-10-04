@@ -87,5 +87,7 @@ describe("template", () => {
     const book = await templateBook();
     const rows = XLSX.utils.sheet_to_json<Record<string, string>>(book.Sheets.Parts as XLSX.WorkSheet, { raw: false });
     expect(rows.map((r) => r["Part size"])).toEqual(["Small", "Big"]);
+    expect(rows[0]).toHaveProperty("Vendors");
+    expect(rows[1]?.Vendors).toBe("Porwal Tech Corp");
   });
 });

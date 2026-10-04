@@ -64,6 +64,18 @@ async function serve(page: Page, items: object[] = parts): Promise<Posted> {
       }),
     }),
   );
+  await page.route("**/api/suppliers?**", (r) =>
+    r.fulfill({
+      json: envelope(
+        [
+          { id: "v1", name: "Lohia Corp", leadDays: 7, blacklisted: false, partCount: 2 },
+          { id: "v2", name: "Porwal Tech Corp", leadDays: 7, blacklisted: false, partCount: 1 },
+        ],
+        { page: 1, limit: 100, total: 2 },
+      ),
+    }),
+  );
+  await page.route("**/api/invoices?**", (r) => r.fulfill({ json: envelope([], { page: 1, limit: 50, total: 0 }) }));
   await page.route("**/api/parts?**", (r) => r.fulfill({ json: envelope(list(items)) }));
   await page.route("**/api/parts/next-code", (r) => r.fulfill({ json: envelope({ code: "SP-0006" }) }));
   await page.route("**/api/parts/by-code/*", (r) =>

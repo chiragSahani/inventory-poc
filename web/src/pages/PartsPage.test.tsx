@@ -138,6 +138,37 @@ describe("filters, search, sort and paging in the URL", () => {
     expect(seen.at(-1)).toContain("page=1");
   });
 
+  it("should filter by vendor, offering the blacklisted ones too, and keep it in the URL", async () => {
+    server.use(
+      http.get("/api/suppliers", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            { id: "v1", name: "Lohia Corp", leadDays: 7, blacklisted: false },
+            { id: "v2", name: "Porwal Tech Corp", leadDays: 7, blacklisted: false },
+            { id: "v3", name: "New Long India", leadDays: 7, blacklisted: true },
+          ],
+          error: null,
+          meta: { page: 1, limit: 100, total: 3 },
+        }),
+      ),
+    );
+    const seen = serveList(three());
+    await open();
+    const select = screen.getByLabelText("Vendor") as HTMLSelectElement;
+    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["All vendors", "Lohia Corp", "Porwal Tech Corp", "New Long India (blacklisted)"]));
+    await userEvent.selectOptions(select, "Lohia Corp");
+    await waitFor(() => expect(seen.at(-1)).toContain("vendor=v1"));
+    await userEvent.selectOptions(select, "All vendors");
+    await waitFor(() => expect(seen.at(-1)).not.toContain("vendor="));
+  });
+
+  it("should start from a vendor in the URL, as from a link on the Vendors page", async () => {
+    const seen = serveList(three());
+    await open("manager", "/parts?vendor=v2");
+    expect(seen[0]).toContain("vendor=v2");
+  });
+
   it("should sort by a column header, then flip the direction, and mark it with aria-sort", async () => {
     const seen = serveList(three());
     await open();

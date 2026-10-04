@@ -34,6 +34,8 @@ export const createSupplierSchema = z.strictObject({
 
 export const updateSupplierSchema = z
   .strictObject({
+    blacklisted: z.boolean().optional(),
+    blacklistReason: z.string().trim().min(1).max(200).optional(),
     name: fields.name.optional(),
     waPhone: fields.waPhone.optional(),
     gstin: fields.gstin.optional(),

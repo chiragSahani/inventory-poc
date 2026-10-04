@@ -27,6 +27,28 @@ function setOnline(value: boolean): void {
   Object.defineProperty(navigator, "onLine", { value, configurable: true });
 }
 
+describe("small and big parts", () => {
+  it("should put the cursor in the quantity, selected, and say to count, for a small part", async () => {
+    serve(part({ tracking: "bulk" }));
+    await open();
+    await scan("SP-0001");
+    expect(await screen.findByText("Small part: count how many you are taking and enter it.")).toBeInTheDocument();
+    await waitFor(() => expect(qtyBox()).toHaveFocus());
+    // The number is selected, so typing replaces the 1 instead of making 17.
+    await userEvent.keyboard("7");
+    expect(qtyBox()).toHaveValue("7");
+  });
+
+  it("should not prompt for a count on a big part", async () => {
+    serve(part({ tracking: "serial" }));
+    await open();
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    expect(screen.queryByText(/Small part: count/)).not.toBeInTheDocument();
+    expect(qtyBox()).not.toHaveFocus();
+  });
+});
+
 describe("scan page", () => {
   it("should show the scanner ready, focus the code field and an empty result card", async () => {
     serve();

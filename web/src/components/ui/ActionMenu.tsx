@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
+import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 
 export interface MenuItem {
@@ -14,6 +15,8 @@ interface ActionMenuProps {
   /** Names the button, e.g. "More actions for Ball bearing 6205". */
   label: string;
   items: MenuItem[];
+  /** A labelled button instead of the three dots, e.g. "+ New". */
+  button?: { text: string; icon: IconName };
 }
 
 interface Spot {
@@ -23,7 +26,7 @@ interface Spot {
 
 // A menu button: Enter, Space or the arrow keys open it, the arrows move, Escape closes and returns focus.
 // The list is drawn on the page itself, so a table that scrolls sideways does not clip it.
-export function ActionMenu({ label, items }: ActionMenuProps): ReactElement {
+export function ActionMenu({ label, items, button }: ActionMenuProps): ReactElement {
   const id = useId();
   const [spot, setSpot] = useState<Spot | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
@@ -75,21 +78,41 @@ export function ActionMenu({ label, items }: ActionMenuProps): ReactElement {
 
   return (
     <span ref={trigger} className="inline-block">
-      <IconButton
-        label={label}
-        icon="more"
-        aria-haspopup="menu"
-        aria-expanded={spot !== null}
-        aria-controls={spot ? id : undefined}
-        onClick={() => (spot ? close(false) : open())}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" && !spot) {
-            e.preventDefault();
-            open();
-          }
-        }}
-        className="size-(--control-sm)"
-      />
+      {button ? (
+        <Button
+          variant="dark"
+          icon={button.icon}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={spot !== null}
+          aria-controls={spot ? id : undefined}
+          onClick={() => (spot ? close(false) : open())}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" && !spot) {
+              e.preventDefault();
+              open();
+            }
+          }}
+        >
+          {button.text}
+        </Button>
+      ) : (
+        <IconButton
+          label={label}
+          icon="more"
+          aria-haspopup="menu"
+          aria-expanded={spot !== null}
+          aria-controls={spot ? id : undefined}
+          onClick={() => (spot ? close(false) : open())}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" && !spot) {
+              e.preventDefault();
+              open();
+            }
+          }}
+          className="size-(--control-sm)"
+        />
+      )}
       {spot
         ? createPortal(
             <ul

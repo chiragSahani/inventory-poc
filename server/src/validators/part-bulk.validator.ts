@@ -16,6 +16,7 @@ const mappingSchema = z.strictObject({
       qty: column,
       minStock: column.optional(),
       tracking: column.optional(),
+      vendors: column.optional(),
     })
     .refine((f) => new Set(Object.values(f)).size === Object.values(f).length, {
       message: "Each field needs its own column.",

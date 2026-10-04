@@ -1,0 +1,92 @@
+import { Suspense, type ReactElement } from "react";
+import { useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Dashboard } from "../../lib/insights";
+import { REORDERS_KEY, requestReorder } from "../../lib/reorders";
+import { formatNumber } from "../../lib/format";
+import { formatInr } from "../charts/format";
+import { Sparkline } from "../charts/lazy";
+import { useToast } from "../Toast";
+import { ActionMenu } from "../ui/ActionMenu";
+import { Card } from "../ui/Card";
+import { DataTable, type Column } from "../ui/DataTable";
+import { EmptyState } from "../ui/EmptyState";
+import { SkeletonRow } from "../ui/Skeleton";
+import { CoverNote } from "./CoverNote";
+
+type Row = Dashboard["mostUsed"][number];
+
+export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label: string }): ReactElement {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const client = useQueryClient();
+  const add = useMutation({
+    mutationFn: (r: Row) => requestReorder(r.sku),
+    onSuccess: (_, r) => {
+      toast(`${r.name} is on the order list`);
+      void client.invalidateQueries({ queryKey: REORDERS_KEY });
+    },
+  });
+  const columns: Column<Row>[] = [
+    { id: "rank", header: "#", cell: (r) => <span className="tabular text-(--text-secondary)">{r.rank}</span> },
+    {
+      id: "part",
+      header: "Part",
+      rowHeader: true,
+      cell: (r) => (
+        <>
+          <span className="block t-body font-semibold text-(--text-primary)">{r.name}</span>
+          <span className="t-mono t-footnote text-(--text-secondary)">{r.sku}</span>
+        </>
+      ),
+    },
+    { id: "units", header: "Units issued", align: "right", cell: (r) => <span className="tabular">{formatNumber(r.units)}</span> },
+    { id: "value", header: "Value", align: "right", cell: (r) => <span className="whitespace-nowrap tabular">{formatInr(r.value)}</span> },
+    {
+      id: "trend",
+      header: "8-week trend",
+      cell: (r) => (
+        <Suspense fallback={<span className="block h-8 w-24" />}>
+          <Sparkline values={r.trend} />
+        </Suspense>
+      ),
+    },
+    {
+      id: "cover",
+      header: "Days of cover",
+      cell: (r) => (r.daysOfCover === null ? <span className="text-(--text-secondary)">—</span> : <CoverNote days={r.daysOfCover} reason={r.reason} />),
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      srHeader: "Actions",
+      align: "right",
+      cell: (r) => (
+        <ActionMenu
+          label={`More actions for ${r.name}`}
+          items={[
+            { label: "View part", icon: "parts", onSelect: () => navigate(`/parts/${encodeURIComponent(r.sku)}`) },
+            { label: "Add to order list", icon: "plus", onSelect: () => add.mutate(r) },
+          ]}
+        />
+      ),
+    },
+  ];
+  return (
+    <Card as="section" aria-labelledby="most-used" aria-busy={!rows} className="overflow-hidden">
+      <h2 id="most-used" className="m-0 px-5 pt-4 pb-2 t-panel text-(--text-primary)">
+        Most used parts
+        <span className="ml-2 t-footnote font-normal text-(--text-secondary)">{label}</span>
+      </h2>
+      {!rows ? (
+        <ul className="m-0 list-none p-0" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <SkeletonRow key={i} />
+          ))}
+        </ul>
+      ) : null}
+      {rows && rows.length === 0 ? <EmptyState icon="parts" title="No parts issued yet" text="The parts used most show here, ranked by the value issued." /> : null}
+      {rows && rows.length > 0 ? <DataTable cards caption={`Most used parts, ${label}`} columns={columns} rows={rows} rowKey={(r) => r.sku} /> : null}
+    </Card>
+  );
+}

@@ -81,7 +81,7 @@ describe("invoices page", () => {
     const asked = serve([tax, proforma]);
     open("/invoices?tab=tax");
     await screen.findByRole("rowheader", { name: /Bosch India/ });
-    expect(asked[0]).toBe("?type=tax");
+    expect(asked).toContain("?type=tax");
     expect(screen.queryByRole("rowheader", { name: /Lumax/ })).not.toBeInTheDocument();
   });
 

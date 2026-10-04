@@ -35,7 +35,8 @@ export const reordersOptions = (status: ReorderStatus) =>
   });
 
 // Tells the owner. If the part already has an open request, the server returns that one.
-export const requestReorder = (sku: string): Promise<Reorder> => sendJson<Reorder>("/api/reorders", "POST", { sku });
+export const requestReorder = (sku: string, qty?: number): Promise<Reorder> =>
+  sendJson<Reorder>("/api/reorders", "POST", qty ? { sku, qty } : { sku });
 
 export const setReorderStatus = (id: string, status: "ordered" | "dismissed"): Promise<Reorder> =>
   sendJson<Reorder>(`/api/reorders/${encodeURIComponent(id)}`, "PATCH", { status });

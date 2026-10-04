@@ -33,6 +33,13 @@ const TITLES: Record<Phase, string> = {
   confirm: "Did the labels print correctly?",
 };
 
+const MAX_PER_PART = 100;
+
+// A small part gets one label for its box. A big part gets one for each piece on hand, so each piece can carry its own.
+export function labelsFor(parts: Part[]): Part[] {
+  return parts.flatMap((p) => (p.tracking === "serial" ? Array.from({ length: Math.min(MAX_PER_PART, Math.max(1, p.onHand)) }, () => p) : [p]));
+}
+
 const plural = (n: number): string => `${formatNumber(n)} ${n === 1 ? "label" : "labels"}`;
 
 // Opens the browser's print dialog with one 50 x 25 mm label per page. The labels are only marked as printed
@@ -105,6 +112,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
     setPhase("printing");
   };
 
+  const sheet = labelsFor(parts);
   const nothing = phase === "confirm" && parts.length === 0;
   const failed = nothing && problem !== null;
   const title = failed ? "Couldn't get the labels" : TITLES[phase];
@@ -120,6 +128,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
         {phase === "printing" ? (
           <p role="status" className="m-0 mt-3 t-body text-(--text-secondary)">
             In the print window, choose your label printer, paper size 50 × 25 mm, scale 100%.
+            {sheet.length > parts.length ? " Big parts get one label for each piece on hand." : ""}
           </p>
         ) : null}
         {problem ? <Alert bare message={problem} /> : null}
@@ -128,7 +137,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
         ) : null}
         {phase === "confirm" && parts.length > 0 ? (
           <p className="m-0 mt-3 t-body text-(--text-secondary)">
-            {plural(parts.length)} sent to the printer. Mark them as printed only if they came out right.
+            {plural(sheet.length)} sent to the printer. Mark them as printed only if they came out right.
           </p>
         ) : null}
         {phase === "confirm" ? (
@@ -153,8 +162,8 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
       {parts.length > 0
         ? createPortal(
             <div className="label-sheet" aria-hidden="true">
-              {parts.map((p) => (
-                <BarcodeLabel key={p.sku} code={p.sku} name={p.name} />
+              {sheet.map((p, i) => (
+                <BarcodeLabel key={`${p.sku}-${i}`} code={p.sku} name={p.name} />
               ))}
             </div>,
             document.body,

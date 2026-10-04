@@ -73,7 +73,7 @@ export function InvoicesPage(): ReactElement {
     period: asPeriod(search.get("period")),
   };
   const [text, setText] = useSearchText(filters.q, (q) => change({ q }));
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState(() => search.get("upload") === "1");
   const query = useQuery({ ...invoicesOptions(filters), placeholderData: keepPreviousData });
   const data = query.data;
   const rows = data?.items ?? [];

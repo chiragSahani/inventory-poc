@@ -136,6 +136,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   const level = stockLevel(part.onHand, reorderAt ?? 0);
   const name = whoName(who, mechanics, otherName);
   const issuing = mode === "issue";
+  const small = part.tracking !== "serial";
   const outOfStock = issuing && part.onHand <= 0;
   const ready = issuing ? name !== "" : true;
   const notice = blocker(mode, outOfStock, { onSwitchToReceive: props.onSwitchToReceive, onReorder: props.onReorder, reorder: props.reorder });
@@ -168,6 +169,8 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
       ) : null}
       <Stepper
         label="Quantity"
+        autoFocus={small}
+        hint={small ? "Small part: count how many you are taking and enter it." : undefined}
         value={qty}
         onChange={onQty}
         min={1}

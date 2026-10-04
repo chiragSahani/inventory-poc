@@ -28,6 +28,9 @@ async function serve(page: Page, options: { collapsed?: boolean; role?: string; 
   await page.route("**/api/parts?**", (r) =>
     r.fulfill({ json: ok({ items: [], total: 0, page: 1, limit: 25, counts: { all: 0, unprinted: 0, low: 0, out: 0 }, categories: [] }) }),
   );
+  await page.route("**/api/invoices?**", (r) =>
+    r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }),
+  );
   await page.route("**/api/low-stock?**", (r) =>
     r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { out: 0, low: 0, toOrder: 0, ordered: 0 }, oldestOrderedAt: null }) }),
   );
@@ -106,8 +109,8 @@ test.describe("desktop", () => {
 
   test("should leave no focus ring on the sidebar after a mouse click, with focus on the new h1", async ({ page }) => {
     await serve(page, { collapsed: false });
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Parts" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Parts" })).toBeFocused();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Low stock" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Low stock" })).toBeFocused();
   });
 
   test("should hide the Admin group from a storekeeper", async ({ page }) => {

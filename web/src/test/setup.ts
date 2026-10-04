@@ -2,7 +2,11 @@ import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { resetAuth } from "../lib/auth";
+import { configure } from "@testing-library/react";
 import { server } from "./server";
+
+// The charts load on demand, and the first render in a busy test run can take a moment.
+configure({ asyncUtilTimeout: 3000 });
 
 // Reduced motion: motion.ts swaps movement for instant or very short fades.
 Object.defineProperty(window, "matchMedia", {

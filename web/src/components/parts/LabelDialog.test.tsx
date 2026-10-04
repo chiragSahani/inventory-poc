@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../../test/server";
 import { listOf, part } from "../../test/parts";
 import { ToastProvider } from "../Toast";
-import { LabelDialog, type LabelSource } from "./LabelDialog";
+import { LabelDialog, labelsFor, type LabelSource } from "./LabelDialog";
 
 function show(source: LabelSource, onClose = (): void => undefined): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -21,6 +21,23 @@ function show(source: LabelSource, onClose = (): void => undefined): void {
 
 const seal = part({ sku: "SP-0008", name: "Seal", rack: "R2" });
 afterEach(() => vi.restoreAllMocks());
+
+describe("labels for small and big parts", () => {
+  it("should print one label for a small part and one for each piece on hand of a big part", () => {
+    const bolts = part({ sku: "SP-1", name: "Bolt M8", tracking: "bulk", onHand: 500 });
+    const gearbox = part({ sku: "SP-2", name: "Gearbox", tracking: "serial", onHand: 3 });
+    const empty = part({ sku: "SP-3", name: "Motor", tracking: "serial", onHand: 0 });
+    expect(labelsFor([bolts, gearbox, empty]).map((p) => p.sku)).toEqual(["SP-1", "SP-2", "SP-2", "SP-2", "SP-3"]);
+  });
+
+  it("should stop at 100 labels for one part, and say big parts get one per piece", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    expect(labelsFor([part({ sku: "SP-9", tracking: "serial", onHand: 5000 })])).toHaveLength(100);
+    show({ kind: "parts", parts: [part({ sku: "SP-2", name: "Gearbox", tracking: "serial", onHand: 2 })] });
+    expect(await screen.findByRole("dialog", { name: "Printing labels" })).toHaveTextContent("Big parts get one label for each piece on hand.");
+    expect(document.querySelectorAll(".label-sheet .label")).toHaveLength(2);
+  });
+});
 
 describe("label dialog", () => {
   it("should build one 50 x 25 mm label per part with a QR code and the name, hidden from screen readers", async () => {

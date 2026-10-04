@@ -16,6 +16,7 @@ export interface PartDto {
   price?: number;
   priceSource?: string;
   supplierId?: string;
+  supplierIds?: string[];
   printedAt?: string;
 }
 
@@ -41,6 +42,7 @@ export interface CreatePartInput {
   criticality?: Criticality;
   tracking?: Tracking;
   supplierId?: string;
+  supplierIds?: string[];
   openingStock: number;
 }
 
@@ -56,6 +58,7 @@ export interface UpdatePartInput {
   criticality?: Criticality | null;
   tracking?: Tracking;
   supplierId?: string | null;
+  supplierIds?: string[];
   price?: number;
 }
 
@@ -77,6 +80,7 @@ export interface PartInsertDoc {
   criticality?: Criticality;
   tracking?: Tracking;
   supplier_id?: string;
+  supplier_ids?: string[];
   price?: string;
   price_source?: string;
   price_at?: Date;
@@ -89,6 +93,7 @@ export interface PartDetailsSet {
   machine?: string;
   rack?: string;
   supplier_id?: string;
+  supplier_ids?: string[];
   lead_days?: number;
   min_stock?: number;
   life_days?: number;
@@ -121,6 +126,7 @@ export interface PartCounts {
 
 export interface PartSearchQuery {
   q?: string;
+  vendor?: string;
   ids?: string[];
   filter: PartFilter;
   category?: string;

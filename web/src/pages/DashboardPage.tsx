@@ -1,29 +1,29 @@
-import { useState, type ReactElement } from "react";
+import { Suspense, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
-import {
-  inboxOptions,
-  lowStockOptions,
-  movementsOptions,
-  pendingRequestsOptions,
-  summaryOptions,
-  type PendingRequest,
-  type Summary,
-} from "../lib/dashboard";
+import { pendingRequestsOptions, summaryOptions, type PendingRequest } from "../lib/dashboard";
+import { PERIOD_OPTIONS, dashboardOptions, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
 import { ageOf, countOf, timeAgo } from "../lib/format";
 import { useDecisions, type LocalStatus } from "../hooks/useDecisions";
+import { formatCompactInr } from "../components/charts/format";
+import { DonutChart, MiniBars, Sparkline } from "../components/charts/lazy";
+import type { Slice } from "../components/charts/DonutChart";
+import { ConsumptionCard } from "../components/dashboard/ConsumptionCard";
 import { DeclineDialog } from "../components/dashboard/DeclineDialog";
+import { KpiCard } from "../components/dashboard/KpiCard";
+import { MostUsedTable } from "../components/dashboard/MostUsedTable";
 import { QueryPanel } from "../components/dashboard/QueryPanel";
-import { ActivityRow } from "../components/ui/ActivityRow";
+import { RunsOutSoonest } from "../components/dashboard/RunsOutSoonest";
+import { StockHealthCard } from "../components/dashboard/StockHealthCard";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
+import { DeltaPill } from "../components/ui/DeltaPill";
 import { EmptyState } from "../components/ui/EmptyState";
-import { InvoiceRow } from "../components/ui/InvoiceRow";
 import { RequestRow, type RequestStatus } from "../components/ui/RequestRow";
+import { Select } from "../components/ui/Select";
 import { Skeleton, SkeletonStat } from "../components/ui/Skeleton";
-import { StatCard } from "../components/ui/StatCard";
-import { StockRow } from "../components/ui/StockRow";
 import { Toast } from "../components/ui/Toast";
 
 const STEPS = ["Add your parts", "Print labels", "Scan to issue or receive"];
@@ -34,8 +34,10 @@ function subtitle(first: string, waiting: number): string {
   return `Welcome back, ${first}. ${countOf(waiting, "request")} ${verb} waiting for you.`;
 }
 
-function Stats({ summary, waiting }: { summary: Summary | undefined; waiting: number }): ReactElement {
-  if (!summary) {
+const asPeriod = (v: string | null): PeriodKey => (v === "week" || v === "quarter" ? v : "month");
+
+function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number }): ReactElement {
+  if (!data) {
     return (
       <>
         {[0, 1, 2, 3].map((i) => (
@@ -44,35 +46,64 @@ function Stats({ summary, waiting }: { summary: Summary | undefined; waiting: nu
       </>
     );
   }
-  const empty = summary.parts === 0;
-  const oldest = summary.oldestPendingAt ? `Oldest is ${ageOf(summary.oldestPendingAt)} old` : "Nothing to approve";
-  return (
+  const { kpis, period } = data;
+  const reorder = kpis.toReorder;
+  const ring: Slice[] = [
+    { name: "Out of stock", value: reorder.out, tone: "danger" },
+    { name: "Low", value: reorder.low, tone: "warning" },
+    { name: "Nothing to reorder", value: reorder.out + reorder.low === 0 ? 1 : 0, tone: "neutral" },
+  ];  return (
     <>
-      <StatCard
-        label="Waiting for approval"
-        value={waiting}
-        hint={waiting > 0 ? oldest : "Nothing to approve"}
-        tone="brand"
-        href="/requests"
-      />
-      <StatCard
-        label="Low stock"
-        value={summary.lowStock}
-        hint={summary.outOfStock > 0 ? `${summary.outOfStock} are out of stock` : "None are out of stock"}
-        tone="warning"
-        href="/low-stock"
-      />
-      <StatCard
-        label="Parts in the list"
-        value={summary.parts}
-        hint={empty ? "Add your first part" : `Across ${countOf(summary.categories, "category", "categories")}`}
+      <KpiCard
+        label="Stock value"
+        icon="parts"
         href="/parts"
+        value={formatCompactInr(kpis.stockValue.value)}
+        note={<DeltaPill pct={kpis.stockValue.deltaPct} against={period.previousLabel} />}
+        chart={
+          <Suspense fallback={null}>
+            <Sparkline values={kpis.stockValue.spark} />
+          </Suspense>
+        }
       />
-      <StatCard
-        label="Labels to print"
-        value={summary.labelsToPrint}
-        hint={summary.newPartsForLabels > 0 ? `From ${countOf(summary.newPartsForLabels, "new part")}` : "Nothing to print"}
-        href="/parts?filter=unprinted"
+      <KpiCard
+        label="Parts to reorder"
+        icon="lowStock"
+        href="/low-stock"
+        value={String(reorder.count)}
+        note={<span className="t-subhead text-(--text-secondary)">{`${reorder.out} out of stock · ${reorder.low} low`}</span>}
+        chart={
+          <Suspense fallback={null}>
+            <DonutChart
+              size={56}
+              tooltip={false}
+              slices={ring.filter((r) => r.value > 0)}
+            />
+          </Suspense>
+        }
+      />
+      <KpiCard
+        label="Requests waiting"
+        icon="requests"
+        href="/requests"
+        value={String(waiting)}
+        note={
+          <span className="t-subhead text-(--text-secondary)">
+            {waiting > 0 && kpis.requests.oldestAt ? `Oldest is ${ageOf(kpis.requests.oldestAt)} old` : "Nothing to approve"}
+          </span>
+        }
+      />
+      <KpiCard
+        label={`Consumption ${period.label.toLowerCase()}`}
+        icon="chart"
+        href="/parts"
+        value={formatCompactInr(kpis.consumption.value)}
+        note={<DeltaPill pct={kpis.consumption.deltaPct} against={period.previousLabel} />}
+        chart={
+          <Suspense fallback={null}>
+            <MiniBars values={kpis.consumption.bars.map((b) => b.value)} />
+          </Suspense>
+        }
       />
     </>
   );
@@ -87,9 +118,7 @@ function HowItWorks(): ReactElement {
       <ol className="m-0 mt-3 list-none space-y-3 p-0">
         {STEPS.map((step, i) => (
           <li key={step} className="flex items-center gap-3 t-body text-(--text-primary)">
-            <span className="grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead tabular">
-              {i + 1}
-            </span>
+            <span className="grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead tabular">{i + 1}</span>
             {step}
           </li>
         ))}
@@ -102,12 +131,17 @@ export function DashboardPage(): ReactElement {
   const auth = useAuth();
   const navigate = useNavigate();
   const decisions = useDecisions();
+  const [search, change] = useUrlParams();
   const [declining, setDeclining] = useState<PendingRequest | null>(null);
+  const params: DashboardParams = {
+    period: asPeriod(search.get("period")),
+    category: search.get("category") ?? "",
+    mechanic: search.get("mechanic") ?? "",
+    machine: search.get("machine") ?? "",
+  };
   const summary = useQuery(summaryOptions());
+  const dash = useQuery(dashboardOptions(params));
   const requests = useQuery(pendingRequestsOptions());
-  const lowStock = useQuery(lowStockOptions());
-  const movements = useQuery(movementsOptions());
-  const inbox = useQuery(inboxOptions());
   if (auth.status !== "signedIn") return <></>;
 
   const { user } = auth;
@@ -119,33 +153,26 @@ export function DashboardPage(): ReactElement {
     if (local) return local;
     return r.approvedBy.includes(myRole) ? "waiting" : "pending";
   };
+  const data = dash.data;
 
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      aria-busy={summary.isPending}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
-    >
+    <main id="main" tabIndex={-1} aria-busy={dash.isPending} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 t-title text-(--text-primary)">Dashboard</h1>
           {summary.data ? (
-            <p className="m-0 mt-1 t-body text-(--text-secondary)">
-              {subtitle(user.name.split(" ")[0] ?? user.name, waiting)}
-            </p>
+            <p className="m-0 mt-1 t-body text-(--text-secondary)">{subtitle(user.name.split(" ")[0] ?? user.name, waiting)}</p>
           ) : (
             <Skeleton className="mt-2 h-5 w-72 max-w-full" />
           )}
         </div>
-        <div className="flex gap-3">
-          <Button variant="secondary" icon="plus" onClick={() => navigate("/parts?add=1")}>
-            Add part
-          </Button>
-          <Button icon="scan" onClick={() => navigate("/scan")}>
-            Scan a part
-          </Button>
-        </div>
+        <Select
+          label="Period"
+          className="[&>label]:sr-only min-w-40"
+          value={params.period}
+          options={PERIOD_OPTIONS}
+          onChange={(p) => change({ period: p === "month" ? null : p })}
+        />
       </header>
 
       {decisions.error ? (
@@ -153,18 +180,14 @@ export function DashboardPage(): ReactElement {
           <Alert message={decisions.error} />
         </div>
       ) : null}
-
-      <div className="mt-8 grid grid-cols-2 gap-4 min-[1200px]:grid-cols-4">
-        <Stats summary={summary.data} waiting={waiting} />
-      </div>
-      {summary.isError && !summary.data ? (
+      {dash.isError && !data ? (
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
-          <Alert message={summary.error.message} onRetry={() => void summary.refetch()} />
+          <Alert message={dash.error.message} onRetry={() => void dash.refetch()} />
         </div>
       ) : null}
 
       {emptyStore ? (
-        <div className="mt-6 rounded-(--radius-xl) border border-(--border-subtle) bg-(--bg-surface) shadow-e1">
+        <div className="mt-8 rounded-(--radius-xl) border border-(--border-subtle) bg-(--bg-surface) shadow-e1">
           <EmptyState
             icon="parts"
             title="Your parts list is empty"
@@ -184,14 +207,24 @@ export function DashboardPage(): ReactElement {
           <div className="pb-8" />
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 min-[1200px]:grid-cols-[1.3fr_1fr]">
-          <div className="flex flex-col gap-6">
+        <>
+          <div className="mt-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
+            <Kpis data={data} waiting={waiting} />
+          </div>
+
+          <div className="mt-4 grid items-start gap-4 min-[1200px]:grid-cols-[1fr_340px]">
+            <ConsumptionCard data={data} params={params} onFilter={(key, value) => change({ [key]: value })} />
+            <StockHealthCard data={data} />
+          </div>
+
+          <div className="mt-4 grid items-start gap-4 min-[1200px]:grid-cols-2">
+            <RunsOutSoonest rows={data?.runsOutSoonest} />
             <QueryPanel
               title="Needs your approval"
               link={{ to: "/requests", label: "All requests" }}
               query={requests}
               count={waiting}
-              skeletons={4}
+              skeletons={3}
               emptyText="No requests waiting"
               row={(r) => (
                 <RequestRow
@@ -206,44 +239,12 @@ export function DashboardPage(): ReactElement {
                 />
               )}
             />
-            <QueryPanel
-              title="Recent movements"
-              link={{ to: "/parts", label: "See all" }}
-              query={movements}
-              skeletons={3}
-              emptyText="No movements yet"
-              row={(m) => (
-                <ActivityRow key={m.id} kind={m.kind} part={m.partName} who={m.who} when={timeAgo(m.at)} qty={m.qty} />
-              )}
-            />
           </div>
-          <div className="flex flex-col gap-6">
-            <QueryPanel
-              title="Low stock"
-              link={{ to: "/low-stock", label: "Order list" }}
-              query={lowStock}
-              skeletons={4}
-              emptyText="Nothing needs ordering"
-              row={(p) => <StockRow key={p.sku} name={p.name} sku={p.sku} onHand={p.onHand} reorderAt={p.reorderAt} />}
-            />
-            <QueryPanel
-              title="Invoice inbox"
-              link={{ to: "/invoices", label: "Review" }}
-              query={inbox}
-              skeletons={3}
-              emptyText="No new invoices"
-              row={(i) => (
-                <InvoiceRow
-                  key={i.id}
-                  supplier={i.supplier}
-                  number={i.number}
-                  when={timeAgo(i.at)}
-                  kind={i.kind}
-                />
-              )}
-            />
+
+          <div className="mt-4">
+            <MostUsedTable rows={data?.mostUsed} label={data?.period.label ?? ""} />
           </div>
-        </div>
+        </>
       )}
 
       <DeclineDialog

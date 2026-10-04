@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
 import { Spinner } from "../Buttons";
 import { Icon, type IconName } from "./Icon";
 
-export type ButtonVariant = "primary" | "secondary" | "tertiary" | "ghost" | "destructive";
+export type ButtonVariant = "primary" | "dark" | "secondary" | "tertiary" | "ghost" | "destructive";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,6 +16,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variants: Record<ButtonVariant, string> = {
   primary:
     "bg-(--action-primary) text-(--text-inverse) hover:bg-(--action-primary-hover) active:bg-(--action-primary-pressed)",
+  // For the top bar's "+ New": a quiet dark button so a page's own primary stays the only red one.
+  dark: "bg-(--bg-inverse) text-(--text-inverse) hover:bg-(--text-secondary) active:bg-(--text-secondary)",
   secondary:
     "border border-(--border-strong) bg-transparent text-(--text-primary) hover:bg-(--bg-hover) active:bg-(--bg-pressed)",
   tertiary: "bg-transparent text-(--text-brand) hover:bg-(--bg-hover) active:bg-(--bg-pressed)",

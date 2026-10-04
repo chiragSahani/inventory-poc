@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { HttpError } from "../../lib/http";
 import { CODE_RE, NEW_CATEGORY, categoryOf, validateAdd, type AddErrors, type AddValues } from "../../lib/partAdd";
 import { codeTaken, createPart, nextCodeOptions, type Part } from "../../lib/parts";
+import type { Vendor } from "../../lib/vendors";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -13,6 +14,8 @@ import { TextField } from "../ui/TextField";
 interface AddPartDialogProps {
   open: boolean;
   categories: string[];
+  /** Vendors that can be picked: the blacklisted ones are left out. */
+  vendors: Vendor[];
   /** On a phone the dialog is a sheet that fills the screen. */
   sheet: boolean;
   /** A code to start with, e.g. the one that was just scanned and found no part. */
@@ -21,7 +24,7 @@ interface AddPartDialogProps {
   onSaved: (part: Part, printLabel: boolean) => void;
 }
 
-const EMPTY: AddValues = { name: "", partNo: "", category: "", newCategory: "", rack: "", qty: 0, reorderAt: 0, code: "", tracking: "bulk" };
+const EMPTY: AddValues = { name: "", partNo: "", category: "", newCategory: "", rack: "", qty: 0, reorderAt: 0, code: "", tracking: "bulk", vendorIds: [] };
 const CHECK_DELAY_MS = 300;
 
 export function AddPartDialog(props: AddPartDialogProps): ReactElement {
@@ -32,7 +35,7 @@ export function AddPartDialog(props: AddPartDialogProps): ReactElement {
   );
 }
 
-function AddPartForm({ categories, initialCode, onClose, onSaved }: AddPartDialogProps): ReactElement {
+function AddPartForm({ categories, vendors, initialCode, onClose, onSaved }: AddPartDialogProps): ReactElement {
   const suggested = useQuery(nextCodeOptions()).data?.code ?? "";
   const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<AddValues>({ ...EMPTY, code: initialCode ?? "" });
@@ -85,6 +88,7 @@ function AddPartForm({ categories, initialCode, onClose, onSaved }: AddPartDialo
         ...(category ? { category } : {}),
         ...(current.rack.trim() ? { rack: current.rack.trim() } : {}),
         tracking: current.tracking,
+        ...(current.vendorIds.length > 0 ? { supplierIds: current.vendorIds } : {}),
         minStock: current.reorderAt,
         openingStock: current.qty,
         ...(edited && code.trim() !== suggested ? { sku: code.trim() } : {}),
@@ -122,6 +126,24 @@ function AddPartForm({ categories, initialCode, onClose, onSaved }: AddPartDialo
           { value: "serial", label: "Big (a label on each piece)" },
         ]}
       />
+      {vendors.length > 0 ? (
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="t-subhead text-(--text-secondary)">Vendors</legend>
+          <div className="mt-1 flex flex-wrap gap-x-5">
+            {vendors.map((v) => (
+              <label key={v.id} className="flex min-h-(--control-md) cursor-pointer items-center gap-2 t-callout">
+                <input
+                  type="checkbox"
+                  checked={values.vendorIds.includes(v.id)}
+                  onChange={(e) => set("vendorIds", e.target.checked ? [...values.vendorIds, v.id] : values.vendorIds.filter((id) => id !== v.id))}
+                  className="size-5 cursor-pointer accent-(--action-primary)"
+                />
+                {v.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <TextField label="Rack" value={values.rack} onChange={(e) => set("rack", e.target.value)} mono autoComplete="off" />
       <div className="flex flex-wrap gap-6">
         <Stepper label="Quantity on hand" value={values.qty} min={0} max={1_000_000} onChange={(n) => set("qty", n)} />

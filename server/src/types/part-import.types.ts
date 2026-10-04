@@ -104,6 +104,7 @@ export interface PartKeyRaw {
 export interface SupplierNameRaw {
   _id: { toString(): string };
   name: string;
+  blacklisted?: boolean;
 }
 
 export interface PreviewImportInput {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "../test/server";
-import { decision, failure, serveDashboard, summary } from "../test/dashboard";
+import { dashboardData, decision, failure, serveDashboard, summary } from "../test/dashboard";
 import { signIn } from "../test/parts";
 import { renderApp } from "../test/utils";
 
@@ -13,27 +13,103 @@ const approveR1 = (): Promise<void> =>
 async function openDashboard(): Promise<void> {
   signIn("admin");
   renderApp("/dashboard");
-  await screen.findByRole("link", { name: /Parts in the list/ });
+  await screen.findByRole("link", { name: /Stock value/ });
   await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
 }
 
 describe("dashboard", () => {
-  it("should show the greeting, the four stats in Indian grouping, and the four panels", async () => {
+  it("should show the greeting, four cards with their changes in words, and the panels", async () => {
     serveDashboard();
     await openDashboard();
     expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByText("Welcome back, Asha. 2 requests are waiting for you.")).toBeInTheDocument();
-    const waiting = screen.getByRole("link", { name: /Waiting for approval/ });
+    const value = screen.getByRole("link", { name: /Stock value/ });
+    expect(value).toHaveAttribute("href", "/parts");
+    expect(value).toHaveTextContent("₹17.4L");
+    expect(value).toHaveTextContent("up 12% on last month");
+    const reorder = screen.getByRole("link", { name: /Parts to reorder/ });
+    expect(reorder).toHaveAttribute("href", "/low-stock");
+    expect(reorder).toHaveTextContent("7");
+    expect(reorder).toHaveTextContent("2 out of stock · 5 low");
+    const waiting = screen.getByRole("link", { name: /Requests waiting/ });
     expect(waiting).toHaveAttribute("href", "/requests");
     expect(waiting).toHaveTextContent("Oldest is 3 hours old");
-    expect(screen.getByRole("link", { name: /Low stock \d/ })).toHaveTextContent("1 are out of stock");
-    expect(screen.getByRole("link", { name: /Parts in the list/ })).toHaveTextContent("1,248");
-    expect(screen.getByRole("link", { name: /Parts in the list/ })).toHaveTextContent("Across 12 categories");
-    expect(screen.getByRole("link", { name: /Labels to print/ })).toHaveTextContent("From 4 new parts");
-    for (const name of ["Recent movements", "Low stock", "Invoice inbox"]) {
-      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    const use = screen.getByRole("link", { name: /Consumption this month/ });
+    expect(use).toHaveTextContent("₹1.2L");
+    expect(use).toHaveTextContent("up 24.8% on last month");
+    for (const name of ["Consumption by category", "Stock health", "Runs out soonest", "Needs your approval", "Most used parts"]) {
+      expect(screen.getByRole("heading", { level: 2, name: new RegExp(name) })).toBeInTheDocument();
     }
-    expect(screen.getByText("Proforma")).toBeInTheDocument();
+  });
+
+  it("should give the consumption chart a text summary and a table, and stock health its list in words", async () => {
+    serveDashboard();
+    await openDashboard();
+    expect(screen.getByRole("group", { name: /Consumption by category\. Brakes led with ₹82,000 issued this month\./ })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "View as table" })[0]!);
+    expect(screen.getByRole("rowheader", { name: "Brakes" })).toBeInTheDocument();
+    const health = screen.getByRole("region", { name: "Stock health" });
+    expect(within(health).getByText(/Out of stock/)).toBeInTheDocument();
+    expect(within(health).getByText(/Not moving/)).toBeInTheDocument();
+    expect(within(health).getByText(/6 parts · ₹12,40,000 · 71\.3%/)).toBeInTheDocument();
+    expect(within(health).getByRole("link", { name: /See details/ })).toHaveAttribute("href", "/low-stock");
+  });
+
+  it("should ask for another period from the URL and when the select changes", async () => {
+    const seen = serveDashboard();
+    signIn("admin");
+    renderApp("/dashboard?period=week");
+    await screen.findByRole("link", { name: /Stock value/ });
+    expect(seen.asked[0]).toContain("period=week");
+    await userEvent.selectOptions(screen.getByLabelText("Period"), "quarter");
+    await waitFor(() => expect(seen.asked.some((q) => q.includes("period=quarter"))).toBe(true));
+  });
+
+  it("should filter by category with a chip you can remove", async () => {
+    const seen = serveDashboard();
+    await openDashboard();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await userEvent.selectOptions(screen.getByLabelText("Category"), "Brakes");
+    await waitFor(() => expect(seen.asked.some((q) => q.includes("category=Brakes"))).toBe(true));
+    const chip = await screen.findByRole("button", { name: "Remove filter Category: Brakes" });
+    await userEvent.click(chip);
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Remove filter/ })).not.toBeInTheDocument());
+  });
+
+  it("should list what runs out soonest with the reason, and add it to the order list at the suggested quantity", async () => {
+    serveDashboard();
+    let body: unknown;
+    server.use(
+      http.post("/api/reorders", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ success: true, data: { id: "o1", sku: "SP-0003", partName: "Oil filter", qty: 34, status: "open", requestedBy: "u1", requestedByName: "Asha", onHand: 4, reorderAt: 10, createdAt: "", updatedAt: "" }, error: null, meta: null }, { status: 201 });
+      }),
+    );
+    await openDashboard();
+    const panel = screen.getByRole("region", { name: "Runs out soonest" });
+    expect(within(panel).getByText("Before a delivery")).toBeInTheDocument();
+    expect(within(panel).getByLabelText(/~2 days\. Using about 2\.4 a day/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Add Oil filter to the order list" }));
+    await waitFor(() => expect(body).toEqual({ sku: "SP-0003", qty: 34 }));
+    expect(await screen.findByText("Oil filter is on the order list")).toBeInTheDocument();
+  });
+
+  it("should rank the most used parts with value, trend and days of cover", async () => {
+    serveDashboard();
+    await openDashboard();
+    const table = screen.getByRole("table", { name: /Most used parts/ });
+    const row = within(table).getByRole("rowheader", { name: /Oil filter/ }).closest("tr")!;
+    expect(within(row).getByText("62")).toBeInTheDocument();
+    expect(within(row).getByText("₹7,316")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "More actions for Oil filter" })).toBeInTheDocument();
+  });
+
+  it("should say so in the chart card when nothing has been issued", async () => {
+    serveDashboard({ dashboard: dashboardData({ byCategory: [], mostUsed: [], runsOutSoonest: [] }) });
+    await openDashboard();
+    expect(screen.getByRole("heading", { name: "Nothing issued yet" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No parts issued yet" })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is running down/)).toBeInTheDocument();
   });
 
   it("should say nothing is waiting when there are no requests", async () => {
@@ -109,23 +185,22 @@ describe("dashboard", () => {
     expect(body).toEqual({ reason: "Not needed" });
   });
 
-  it("should keep the other panels and offer Retry when one panel fails", async () => {
+  it("should keep the other panels and offer Retry when the approvals panel fails", async () => {
     serveDashboard();
     let calls = 0;
     server.use(
-      http.get("/api/stock/low", () => {
+      http.get("/api/requests", () => {
         calls += 1;
         return calls === 1
-          ? failure("Can't load low stock.")
+          ? failure("Can't load requests.")
           : HttpResponse.json({ success: true, data: [], error: null, meta: { page: 1, limit: 4, total: 0 } });
       }),
     );
     await openDashboard();
-    expect(await screen.findByText("Can't load low stock.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Recent movements" })).toBeInTheDocument();
-    expect(screen.getByText("Issued to Rahul Verma · 1 min ago")).toBeInTheDocument();
+    expect(await screen.findByText("Can't load requests.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Runs out soonest" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Nothing needs ordering")).toBeInTheDocument();
+    expect(await screen.findByText("No requests waiting")).toBeInTheDocument();
   });
 
   it("should show the empty store state with calm hints and a How it works list", async () => {
@@ -134,8 +209,6 @@ describe("dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Your parts list is empty" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add your first part" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import from an invoice" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Waiting for approval/ })).toHaveTextContent("Nothing to approve");
-    expect(screen.getByRole("link", { name: /Parts in the list/ })).toHaveTextContent("Add your first part");
     expect(screen.getByText("Scan to issue or receive")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Needs your approval" })).not.toBeInTheDocument();
   });
