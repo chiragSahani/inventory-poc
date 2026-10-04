@@ -6,6 +6,8 @@ interface TextFieldProps extends Omit<ComponentProps<"input">, "size"> {
   error?: string;
   mono?: boolean;
   size?: "md" | "lg";
+  /** Shows an asterisk after the label; screen readers hear "required" from the input instead. */
+  requiredMark?: boolean;
 }
 
 export function TextField({
@@ -14,6 +16,7 @@ export function TextField({
   error,
   mono = false,
   size = "md",
+  requiredMark = false,
   className = "",
   ...input
 }: TextFieldProps): ReactElement {
@@ -25,6 +28,11 @@ export function TextField({
     <div className={className}>
       <label htmlFor={id} className="block t-subhead text-(--text-secondary)">
         {label}
+        {requiredMark ? (
+          <span aria-hidden="true" className="text-(--text-brand)">
+            {" *"}
+          </span>
+        ) : null}
       </label>
       <input
         {...input}

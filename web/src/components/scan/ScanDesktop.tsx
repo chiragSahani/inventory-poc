@@ -10,7 +10,7 @@ import { SessionPanel } from "./SessionPanel";
 export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
   const { allowed, mode, session } = scan;
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-12 pt-10 pb-12">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-6 pt-8 pb-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 t-title text-(--text-primary)">Scan</h1>

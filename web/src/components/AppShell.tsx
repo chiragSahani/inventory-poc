@@ -9,7 +9,9 @@ import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Icon, type IconName } from "./ui/Icon";
+import { IconButton } from "./ui/IconButton";
 import { Sidebar } from "./ui/Sidebar";
+import { NavDrawer } from "./sidebar/NavDrawer";
 
 const tabs: { to: string; label: string; icon: IconName; manage?: boolean }[] = [
   { to: "/scan", label: "Scan", icon: "scan" },
@@ -23,12 +25,14 @@ const tabClass = ({ isActive }: { isActive: boolean }): string =>
 export function AppShell(): ReactElement {
   const auth = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const manages = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const summary = useQuery({ ...summaryOptions(), enabled: manages });
   if (auth.status !== "signedIn") return <Outlet />;
   const { user } = auth;
   const waiting = summary.data?.pendingRequests ?? 0;
+  const counts = { requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock };
 
   return (
     <div className="min-h-dvh min-[900px]:flex">
@@ -39,14 +43,18 @@ export function AppShell(): ReactElement {
         Skip to main content
       </a>
       <RouteFocus />
-      <Sidebar
-        user={user}
-        counts={{ requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock }}
-        onSignOut={() => void signOut()}
-      />
+      <Sidebar user={user} counts={counts} onSignOut={() => void signOut()} />
+      <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} user={user} counts={counts} onSignOut={() => void signOut()} />
       <div className="min-w-0 flex-1 pb-[calc(var(--control-lg)+env(safe-area-inset-bottom))] min-[900px]:pb-0">
         {pathname === "/scan" ? null : (
-          <div className="flex items-center px-4 pt-[env(safe-area-inset-top)] min-[900px]:hidden">
+          <div className="flex items-center gap-1 px-2 pt-[env(safe-area-inset-top)] min-[900px]:hidden">
+            <IconButton
+              label="Open menu"
+              icon="menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            />
             <BrandLogo className="my-3 h-7 w-auto" />
           </div>
         )}

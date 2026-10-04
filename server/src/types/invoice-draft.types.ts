@@ -61,6 +61,7 @@ export interface DraftInsertDoc {
   received_from: string;
   status: DraftStatus;
   kind: InvoiceKind;
+  file_id?: string;
 }
 
 export interface CreateDraftResult {

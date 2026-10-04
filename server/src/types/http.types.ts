@@ -13,4 +13,7 @@ export interface Meta {
   totals?: Record<string, number>;
   /** Names that can be picked in a "mechanic" filter. */
   mechanics?: string[];
+  oldestOrderedAt?: string | null;
+  suppliers?: string[];
+  mailbox?: { connected: boolean; lastCheckedAt: string | null };
 }

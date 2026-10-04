@@ -4,8 +4,10 @@ import { markRouteBase } from "../middleware/request-observer.middleware.js";
 import { authRouter } from "./auth.routes.js";
 import { dashboardRouter } from "./dashboard.routes.js";
 import { invoiceDraftsRouter } from "./invoice-draft.routes.js";
+import { invoicesRouter } from "./invoice.routes.js";
 import { issueRequestsRouter } from "./issue-request.routes.js";
 import { labelsRouter } from "./label.routes.js";
+import { lowStockRouter, ordersRouter } from "./low-stock.routes.js";
 import { meRouter } from "./me.routes.js";
 import { partsRouter } from "./part.routes.js";
 import { purchaseOrdersRouter } from "./purchase-order.routes.js";
@@ -36,5 +38,8 @@ apiRouter.use(
   invoiceDraftsRouter,
 );
 apiRouter.use(dashboardRouter);
-apiRouter.use("/users", usersRouter);
+apiRouter.use("/users", markRouteBase("/api/users"), usersRouter);
 apiRouter.use("/reorders", reordersRouter);
+apiRouter.use("/low-stock", markRouteBase("/api/low-stock"), lowStockRouter);
+apiRouter.use("/orders", markRouteBase("/api/orders"), ordersRouter);
+apiRouter.use("/invoices", markRouteBase("/api/invoices"), invoicesRouter);

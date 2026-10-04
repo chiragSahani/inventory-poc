@@ -14,6 +14,7 @@ export interface ReorderRow {
   created_at: Date;
   updated_at: Date;
   part_name?: string;
+  part_no?: string;
   min_stock?: number;
   requester?: string;
   on_hand: number;
@@ -63,6 +64,7 @@ export async function listReorders(
         created_at: 1,
         updated_at: 1,
         part_name: first("$part.name"),
+        part_no: first("$part.part_no"),
         min_stock: first("$part.min_stock"),
         requester: first("$user.name"),
         on_hand: { $ifNull: [first("$ledger.total"), 0] },

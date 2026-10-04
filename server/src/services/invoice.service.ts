@@ -1,0 +1,204 @@
+import type { HydratedDocument } from "mongoose";
+
+import { logger } from "../lib/logger.js";
+import {
+  normaliseSupplierName,
+  totalBeforeTax,
+} from "../mappers/invoice-draft.mapper.js";
+import type { InvoiceDraftDoc } from "../models/InvoiceDraft.js";
+import {
+  hasLiveDuplicate,
+  insertDraft,
+} from "../repositories/invoice-draft.repository.js";
+import {
+  countInvoiceTabs,
+  findInvoice,
+  findInvoiceFile,
+  insertInvoiceFile,
+  listInvoices as listInDb,
+  listOpenProformas,
+  listPartOptions,
+  listSupplierNames,
+  markReplaced,
+  saveLines,
+} from "../repositories/invoice.repository.js";
+import { findPartsByIds } from "../repositories/part.repository.js";
+import { findSettingValue } from "../repositories/setting.repository.js";
+import type {
+  ApplyInput,
+  InvoiceDetailDto,
+  InvoiceListQuery,
+  InvoiceRef,
+  InvoiceRowDto,
+  InvoiceStatus,
+  UploadInput,
+} from "../types/invoice.types.js";
+import { AppError } from "../util/app-error.js";
+import { postInvoice } from "./invoice-posting.service.js";
+import { notStagedError } from "./invoice-draft.service.js";
+
+type Draft = HydratedDocument<InvoiceDraftDoc>;
+
+function statusOf(d: Draft): InvoiceStatus {
+  if (d.status === "posted") return "added";
+  if (d.replaced_by) return "replaced";
+  return d.saved_at ? "saved" : "to-review";
+}
+
+function toRow(d: Draft): InvoiceRowDto {
+  return {
+    id: String(d._id),
+    supplier: d.supplier_name,
+    number: d.invoice_no,
+    type: d.kind === "proforma" ? "proforma" : "tax",
+    receivedAt: d.created_at.toISOString(),
+    items: d.lines.length,
+    amount: d.total_before_tax ? Number(d.total_before_tax.toString()) : 0,
+    status: statusOf(d),
+  };
+}
+
+const toRef = (d: Draft): InvoiceRef => ({
+  id: String(d._id),
+  number: d.invoice_no,
+  receivedAt: d.created_at.toISOString(),
+});
+
+const notFound = (): AppError => new AppError("NOT_FOUND", 404, "Invoice not found.");
+
+async function mailboxStatus(): Promise<{ connected: boolean; lastCheckedAt: string | null }> {
+  const value = (await findSettingValue("mailbox")) as
+    | { connected?: boolean; last_checked_at?: Date }
+    | undefined;
+  return {
+    connected: value?.connected === true,
+    lastCheckedAt: value?.last_checked_at ? new Date(value.last_checked_at).toISOString() : null,
+  };
+}
+
+export async function listInvoices(query: InvoiceListQuery): Promise<{
+  items: InvoiceRowDto[];
+  totals: Record<string, number>;
+  suppliers: string[];
+  mailbox: { connected: boolean; lastCheckedAt: string | null };
+}> {
+  const supplierLc = query.supplier ? normaliseSupplierName(query.supplier) : undefined;
+  const [docs, totals, suppliers, mailbox] = await Promise.all([
+    listInDb(query, supplierLc),
+    countInvoiceTabs(),
+    listSupplierNames(),
+    mailboxStatus(),
+  ]);
+  return { items: docs.map(toRow), totals, suppliers, mailbox };
+}
+
+export async function getInvoice(id: string): Promise<InvoiceDetailDto> {
+  const d = await findInvoice(id);
+  if (!d) throw notFound();
+  const [replacedBy, proformas] = await Promise.all([
+    d.replaced_by ? findInvoice(d.replaced_by) : null,
+    d.kind !== "proforma" && d.status === "staged" ? listOpenProformas(d.supplier_name_lc) : [],
+  ]);
+  const file = d.file_id ? await findInvoiceFile(String(d.file_id)) : null;
+  return {
+    ...toRow(d),
+    lines: d.lines.map((l) => ({
+      description: l.description,
+      partId: l.sku ?? null,
+      qty: l.qty,
+      rate: l.rate ? Number(l.rate.toString()) : null,
+    })),
+    file: file ? { type: file.type } : null,
+    replacedBy: replacedBy ? toRef(replacedBy) : null,
+    proformas: proformas.map(toRef),
+  };
+}
+
+export async function getInvoiceFile(id: string): Promise<{ data: Buffer; type: string }> {
+  const d = await findInvoice(id);
+  const file = d?.file_id ? await findInvoiceFile(String(d.file_id)) : null;
+  if (!file) throw new AppError("NOT_FOUND", 404, "The original file isn't available.");
+  return { data: file.data, type: file.type };
+}
+
+async function assertPartsExist(input: ApplyInput): Promise<void> {
+  const ids = [...new Set(input.lines.flatMap((l) => (l.partId ? [l.partId] : [])))];
+  if (ids.length > 0 && (await findPartsByIds(ids)).length !== ids.length)
+    throw new AppError("NOT_FOUND", 404, "Part not found.");
+}
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export async function applyInvoice(
+  id: string,
+  input: ApplyInput,
+  userId: string,
+): Promise<{ invoice: InvoiceDetailDto; message: string }> {
+  const draft = await findInvoice(id);
+  if (!draft) throw notFound();
+  if (draft.status !== "staged" || draft.replaced_by) throw notStagedError(draft.invoice_no, draft.status);
+  const tax = draft.kind !== "proforma";
+  if (tax && input.lines.some((l) => !l.partId))
+    throw new AppError("UNMATCHED_LINES", 409, "Pick a part for every line first.");
+  await assertPartsExist(input);
+
+  const lines = input.lines.map((l) => ({
+    description: l.description,
+    sku: l.partId,
+    qty: l.qty,
+    rate: l.rate == null ? null : l.rate.toFixed(2),
+  }));
+  const total = totalBeforeTax(input.lines).toFixed(2);
+  if (!(await saveLines(id, lines, total, tax ? undefined : new Date())))
+    throw notStagedError(draft.invoice_no, draft.status);
+
+  if (!tax) {
+    logger.info({ event: "invoice.proforma_saved", id }, "invoice.proforma_saved");
+    return { invoice: await getInvoice(id), message: `Proforma ${draft.invoice_no} saved.` };
+  }
+  await postInvoice({ id, userId });
+  if (input.replaces && !(await markReplaced(input.replaces, id)))
+    logger.warn({ event: "invoice.replace_skipped", id }, "invoice.replace_skipped");
+  return {
+    invoice: await getInvoice(id),
+    message: `${plural(input.lines.length, "item")} added to stock.`,
+  };
+}
+
+export async function uploadInvoice(
+  input: UploadInput,
+): Promise<{ id: string; message: string }> {
+  const supplier = input.supplier.trim();
+  const lc = normaliseSupplierName(supplier);
+  if (await hasLiveDuplicate(lc, input.invoiceNo))
+    throw new AppError(
+      "INVOICE_DUPLICATE",
+      409,
+      `Invoice ${input.invoiceNo} from ${supplier} is already here.`,
+    );
+  const fileId = await insertInvoiceFile({
+    data: input.file.buffer,
+    type: input.file.type,
+    name: input.file.name,
+  });
+  const draft = await insertDraft({
+    supplier_name: supplier,
+    supplier_name_lc: lc,
+    invoice_no: input.invoiceNo,
+    lines: [],
+    total_before_tax: "0.00",
+    received_from: "upload",
+    status: "staged",
+    kind: input.type,
+    file_id: fileId,
+  });
+  logger.info({ event: "invoice.uploaded", id: String(draft._id) }, "invoice.uploaded");
+  return {
+    id: String(draft._id),
+    message: `Invoice ${input.invoiceNo} uploaded. Add its lines to finish.`,
+  };
+}
+
+export async function partOptions(): Promise<{ id: string; name: string; partNo: string | null }[]> {
+  return (await listPartOptions()).map((p) => ({ id: p._id, name: p.name, partNo: p.part_no ?? null }));
+}

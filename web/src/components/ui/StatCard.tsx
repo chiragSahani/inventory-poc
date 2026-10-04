@@ -8,11 +8,11 @@ interface StatCardProps {
   label: string;
   value: number;
   hint: string;
-  tone?: "brand" | "warning";
+  tone?: "brand" | "warning" | "danger";
   href?: string;
 }
 
-const hintTone = { brand: "text-(--text-brand)", warning: "text-(--warning-fg)" } as const;
+const hintTone = { brand: "text-(--text-brand)", warning: "text-(--warning-fg)", danger: "text-(--danger-fg)" } as const;
 
 export function StatCard({ label, value, hint, tone, href }: StatCardProps): ReactElement {
   const body = (
@@ -22,7 +22,7 @@ export function StatCard({ label, value, hint, tone, href }: StatCardProps): Rea
       <p
         className={`m-0 mt-1 flex items-center gap-1 t-subhead ${tone ? hintTone[tone] : "text-(--text-secondary)"}`}
       >
-        {tone === "warning" ? <Icon name="alert" size={14} /> : null}
+        {tone === "warning" || tone === "danger" ? <Icon name="alert" size={14} /> : null}
         {hint}
       </p>
     </>

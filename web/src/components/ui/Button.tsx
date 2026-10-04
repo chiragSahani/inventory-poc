@@ -50,7 +50,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-(--radius-lg) font-[inherit] t-callout font-semibold transition-[background-color,transform] duration-(--motion-fast) ease-(--ease-ui) active:scale-[0.98] ${variants[variant]} ${sizes[size]} ${loading ? "" : disabledStyle} ${className}`}
+      className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-(--radius-lg) font-[inherit] t-callout font-semibold transition-[background-color,transform] duration-(--motion-fast) ease-(--ease-ui) active:scale-[0.98] aria-busy:cursor-progress ${variants[variant]} ${sizes[size]} ${loading ? "" : disabledStyle} ${className}`}
     >
       <span className={`inline-flex items-center gap-2 ${loading ? "invisible" : ""}`}>
         {icon ? <Icon name={icon} size={18} /> : null}

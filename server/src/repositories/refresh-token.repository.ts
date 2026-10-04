@@ -50,3 +50,10 @@ export async function revokeFamily(familyId: string, now: Date): Promise<void> {
     { $set: { revoked_at: now } },
   );
 }
+
+export async function revokeUserTokens(userId: string, now: Date): Promise<void> {
+  await RefreshToken.updateMany(
+    { user_id: userId, revoked_at: null },
+    { $set: { revoked_at: now } },
+  );
+}

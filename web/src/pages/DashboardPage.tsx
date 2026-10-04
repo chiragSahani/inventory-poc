@@ -72,7 +72,7 @@ function Stats({ summary, waiting }: { summary: Summary | undefined; waiting: nu
         label="Labels to print"
         value={summary.labelsToPrint}
         hint={summary.newPartsForLabels > 0 ? `From ${countOf(summary.newPartsForLabels, "new part")}` : "Nothing to print"}
-        href="/parts?printed=false"
+        href="/parts?filter=unprinted"
       />
     </>
   );
@@ -125,7 +125,7 @@ export function DashboardPage(): ReactElement {
       id="main"
       tabIndex={-1}
       aria-busy={summary.isPending}
-      className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-12 min-[900px]:px-12 min-[900px]:pt-10"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>

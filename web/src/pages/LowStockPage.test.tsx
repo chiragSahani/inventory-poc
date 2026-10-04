@@ -1,43 +1,84 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server";
 import { failure } from "../test/dashboard";
 import { signIn } from "../test/parts";
 import { ok } from "../test/scan";
 import { renderApp } from "../test/utils";
-import type { Reorder } from "../lib/reorders";
+import type { LowStockItem } from "../lib/lowStock";
 
-const reorder = (id: string, overrides: Partial<Reorder> = {}): Reorder => ({
-  id,
-  sku: "SP-0001",
-  partName: "Brake pad set, front",
-  qty: 12,
-  status: "open",
-  requestedBy: "u1",
-  requestedByName: "Sam Store",
-  onHand: 1,
+const item = (partId: string, overrides: Partial<LowStockItem> = {}): LowStockItem => ({
+  partId,
+  name: `Part ${partId}`,
+  partNo: `PN-${partId}`,
+  onHand: 2,
   reorderAt: 5,
-  createdAt: new Date(Date.now() - 25 * 60_000).toISOString(),
-  updatedAt: new Date().toISOString(),
+  suggestedQty: 8,
   ...overrides,
 });
 
-function serve(open: Reorder[], ordered: Reorder[] = []): { patches: unknown[] } {
-  const seen = { patches: [] as unknown[] };
+const fanBelt = item("SP-1", {
+  name: "Fan belt",
+  partNo: "FB-220",
+  onHand: 0,
+  reorderAt: 4,
+  suggestedQty: 8,
+});
+const airFilter = item("SP-2", {
+  name: "Air filter",
+  partNo: "AF-1",
+  onHand: 3,
+  reorderAt: 5,
+  suggestedQty: 7,
+});
+
+function serve(
+  toOrder: LowStockItem[],
+  ordered: LowStockItem[] = [],
+): { orders: unknown[]; asked: string[] } {
+  const seen = { orders: [] as unknown[], asked: [] as string[] };
+  const totals = {
+    out: toOrder.filter((i) => i.onHand <= 0).length,
+    low: 0,
+    toOrder: toOrder.length,
+    ordered: ordered.length,
+  };
+  totals.low = totals.toOrder - totals.out;
   server.use(
     http.get("/api/dashboard/summary", () =>
-      ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 }),
+      ok({
+        pendingRequests: 0,
+        oldestPendingAt: null,
+        lowStock: 0,
+        outOfStock: 0,
+        parts: 1,
+        categories: 1,
+        labelsToPrint: 0,
+        newPartsForLabels: 0,
+      }),
     ),
-    http.get("/api/reorders", ({ request }) => {
-      const status = new URL(request.url).searchParams.get("status");
-      const items = status === "ordered" ? ordered : open;
-      return ok(items, { page: 1, limit: items.length, total: items.length });
+    http.get("/api/low-stock", ({ request }) => {
+      const status = new URL(request.url).searchParams.get("status") ?? "";
+      seen.asked.push(status);
+      const items = status === "ordered" ? ordered : toOrder;
+      const oldest = ordered.length ? new Date(Date.now() - 3 * 86_400_000).toISOString() : null;
+      return ok(items, {
+        page: 1,
+        limit: items.length,
+        total: items.length,
+        totals,
+        oldestOrderedAt: oldest,
+      });
     }),
-    http.patch("/api/reorders/:id", async ({ params, request }) => {
-      seen.patches.push({ id: params.id, ...((await request.json()) as object) });
-      return ok(reorder(String(params.id), { status: "ordered" }));
+    http.post("/api/orders", async ({ request }) => {
+      const body = (await request.json()) as { items: unknown[] };
+      seen.orders.push(body);
+      return ok(
+        { ordered: body.items.length, message: `${body.items.length} parts marked as ordered.` },
+        null,
+      );
     }),
   );
   return seen;
@@ -46,90 +87,108 @@ function serve(open: Reorder[], ordered: Reorder[] = []): { patches: unknown[] }
 const writeText = vi.fn<(text: string) => Promise<void>>();
 beforeEach(() => {
   writeText.mockReset().mockResolvedValue(undefined);
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 });
-afterEach(() => localStorage.clear());
 
-async function open(role: "admin" | "manager" | "store" | "mechanic" = "admin"): Promise<void> {
+function open(role: "admin" | "manager" | "store" = "admin", route = "/low-stock"): void {
   signIn(role);
-  renderApp("/low-stock");
+  renderApp(route);
 }
 
+const preview = (): HTMLElement =>
+  within(screen.getByRole("region", { name: "Message to the owner" })).getByText(/Accretion|Pick parts/);
+
 describe("low stock page", () => {
-  it("should list what the store asked to order, with quantity, who asked and the note", async () => {
-    serve([reorder("r1", { note: "Customer waiting" }), reorder("r2", { sku: "SP-0002", partName: "Oil filter", qty: 6 })]);
-    await open("store");
+  it("should show the counts, put out-of-stock parts first and select them by default", async () => {
+    serve([fanBelt, airFilter], [item("SP-9", { orderedQty: 4, orderedAt: new Date().toISOString() })]);
+    open();
     expect(await screen.findByRole("heading", { level: 1, name: "Low stock" })).toBeInTheDocument();
-    const panel = await screen.findByRole("region", { name: "To order" });
-    expect(within(panel).getByText("Brake pad set, front")).toBeInTheDocument();
-    expect(within(panel).getAllByText(/asked by Sam Store · 25 min ago/)).toHaveLength(2);
-    expect(within(panel).getByText("Customer waiting")).toBeInTheDocument();
-    expect(within(panel).getByText("order 12")).toBeInTheDocument();
+    expect(await screen.findByText("Order these first")).toBeInTheDocument();
+    expect(screen.getByText("Oldest ordered 3 days ago")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /To order/ })).toHaveTextContent("2");
+    expect(screen.getByRole("tab", { name: /Ordered/ })).toHaveTextContent("1");
+
+    expect(screen.getByRole("checkbox", { name: "Select Fan belt" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select Air filter" })).not.toBeChecked();
+    expect(screen.getAllByText("Out of stock").length).toBeGreaterThan(0);
   });
 
-  it("should say nothing needs ordering when the list is empty, and disable Copy list", async () => {
-    serve([]);
-    await open();
-    expect(await screen.findByText("Nothing to order right now.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copy list" })).toBeDisabled();
-  });
-
-  it("should copy the list as plain text for WhatsApp", async () => {
-    serve([reorder("r1", { note: "Customer waiting" }), reorder("r2", { sku: "SP-0002", partName: "Oil filter", qty: 1248 })]);
-    await open("store");
-    await screen.findByText("Oil filter");
-    await userEvent.click(screen.getByRole("button", { name: "Copy list" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
-    expect(writeText).toHaveBeenCalledWith(
-      "To order (2):\n- 12 × Brake pad set, front (SP-0001), Customer waiting\n- 1,248 × Oil filter (SP-0002)",
+  it("should prefill the order quantity with the suggestion and build the message from what is picked", async () => {
+    serve([fanBelt, airFilter]);
+    open();
+    const user = userEvent.setup();
+    expect(await screen.findByRole("spinbutton", { name: "Order quantity for Fan belt" })).toHaveValue(8);
+    expect(screen.getByRole("spinbutton", { name: "Order quantity for Air filter" })).toHaveValue(7);
+    expect(preview().textContent).toBe(
+      "Accretion Industries – parts to order (1)\n\n1. Fan belt × 8\n   FB-220",
     );
-    expect(await screen.findByRole("status")).toHaveTextContent("List copied");
+
+    await user.click(screen.getByRole("checkbox", { name: "Select Air filter" }));
+    const qty = screen.getByRole("spinbutton", { name: "Order quantity for Air filter" });
+    await user.clear(qty);
+    await user.type(qty, "12");
+    expect(preview().textContent).toBe(
+      "Accretion Industries – parts to order (2)\n\n1. Fan belt × 8\n   FB-220\n2. Air filter × 12\n   AF-1",
+    );
   });
 
-  it("should say when the list could not be copied", async () => {
-    serve([reorder("r1")]);
-    writeText.mockRejectedValue(new Error("denied"));
-    await open();
-    await screen.findByText("Brake pad set, front");
-    await userEvent.click(screen.getByRole("button", { name: "Copy list" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Couldn't copy the list");
+  it("should copy the list and say where to paste it", async () => {
+    serve([fanBelt, airFilter]);
+    open("store");
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await user.click(await screen.findByRole("button", { name: "Copy list" }));
+    expect(writeText).toHaveBeenCalledWith("Accretion Industries – parts to order (1)\n\n1. Fan belt × 8\n   FB-220");
+    expect(await screen.findByText("List copied. Paste it in WhatsApp or an email.")).toHaveAttribute("role", "status");
   });
 
-  it("should let admin and manager mark a request ordered or dismiss it", async () => {
-    const seen = serve([reorder("r1")]);
-    await open("manager");
-    await userEvent.click(await screen.findByRole("button", { name: "Mark Brake pad set, front as ordered" }));
-    await waitFor(() => expect(seen.patches).toEqual([{ id: "r1", status: "ordered" }]));
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss Brake pad set, front" }));
-    await waitFor(() => expect(seen.patches).toHaveLength(2));
-    expect(seen.patches[1]).toEqual({ id: "r1", status: "dismissed" });
+  it("should mark the picked parts as ordered with their quantities", async () => {
+    const seen = serve([fanBelt, airFilter]);
+    open("manager");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("checkbox", { name: "Select all parts" }));
+    await user.click(screen.getByRole("button", { name: "Mark as ordered" }));
+    await waitFor(() =>
+      expect(seen.orders).toEqual([
+        {
+          items: [
+            { partId: "SP-1", qty: 8 },
+            { partId: "SP-2", qty: 7 },
+          ],
+        },
+      ]),
+    );
+    expect(await screen.findByText("2 parts marked as ordered.")).toBeInTheDocument();
   });
 
-  it("should not show the store any buttons to order or dismiss", async () => {
-    serve([reorder("r1")]);
-    await open("store");
-    await screen.findByText("Brake pad set, front");
-    expect(screen.queryByRole("button", { name: /^Mark|^Dismiss/ })).not.toBeInTheDocument();
+  it("should not offer Mark as ordered to the store, who can't order", async () => {
+    serve([fanBelt]);
+    open("store");
+    expect(await screen.findByRole("button", { name: "Copy list" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark as ordered" })).not.toBeInTheDocument();
   });
 
-  it("should show an On order list when something has been ordered", async () => {
-    serve([reorder("r1")], [reorder("r9", { partName: "Fan belt", status: "ordered" })]);
-    await open();
-    const panel = await screen.findByRole("region", { name: "On order" });
-    expect(within(panel).getByText("Fan belt")).toBeInTheDocument();
-    expect(within(panel).getByText("Ordered")).toBeInTheDocument();
-  });
-
-  it("should show an error with Retry when the list fails to load", async () => {
+  it("should say nothing needs ordering when every part is above its level", async () => {
     serve([]);
-    server.use(http.get("/api/reorders", () => failure("Can't load the list.")));
-    await open();
-    expect(await screen.findByText("Can't load the list.")).toBeInTheDocument();
+    open();
+    expect(await screen.findByRole("heading", { name: "Nothing to order" })).toBeInTheDocument();
+    expect(screen.getByText("Every part is above its reorder level.")).toBeInTheDocument();
   });
 
-  it("should send a mechanic to the scanner", async () => {
-    serve([]);
-    await open("mechanic");
-    expect(await screen.findByRole("heading", { name: "Scan" })).toBeInTheDocument();
+  it("should open the Ordered tab from the URL and keep the tab in the URL", async () => {
+    const seen = serve(
+      [fanBelt],
+      [item("SP-9", { name: "Clutch plate", orderedQty: 4, orderedAt: new Date().toISOString() })],
+    );
+    open("admin", "/low-stock?tab=ordered");
+    expect(await screen.findByText("Clutch plate")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Ordered/ })).toHaveAttribute("aria-selected", "true");
+    expect(seen.asked).toContain("ordered");
+  });
+
+  it("should show the error with a retry when the list can't load", async () => {
+    server.use(http.get("/api/low-stock", () => failure("Couldn't load low stock.")));
+    open();
+    expect(await screen.findByText("Couldn't load low stock.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 });

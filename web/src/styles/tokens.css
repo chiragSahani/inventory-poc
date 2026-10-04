@@ -76,7 +76,12 @@
   --motion-fast: 120ms;
   --motion-toggle: 200ms;
   --ease-ui: cubic-bezier(0.2, 0, 0.2, 1);
-  --sidebar-width: 248px;
+  --sidebar-width: 240px;
+  --sidebar-width-collapsed: 72px;
+  /* Page content width: 1200px beside the open sidebar, plus the 168px the collapsed one gives back. */
+  --content-max: 1200px;
+  --bg-subtle: var(--bg-sunken);
+  --text-tertiary: var(--text-secondary);
   --text-empty: 600 22px/28px var(--font-ui);
   --text-numeral: 700 32px/36px var(--font-ui);
   --icon-size: 24px;
@@ -107,4 +112,8 @@
   --ok-text: var(--success-fg);
   --neutral-bg: var(--bg-muted);
   --shadow-card: var(--elevation-1);
+}
+
+html[data-sidebar="collapsed"] {
+  --content-max: 1368px;
 }

@@ -154,7 +154,7 @@ export function RequestsPage(): ReactElement {
   };
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-12 min-[900px]:px-12 min-[900px]:pt-10">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header>
         <h1 className="m-0 t-title text-(--text-primary)">Requests</h1>
         <p className="m-0 mt-1 t-body text-(--text-secondary)">{subtitle(waiting, summary?.oldestPendingAt)}</p>

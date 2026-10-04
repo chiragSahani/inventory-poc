@@ -8,12 +8,12 @@ const initials = (name: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-export function Avatar({ name }: { name: string }): ReactElement {
+export function Avatar({ name, small = false }: { name: string; small?: boolean }): ReactElement {
   return (
     <span
       role="img"
       aria-label={name}
-      className="inline-grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead text-(--text-primary)"
+      className={`inline-grid ${small ? "size-8" : "size-(--control-sm)"} shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead text-(--text-primary)`}
     >
       <span aria-hidden="true">{initials(name)}</span>
     </span>

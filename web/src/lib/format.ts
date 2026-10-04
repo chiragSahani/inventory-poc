@@ -45,3 +45,12 @@ export function whenOf(when: string | Date, now: Date = new Date()): string {
 
 export const isOlderThanADay = (when: string | Date, now: Date = new Date()): boolean =>
   now.getTime() - new Date(when).getTime() >= DAY;
+
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
+
+// "₹1,24,800" or "₹1,250.50".
+export const formatRupees = (n: number): string => rupees.format(n);
+
+// "4 Oct 2026".
+export const formatDate = (when: string | Date): string =>
+  new Date(when).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });

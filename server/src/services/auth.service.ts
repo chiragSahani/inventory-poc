@@ -10,6 +10,7 @@ import {
   findByPhoneWithPasswordHash,
   findUserById,
 } from "../repositories/user.repository.js";
+import { touchLastActive } from "../repositories/user-admin.repository.js";
 import { AppError } from "../util/app-error.js";
 import {
   beginAttempt,
@@ -56,6 +57,7 @@ export async function issueSession(
   keepSignedIn: boolean,
 ): Promise<IssuedSession> {
   const refresh = await issueRefreshToken(String(user._id), keepSignedIn);
+  await touchLastActive(String(user._id), new Date());
   return sessionFor(user, refresh);
 }
 
@@ -120,6 +122,7 @@ export async function refreshSession(
     await revokeRefreshFamily(rotated.familyId);
     throw unauthorized();
   }
+  await touchLastActive(rotated.userId, new Date());
   return sessionFor(user, rotated);
 }
 

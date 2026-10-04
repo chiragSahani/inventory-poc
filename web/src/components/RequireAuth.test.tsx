@@ -39,7 +39,8 @@ describe("route guards", () => {
     signedInAs("manager");
     renderApp("/requests");
     await screen.findByRole("heading", { name: "Requests" });
-    await userEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0]!);
+    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(await screen.findByLabelText("Email")).toBeInTheDocument();
     expect(getAccessToken()).toBeNull();
   });

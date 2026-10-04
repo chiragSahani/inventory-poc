@@ -1,19 +1,45 @@
-import { Router } from "express";
-import { z } from "zod";
+import { Router, type NextFunction, type Request, type Response } from "express";
 
-import { mechanicsController } from "../controllers/scan.controller.js";
+import {
+  inviteUserController,
+  patchUserController,
+  resendLinkController,
+  usersIndexController,
+} from "../controllers/user-admin.controller.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
+import { emptyBodySchema } from "../validators/common.validator.js";
+import {
+  directoryQuerySchema,
+  inviteSchema,
+  patchUserSchema,
+  pickerQuerySchema,
+} from "../validators/user-admin.validator.js";
 
 export const usersRouter = Router();
 
-// Only mechanics are listed: this feeds the "Issue to" picker, not a user directory.
-const querySchema = z.object({ role: z.literal("mechanic") });
+const admin = requireRole("admin");
+const directoryQuery = validate(directoryQuerySchema, "query");
+const pickerQuery = validate(pickerQuerySchema, "query");
+
+// The admin gets the user directory; other staff only the active mechanics for the "Issue to" picker.
+function indexQuery(req: Request, res: Response, next: NextFunction): void {
+  (req.user?.role === "admin" ? directoryQuery : pickerQuery)(req, res, next);
+}
+
+usersRouter.use(requireAuth);
 
 usersRouter.get(
   "/",
-  requireAuth,
   requireRole("admin", "manager", "store"),
-  validate(querySchema, "query"),
-  mechanicsController,
+  indexQuery,
+  usersIndexController,
 );
+usersRouter.post("/invite", admin, validate(inviteSchema, "body"), inviteUserController);
+usersRouter.post(
+  "/:id/resend",
+  admin,
+  validate(emptyBodySchema, "body"),
+  resendLinkController,
+);
+usersRouter.patch("/:id", admin, validate(patchUserSchema, "body"), patchUserController);

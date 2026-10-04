@@ -42,6 +42,9 @@ const invoiceDraftSchema = new Schema(
       default: "unknown",
     },
     read_at: { type: Date, default: null },
+    saved_at: { type: Date },
+    replaced_by: { type: String },
+    file_id: { type: Schema.Types.ObjectId, ref: "InvoiceFile" },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },

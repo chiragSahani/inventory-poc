@@ -3,10 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { homeFor, refresh, useAuth } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
-import { EmptyPage } from "./pages/EmptyPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LowStockPage } from "./pages/LowStockPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
+import { InvoiceReviewPage } from "./pages/InvoiceReviewPage";
+import { InvitePage } from "./pages/InvitePage";
+import { UsersPage } from "./pages/UsersPage";
 import { ScanPage } from "./pages/ScanPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { PartsPage } from "./pages/PartsPage";
@@ -32,6 +34,7 @@ export function AppRoutes(): ReactElement {
     <ToastProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/invite/:token" element={<InvitePage />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
             <Route
@@ -47,6 +50,14 @@ export function AppRoutes(): ReactElement {
               element={
                 <RequireRole roles={["admin", "manager"]}>
                   <InvoicesPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/invoices/:id"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <InvoiceReviewPage />
                 </RequireRole>
               }
             />
@@ -73,7 +84,7 @@ export function AppRoutes(): ReactElement {
               path="/users"
               element={
                 <RequireRole roles={["admin"]}>
-                  <EmptyPage title="Users" note="People who can sign in will show up here." />
+                  <UsersPage />
                 </RequireRole>
               }
             />

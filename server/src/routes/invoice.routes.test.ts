@@ -1,0 +1,119 @@
+import { Types } from "mongoose";
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+
+import { app } from "../app.js";
+import { signToken } from "../lib/jwt.js";
+import { InvoiceDraft } from "../models/InvoiceDraft.js";
+import { Part } from "../models/Part.js";
+import { Setting } from "../models/Setting.js";
+import { StockMove } from "../models/StockMove.js";
+import type { Role } from "../types/auth.types.js";
+
+const userId = new Types.ObjectId();
+const auth = async (role: Role): Promise<string> => `Bearer ${await signToken(userId.toHexString(), role)}`;
+const get = async (path: string, role: Role = "admin"): Promise<request.Response> =>
+  request(app).get(path).set("Authorization", await auth(role));
+const post = async (path: string, body: object, role: Role = "admin"): Promise<request.Response> =>
+  request(app).post(path).set("Authorization", await auth(role)).send(body);
+
+async function draft(no: string, kind: "tax" | "proforma" | "unknown", extra: Record<string, unknown> = {}): Promise<string> {
+  const doc = await InvoiceDraft.create({
+    supplier_name: "Bosch India",
+    supplier_name_lc: "bosch india",
+    invoice_no: no,
+    kind,
+    lines: [{ description: "Brake pad", sku: null, qty: 4, rate: "250.00" }],
+    total_before_tax: "1000.00",
+    received_from: "app",
+    ...extra,
+  });
+  return String(doc._id);
+}
+
+const numbers = (res: request.Response): string[] => res.body.data.map((i: { number: string }) => i.number);
+
+describe("GET /api/invoices", () => {
+  it("should filter by type, keep tab counts and say whether the mailbox is connected", async () => {
+    await draft("T-1", "tax");
+    await draft("U-1", "unknown");
+    await draft("P-1", "proforma");
+    await draft("T-0", "tax", { status: "posted" });
+    await draft("X-1", "tax", { status: "rejected" });
+    await Setting.create({ _id: "mailbox", value: { connected: true, last_checked_at: new Date("2026-10-04T10:00:00Z") } });
+
+    expect(numbers(await get("/api/invoices?type=proforma")).sort()).toEqual(["P-1"]);
+    expect(numbers(await get("/api/invoices?type=tax")).sort()).toEqual(["T-0", "T-1", "U-1"]);
+    const review = await get("/api/invoices?status=to-review");
+    expect(numbers(review).sort()).toEqual(["P-1", "T-1", "U-1"]);
+    expect(review.body.meta.totals).toEqual({ "to-review": 3, tax: 3, proforma: 1, all: 4 });
+    expect(review.body.meta.mailbox).toEqual({ connected: true, lastCheckedAt: "2026-10-04T10:00:00.000Z" });
+    expect(review.body.data[0]).toMatchObject({ supplier: "Bosch India", items: 1, amount: 1000 });
+  });
+
+  it("should search supplier or number and keep mechanics and store out", async () => {
+    await draft("T-77", "tax");
+    expect(numbers(await get("/api/invoices?q=t-7"))).toEqual(["T-77"]);
+    expect(numbers(await get("/api/invoices?supplier=Bosch%20India"))).toEqual(["T-77"]);
+    expect((await get("/api/invoices", "store")).status).toBe(403);
+  });
+});
+
+describe("POST /api/invoices/:id/apply", () => {
+  it("should add a tax invoice to stock and mark the proforma it replaces", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad" });
+    const proforma = await draft("P-1", "proforma");
+    const tax = await draft("T-1", "tax");
+    const detail = await get(`/api/invoices/${tax}`);
+    expect(detail.body.data.proformas.map((p: { id: string }) => p.id)).toEqual([proforma]);
+
+    const res = await post(`/api/invoices/${tax}/apply`, {
+      lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250 }],
+      replaces: proforma,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.data.message).toBe("1 item added to stock.");
+    expect(res.body.data.invoice.status).toBe("added");
+    expect((await StockMove.find({ sku: "SP-1" })).map((m) => m.qty)).toEqual([4]);
+    const replaced = await get(`/api/invoices/${proforma}`);
+    expect(replaced.body.data).toMatchObject({ status: "replaced", replacedBy: { id: tax, number: "T-1" } });
+  });
+
+  it("should need a part on every tax line, but save a proforma as it is without touching stock", async () => {
+    const tax = await draft("T-1", "tax");
+    const unmatched = await post(`/api/invoices/${tax}/apply`, { lines: [{ description: "X", partId: null, qty: 1, rate: null }] });
+    expect(unmatched.status).toBe(409);
+
+    const proforma = await draft("P-1", "proforma");
+    const saved = await post(`/api/invoices/${proforma}/apply`, { lines: [{ description: "X", partId: null, qty: 2, rate: 10 }] });
+    expect(saved.body.data.invoice).toMatchObject({ status: "saved", amount: 20 });
+    expect(await StockMove.countDocuments()).toBe(0);
+    expect((await post(`/api/invoices/${proforma}/apply`, { lines: [] }, "manager")).status).toBe(403);
+  });
+});
+
+describe("POST /api/invoices/upload", () => {
+  it("should keep the file, create an invoice to review and refuse files that are not PDFs or photos", async () => {
+    const pdf = Buffer.from("%PDF-1.7\n%test\n");
+    const res = await request(app)
+      .post("/api/invoices/upload")
+      .set("Authorization", await auth("manager"))
+      .field("supplier", "Bosch India")
+      .field("invoiceNo", "T-9")
+      .field("type", "tax")
+      .attach("file", pdf, "t9.pdf");
+    expect(res.status).toBe(201);
+    const file = await get(`/api/invoices/${res.body.data.id}/file`);
+    expect(file.headers["content-type"]).toContain("application/pdf");
+    expect((await get(`/api/invoices/${res.body.data.id}`)).body.data).toMatchObject({ status: "to-review", items: 0, file: { type: "application/pdf" } });
+
+    const bad = await request(app)
+      .post("/api/invoices/upload")
+      .set("Authorization", await auth("admin"))
+      .field("supplier", "Bosch India")
+      .field("invoiceNo", "T-10")
+      .field("type", "tax")
+      .attach("file", Buffer.from("<html>"), "evil.pdf");
+    expect(bad.body.error.code).toBe("UNSUPPORTED_FILE");
+  });
+});

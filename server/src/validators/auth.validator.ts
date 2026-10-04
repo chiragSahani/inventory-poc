@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const emailField = z
+export const emailField = z
   .string()
   .trim()
   .toLowerCase()

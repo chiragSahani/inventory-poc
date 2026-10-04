@@ -65,8 +65,10 @@ dashboardRouter.get(
   validate(movementsQuerySchema, "query"),
   movementsController,
 );
+// The dashboard inbox asks with ?unread=; anything else is the Invoices page (invoice.routes.ts).
 dashboardRouter.get(
   "/invoices",
+  (req, _res, next) => next(req.query.unread === undefined ? "route" : undefined),
   ...guard,
   validate(inboxQuerySchema, "query"),
   inboxController,

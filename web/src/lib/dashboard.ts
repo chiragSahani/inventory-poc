@@ -111,12 +111,6 @@ export const inboxOptions = () =>
     ...live,
   });
 
-export const allInvoicesOptions = () =>
-  queryOptions({
-    queryKey: ["invoices", "all"],
-    queryFn: () => getJson<List<InboxInvoice>>("/api/invoices?unread=false&limit=50"),
-  });
-
 export const approveRequest = (id: string): Promise<Decision> =>
   sendJson<Decision>(`/api/requests/${encodeURIComponent(id)}/approve`, "POST", {});
 

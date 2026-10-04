@@ -1,90 +1,94 @@
-import type { ReactElement } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Link } from "react-router-dom";
 import type { Role } from "../../lib/auth";
-import { BrandLogo } from "../Brand";
-import { Avatar } from "./Avatar";
-import { Icon, type IconName } from "./Icon";
+import { useSidebar } from "../../hooks/useSidebar";
+import { BrandLogo, BrandMark } from "../Brand";
+import { NavList, type NavCounts } from "../sidebar/NavList";
+import { UserMenu } from "../sidebar/UserMenu";
 import { IconButton } from "./IconButton";
-
-export interface NavItem {
-  to: string;
-  label: string;
-  icon: IconName;
-  roles?: Role[];
-}
-
-export const navItems: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "manager"] },
-  { to: "/scan", label: "Scan", icon: "scan" },
-  { to: "/requests", label: "Requests", icon: "requests", roles: ["admin", "manager"] },
-  { to: "/parts", label: "Parts", icon: "parts" },
-  { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"] },
-  { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"] },
-  { to: "/users", label: "Users", icon: "users", roles: ["admin"] },
-];
+import { Tooltip } from "./Tooltip";
 
 interface SidebarProps {
   user: { name: string; role: Role };
   /** Count pills only where there is work to do. */
-  counts?: { requests?: number; lowStock?: number };
+  counts?: NavCounts;
   onSignOut: () => void;
 }
 
-const link = ({ isActive }: { isActive: boolean }): string =>
-  `flex min-h-(--control-md) items-center gap-3 rounded-(--radius-lg) px-3 t-body no-underline transition-colors duration-(--motion-fast) ease-(--ease-ui) ${isActive ? "bg-(--bg-surface) font-semibold text-(--text-brand) shadow-e1" : "text-(--text-primary) hover:bg-(--bg-hover)"}`;
+const PEEK_AFTER_MS = 400;
+const LABEL = "Accretion Industries, go to dashboard";
 
-function Pill({ count, tone }: { count: number; tone: "red" | "amber" }): ReactElement {
-  const style = tone === "red" ? "bg-(--action-primary) text-(--text-inverse)" : "bg-(--warning-bg) text-(--warning-fg)";
-  return (
-    <span className={`ml-auto rounded-full px-2 t-footnote font-semibold tabular ${style}`}>
-      <span aria-hidden="true">{count}</span>
-      <span className="sr-only">{count} waiting</span>
-    </span>
-  );
-}
-
-const roleLabel = (role: string): string => role.charAt(0).toUpperCase() + role.slice(1);
-
+// 240px with labels, 72px with icons. While collapsed, resting the mouse on the rail for 400ms opens it as an
+// overlay without moving the page; leaving it or pressing Escape closes it again. Never on touch.
 export function Sidebar({ user, counts = {}, onSignOut }: SidebarProps): ReactElement {
-  const pills: Record<string, ReactElement | null> = {
-    "/requests": counts.requests ? <Pill count={counts.requests} tone="red" /> : null,
-    "/low-stock": counts.lowStock ? <Pill count={counts.lowStock} tone="amber" /> : null,
+  const { collapsed, toggle, announcement } = useSidebar();
+  const [peek, setPeek] = useState(false);
+  const timer = useRef(0);
+  const peeking = collapsed && peek;
+  const compact = collapsed && !peek;
+
+  const stop = (): void => {
+    window.clearTimeout(timer.current);
+    setPeek(false);
   };
+  useEffect(() => {
+    if (!peek) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") stop();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [peek]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const toggleButton = (
+    <Tooltip label={`${toggleLabel} · [`}>
+      <IconButton
+        label={toggleLabel}
+        icon="sidebar"
+        aria-expanded={!collapsed}
+        aria-controls="app-sidebar"
+        onClick={() => {
+          stop();
+          toggle();
+        }}
+        className="size-8"
+      />
+    </Tooltip>
+  );
+
   return (
-    <nav
-      aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r border-(--border-subtle) bg-(--bg-sunken) p-4 min-[900px]:flex"
+    <div
+      className={`relative z-40 hidden shrink-0 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] min-[900px]:block ${collapsed ? "w-(--sidebar-width-collapsed)" : "w-(--sidebar-width)"}`}
     >
-      <div className="px-3 pt-2 pb-6">
-        <BrandLogo className="h-auto w-44" />
-      </div>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {navItems
-          .filter((i) => !i.roles || i.roles.includes(user.role))
-          .map((i) => (
-            <li key={i.to}>
-              <NavLink to={i.to} className={link}>
-                <Icon name={i.icon} />
-                {i.label}
-                {pills[i.to]}
-              </NavLink>
-            </li>
-          ))}
-      </ul>
-      <div
-        role="group"
-        aria-label={`Signed in as ${user.name}, ${roleLabel(user.role)}`}
-        className="mt-auto flex items-center gap-3 border-t border-(--border-subtle) px-3 pt-4"
+      <aside
+        id="app-sidebar"
+        aria-label="Sidebar"
+        onPointerEnter={(e) => {
+          if (!collapsed || e.pointerType !== "mouse") return;
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setPeek(true), PEEK_AFTER_MS);
+        }}
+        onPointerLeave={stop}
+        className={`sticky top-0 flex h-dvh flex-col overflow-hidden border-r border-(--border-default) bg-(--bg-surface) transition-[width,box-shadow] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${peeking ? "w-(--sidebar-width) shadow-e2" : "w-full"}`}
       >
-        <Avatar name={user.name} />
-        <div className="min-w-0 flex-1">
-          <p title={user.name} className="m-0 line-clamp-2 break-words t-callout font-semibold text-(--text-primary)">
-            {user.name}
-          </p>
-          <p className="m-0 t-footnote text-(--text-secondary) capitalize">{user.role}</p>
+        <div className={compact ? "flex flex-col items-center gap-2 px-3 pt-4 pb-2" : "flex h-16 shrink-0 items-center justify-between gap-2 px-4"}>
+          <Link to="/dashboard" aria-label={LABEL} className="inline-flex rounded-(--radius-md)">
+            {compact ? <BrandMark className="size-8" /> : <BrandLogo className="h-auto w-[152px]" />}
+          </Link>
+          {toggleButton}
         </div>
-        <IconButton label="Sign out" icon="signOut" onClick={onSignOut} />
+
+        <NavList role={user.role} counts={counts} collapsed={compact} fade={announcement !== "" || peeking} />
+
+        <div className={`shrink-0 border-t border-(--border-subtle) px-3 py-3`}>
+          <UserMenu user={user} collapsed={compact} fade={announcement !== "" || peeking} onSignOut={onSignOut} />
+        </div>
+      </aside>
+      <div aria-live="polite" className="sr-only">
+        {announcement}
       </div>
-    </nav>
+    </div>
   );
 }

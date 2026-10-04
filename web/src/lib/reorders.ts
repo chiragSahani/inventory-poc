@@ -1,7 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getJson, sendJson } from "./http";
 import type { List } from "./dashboard";
-import { formatNumber } from "./format";
 
 export type ReorderStatus = "open" | "ordered" | "dismissed" | "received";
 
@@ -40,12 +39,3 @@ export const requestReorder = (sku: string): Promise<Reorder> => sendJson<Reorde
 
 export const setReorderStatus = (id: string, status: "ordered" | "dismissed"): Promise<Reorder> =>
   sendJson<Reorder>(`/api/reorders/${encodeURIComponent(id)}`, "PATCH", { status });
-
-// Plain text, one line per part, ready to paste into WhatsApp.
-export function reorderText(items: Reorder[]): string {
-  const lines = items.map((r) => {
-    const note = r.note ? `, ${r.note}` : "";
-    return `- ${formatNumber(r.qty)} × ${r.partName} (${r.sku})${note}`;
-  });
-  return [`To order (${items.length}):`, ...lines].join("\n");
-}

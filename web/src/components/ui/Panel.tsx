@@ -13,12 +13,14 @@ interface PanelProps {
   busy?: boolean;
   /** Replaces the rows, e.g. an inline error with a Retry action. */
   alert?: ReactNode;
+  /** Free content in place of the row list, e.g. a preview or a form. */
+  content?: ReactNode;
   /** A summary line under the rows. */
   footer?: ReactNode;
   children?: ReactNode;
 }
 
-export function Panel({ title, count, link, emptyText, busy, alert, footer, children }: PanelProps): ReactElement {
+export function Panel({ title, count, link, emptyText, busy, alert, content, footer, children }: PanelProps): ReactElement {
   const id = useId();
   const list = (
     <ul className="m-0 mt-1 list-none divide-y divide-(--border-subtle) border-t border-(--border-subtle) p-0">
@@ -26,7 +28,7 @@ export function Panel({ title, count, link, emptyText, busy, alert, footer, chil
     </ul>
   );
   const message = <p className="m-0 px-5 pt-1 pb-6 t-callout text-(--text-secondary)">{emptyText}</p>;
-  const body = alert ?? (emptyText ? message : list);
+  const body = alert ?? content ?? (emptyText ? message : list);
   return (
     <Card as="section" aria-labelledby={id} aria-busy={busy}>
       <header className="flex min-h-(--control-md) items-center justify-between gap-3 px-5 pt-3">

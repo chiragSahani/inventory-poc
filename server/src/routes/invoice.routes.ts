@@ -1,0 +1,42 @@
+import { Router } from "express";
+
+import {
+  applyInvoiceController,
+  getInvoiceController,
+  invoiceFileController,
+  listInvoicesController,
+  partOptionsController,
+  uploadInvoiceController,
+} from "../controllers/invoice.controller.js";
+import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
+import { uploadInvoiceFile } from "../middleware/invoice-upload.middleware.js";
+import { validate } from "../middleware/validate.middleware.js";
+import {
+  applyInvoiceSchema,
+  invoiceListQuerySchema,
+  uploadInvoiceSchema,
+} from "../validators/invoice.validator.js";
+
+export const invoicesRouter = Router();
+
+const staff = requireRole("admin", "manager");
+
+invoicesRouter.use(requireAuth);
+
+invoicesRouter.get("/", staff, validate(invoiceListQuerySchema, "query"), listInvoicesController);
+invoicesRouter.get("/part-options", staff, partOptionsController);
+invoicesRouter.post(
+  "/upload",
+  staff,
+  uploadInvoiceFile,
+  validate(uploadInvoiceSchema, "multipart"),
+  uploadInvoiceController,
+);
+invoicesRouter.get("/:id", staff, getInvoiceController);
+invoicesRouter.get("/:id/file", staff, invoiceFileController);
+invoicesRouter.post(
+  "/:id/apply",
+  requireRole("admin"),
+  validate(applyInvoiceSchema, "body"),
+  applyInvoiceController,
+);

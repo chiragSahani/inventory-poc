@@ -11,11 +11,14 @@ import {
 import {
   codeSendLimiter,
   codeVerifyLimiter,
+  inviteAcceptLimiter,
   loginLimiter,
   refreshLimiter,
 } from "../middleware/rate-limit.middleware.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
+import { acceptInviteController } from "../controllers/user-admin.controller.js";
+import { acceptInviteSchema } from "../validators/user-admin.validator.js";
 import {
   loginSchema,
   sendCodeSchema,
@@ -45,3 +48,9 @@ authRouter.post(
 authRouter.post("/refresh", refreshLimiter, refreshController);
 authRouter.post("/logout", logoutController);
 authRouter.get("/me", requireAuth, meController);
+authRouter.post(
+  "/invite/accept",
+  inviteAcceptLimiter,
+  validate(acceptInviteSchema, "body"),
+  acceptInviteController,
+);
