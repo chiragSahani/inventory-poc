@@ -16,3 +16,8 @@ design/
 # misc
 *.log
 .DS_Store
+
+# graphify (rebuilt locally by git hook)
+graphify-out/
+
+CLAUDE.md
