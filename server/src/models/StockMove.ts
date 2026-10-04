@@ -1,5 +1,7 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { announceMovement } from "../lib/movement-events.js";
+
 const stockMoveSchema = new Schema(
   {
     sku: { type: String, required: true },
@@ -13,7 +15,7 @@ const stockMoveSchema = new Schema(
     },
     type: {
       type: String,
-      enum: ["opening", "receive", "issue", "return", "adjust", "reversal"],
+      enum: ["opening", "receive", "issue", "return", "adjust", "reversal", "count", "transfer"],
       required: true,
     },
     ref: { type: String },
@@ -28,6 +30,8 @@ const stockMoveSchema = new Schema(
 );
 
 stockMoveSchema.index({ sku: 1, created_at: 1 });
+
+stockMoveSchema.post("save", (doc) => announceMovement(doc.sku));
 stockMoveSchema.index({ type: 1, created_at: -1 });
 // A move can be reversed once: a second undo hits this index.
 stockMoveSchema.index({ reverses: 1 }, { unique: true, sparse: true });

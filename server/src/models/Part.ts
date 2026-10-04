@@ -9,6 +9,7 @@ const partSchema = new Schema(
     machine: { type: String },
     rack: { type: String },
     supplier_id: { type: Types.ObjectId, ref: "Supplier" },
+    supplier_ids: { type: [Types.ObjectId], ref: "Supplier", default: [] },
     lead_days: { type: Number },
     min_stock: { type: Number },
     life_days: { type: Number },
@@ -28,6 +29,7 @@ const partSchema = new Schema(
 
 partSchema.index({ min_stock: 1 });
 partSchema.index({ part_no: 1 });
+partSchema.index({ supplier_ids: 1 });
 partSchema.index({ category: 1 });
 partSchema.index({ printed_at: 1 });
 
