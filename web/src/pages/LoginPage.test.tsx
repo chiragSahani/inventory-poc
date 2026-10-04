@@ -140,7 +140,7 @@ describe("login form", () => {
   });
 
   it("should keep the token in memory only and go to the dashboard when sign-in works", async () => {
-    server.use(http.post("/api/auth/login", () => HttpResponse.json(ok("store"))));
+    server.use(http.post("/api/auth/login", () => HttpResponse.json(ok("admin"))));
     await openLogin();
     await fillAndSubmit();
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
@@ -150,7 +150,7 @@ describe("login form", () => {
   });
 
   it("should skip the form when the silent refresh finds a session", async () => {
-    server.use(http.post("/api/auth/refresh", () => HttpResponse.json(ok("store"))));
+    server.use(http.post("/api/auth/refresh", () => HttpResponse.json(ok("admin"))));
     renderApp("/login");
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   });

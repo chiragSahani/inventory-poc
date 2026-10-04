@@ -21,7 +21,7 @@ import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { InvoiceRow } from "../components/ui/InvoiceRow";
 import { RequestRow, type RequestStatus } from "../components/ui/RequestRow";
-import { SkeletonStat } from "../components/ui/Skeleton";
+import { Skeleton, SkeletonStat } from "../components/ui/Skeleton";
 import { StatCard } from "../components/ui/StatCard";
 import { StockRow } from "../components/ui/StockRow";
 import { Toast } from "../components/ui/Toast";
@@ -130,9 +130,13 @@ export function DashboardPage(): ReactElement {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 t-title text-(--text-primary)">Dashboard</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">
-            {subtitle(user.name.split(" ")[0] ?? user.name, waiting)}
-          </p>
+          {summary.data ? (
+            <p className="m-0 mt-1 t-body text-(--text-secondary)">
+              {subtitle(user.name.split(" ")[0] ?? user.name, waiting)}
+            </p>
+          ) : (
+            <Skeleton className="mt-2 h-5 w-72 max-w-full" />
+          )}
         </div>
         <div className="flex gap-3">
           <Button variant="secondary" icon="plus" onClick={() => navigate("/parts?add=1")}>

@@ -15,10 +15,10 @@ function signedInAs(role: Role): void {
 }
 
 describe("route guards", () => {
-  it("should send a store user from /users to the dashboard", async () => {
+  it("should send a store user from /users to the scanner", async () => {
     signedInAs("store");
     renderApp("/users");
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Scan" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Users" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
   });
