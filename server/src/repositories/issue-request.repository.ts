@@ -99,3 +99,16 @@ export async function listRequests(
   ]);
   return { docs, total };
 }
+
+export async function reopenRequest(
+  id: string,
+  from: RequestStatus,
+  session: DbSession,
+): Promise<boolean> {
+  const res = await IssueRequest.updateOne(
+    { _id: id, status: from },
+    { $set: { status: "pending" } },
+    { session },
+  );
+  return res.modifiedCount === 1;
+}

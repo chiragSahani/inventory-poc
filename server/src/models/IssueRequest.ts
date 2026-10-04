@@ -5,6 +5,7 @@ const approvalSchema = new Schema(
     role: { type: String, enum: ["manager", "admin"], required: true },
     ok: { type: Boolean, required: true },
     via: { type: String },
+    reason: { type: String },
     user_id: { type: Types.ObjectId, ref: "AppUser" },
     decided_at: { type: Date, required: true },
   },
@@ -47,6 +48,7 @@ const issueRequestSchema = new Schema(
 issueRequestSchema.index({ sku: 1, status: 1 });
 issueRequestSchema.index({ requested_by: 1, created_at: -1 });
 issueRequestSchema.index({ created_at: -1 });
+issueRequestSchema.index({ status: 1, created_at: 1 });
 
 export type IssueRequestDoc = InferSchemaType<typeof issueRequestSchema>;
 export const IssueRequest = model("IssueRequest", issueRequestSchema);

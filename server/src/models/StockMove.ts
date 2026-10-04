@@ -13,7 +13,7 @@ const stockMoveSchema = new Schema(
     },
     type: {
       type: String,
-      enum: ["opening", "receive", "issue", "return", "adjust"],
+      enum: ["opening", "receive", "issue", "return", "adjust", "reversal"],
       required: true,
     },
     ref: { type: String },
@@ -27,6 +27,7 @@ const stockMoveSchema = new Schema(
 );
 
 stockMoveSchema.index({ sku: 1, created_at: 1 });
+stockMoveSchema.index({ type: 1, created_at: -1 });
 
 export type StockMoveDoc = InferSchemaType<typeof stockMoveSchema>;
 export const StockMove = model("StockMove", stockMoveSchema);
