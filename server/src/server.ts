@@ -4,6 +4,7 @@ import { app } from "./app.js";
 import { connect, disconnect } from "./lib/db.js";
 import { config } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
+import { startInsightJob, type InsightJob } from "./services/insight-job.service.js";
 import { startMetricsServer } from "./lib/metrics-server.js";
 import { startDefaultMetrics } from "./lib/metrics.js";
 import { runShutdown, type ShutdownStep } from "./lib/shutdown.js";
@@ -17,8 +18,9 @@ function closeServer(server: Server): Promise<void> {
   });
 }
 
-function shutdownSteps(server: Server, metrics?: Server): ShutdownStep[] {
+function shutdownSteps(server: Server, metrics: Server | undefined, job: InsightJob): ShutdownStep[] {
   const steps: ShutdownStep[] = [
+    { name: "insights", run: () => Promise.resolve(job.stop()) },
     { name: "http", run: () => closeServer(server) },
   ];
   if (metrics) steps.push({ name: "metrics", run: () => closeServer(metrics) });
@@ -27,13 +29,13 @@ function shutdownSteps(server: Server, metrics?: Server): ShutdownStep[] {
   return steps;
 }
 
-function installShutdown(server: Server, metrics?: Server): void {
+function installShutdown(server: Server, metrics: Server | undefined, job: InsightJob): void {
   let started = false;
   const handle = (signal: string): void => {
     if (started) return;
     started = true;
     logger.info({ signal }, "shutting down");
-    void runShutdown(shutdownSteps(server, metrics), SHUTDOWN_TIMEOUT_MS).then(
+    void runShutdown(shutdownSteps(server, metrics, job), SHUTDOWN_TIMEOUT_MS).then(
       ({ timedOut }) => {
         if (!timedOut) process.exit(0);
         logger.error("shutdown timed out");
@@ -75,7 +77,8 @@ async function main(): Promise<void> {
     logger.info({ port: config.METRICS_PORT }, "metrics server listening");
   }
   const server = await listen();
-  installShutdown(server, metrics);
+  const job = startInsightJob(config.INSIGHT_HOUR);
+  installShutdown(server, metrics, job);
   logger.info({ port: config.PORT }, "server listening");
 }
 
