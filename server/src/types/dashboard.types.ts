@@ -1,0 +1,54 @@
+import type { InvoiceKind } from "./invoice-draft.types.js";
+import type { VoterRole } from "./issue-request.types.js";
+
+export interface DashboardSummary {
+  pendingRequests: number;
+  oldestPendingAt: string | null;
+  lowStock: number;
+  outOfStock: number;
+  parts: number;
+  categories: number;
+  labelsToPrint: number;
+  newPartsForLabels: number;
+}
+
+export interface PendingRequestDto {
+  id: string;
+  sku: string;
+  partName: string;
+  mechanic: string;
+  qty: number;
+  createdAt: string;
+  approvedBy: VoterRole[];
+}
+
+export interface LowStockDto {
+  sku: string;
+  name: string;
+  onHand: number;
+  reorderAt: number;
+}
+
+export interface MovementDto {
+  id: string;
+  kind: "issued" | "received";
+  sku: string;
+  partName: string;
+  who: string;
+  qty: number;
+  at: string;
+}
+
+export interface InboxInvoiceDto {
+  id: string;
+  supplier: string;
+  number: string;
+  at: string;
+  kind: InvoiceKind;
+}
+
+export interface UndoResult {
+  id: string;
+  status: "pending";
+  message: string;
+}

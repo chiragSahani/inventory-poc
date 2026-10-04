@@ -1,4 +1,5 @@
 export type DraftStatus = "staged" | "duplicate" | "posted" | "rejected";
+export type InvoiceKind = "tax" | "proforma" | "unknown";
 export type PostOutcome = "posted" | "already_posted";
 
 export interface DraftLineInput {
@@ -14,6 +15,7 @@ export interface CreateInvoiceDraftInput {
   invoiceNo: string;
   invoiceDate?: string;
   poId?: string;
+  kind?: InvoiceKind;
   lines: DraftLineInput[];
   receivedFrom: string;
 }
@@ -58,6 +60,7 @@ export interface DraftInsertDoc {
   po_id?: string;
   received_from: string;
   status: DraftStatus;
+  kind: InvoiceKind;
 }
 
 export interface CreateDraftResult {

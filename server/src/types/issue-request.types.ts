@@ -20,6 +20,7 @@ export interface DecideIssueRequestInput {
   approve: boolean;
   via: string;
   userId: string;
+  reason?: string;
 }
 
 export interface CreateIssueRequestResult {
@@ -88,6 +89,7 @@ export interface VoteDoc {
   ok: boolean;
   via: string;
   user_id: string;
+  reason?: string;
 }
 
 export interface AutoApproveRule {

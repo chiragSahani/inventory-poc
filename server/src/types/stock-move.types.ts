@@ -1,4 +1,4 @@
-export type MoveType = "opening" | "receive" | "issue" | "return" | "adjust";
+export type MoveType = "opening" | "receive" | "issue" | "return" | "adjust" | "reversal";
 export type ManualMoveType = "opening" | "receive" | "return" | "adjust";
 
 export interface StockMoveDto {

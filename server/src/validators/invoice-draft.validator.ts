@@ -17,6 +17,7 @@ export const createInvoiceDraftSchema = z.strictObject({
   invoiceNo: z.string().trim().min(1),
   invoiceDate: dateOnlySchema.optional(),
   poId: z.string().min(1).optional(),
+  kind: z.enum(["tax", "proforma"]).optional(),
   lines: z.array(lineSchema).min(1).max(100),
 });
 

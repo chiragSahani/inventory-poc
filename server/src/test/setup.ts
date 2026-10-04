@@ -24,6 +24,7 @@ const { Setting } = await import("../models/Setting.js");
 const { Supplier } = await import("../models/Supplier.js");
 const { PurchaseOrder } = await import("../models/PurchaseOrder.js");
 const { InvoiceDraft } = await import("../models/InvoiceDraft.js");
+const limiters = await import("../middleware/rate-limit.middleware.js");
 
 await mongoose.connect(process.env.MONGO_URI);
 await Promise.all([
@@ -41,7 +42,19 @@ await Promise.all([
   InvoiceDraft.init(),
 ]);
 
+// The per-IP limiters keep counts in memory for the whole test file; start each test with a clean slate.
+const TEST_IPS = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
+const allLimiters = [
+  limiters.loginLimiter,
+  limiters.codeSendLimiter,
+  limiters.codeVerifyLimiter,
+  limiters.refreshLimiter,
+];
+
 beforeEach(async () => {
+  for (const limiter of allLimiters) {
+    for (const ip of TEST_IPS) await limiter.resetKey(ip);
+  }
   await Promise.all([
     AppUser.deleteMany({}),
     LoginCode.deleteMany({}),

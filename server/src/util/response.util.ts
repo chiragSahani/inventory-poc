@@ -18,6 +18,7 @@ export function sendError(
   message: string,
   details?: ErrorDetails,
 ): void {
+  res.locals.errorCode = code;
   if (details?.retryAfter !== undefined) {
     res.set("Retry-After", String(details.retryAfter));
   }
