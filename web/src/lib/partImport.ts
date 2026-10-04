@@ -168,7 +168,7 @@ export async function runImport(
     for (; start < rows.length; start += CHUNK) {
       const chunk = rows.slice(start, start + CHUNK);
       const result = await sendJson<ImportTotals>(
-        "/api/parts/import/commit",
+        "/api/parts/import",
         "POST",
         { rows: chunk, mapping: { fields: fieldsOf(mapping) }, onExisting },
         { "Idempotency-Key": `import-${run}-${start / CHUNK}` },

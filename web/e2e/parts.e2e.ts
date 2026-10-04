@@ -106,7 +106,7 @@ async function serve(page: Page, items: object[] = parts): Promise<Posted> {
     });
     await r.fulfill({ json: envelope({ ready: body.rows.length - problems.length, existing: 0, problems }) });
   });
-  await page.route("**/api/parts/import/commit", async (r) => {
+  await page.route("**/api/parts/import", async (r) => {
     const body = r.request().postDataJSON() as Posted["commit"][number];
     posted.commit.push(body);
     await r.fulfill({

@@ -63,7 +63,7 @@ describe("import helpers", () => {
     const keys: string[] = [];
     const sizes: number[] = [];
     server.use(
-      http.post("/api/parts/import/commit", async ({ request }) => {
+      http.post("/api/parts/import", async ({ request }) => {
         keys.push(request.headers.get("Idempotency-Key") ?? "");
         const body = (await request.json()) as { rows: unknown[]; onExisting: string };
         sizes.push(body.rows.length);

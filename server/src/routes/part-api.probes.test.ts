@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Counter } from "../models/Counter.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import { commitImport } from "../services/part-import.service.js";
+import { importBulk } from "../services/part-bulk.service.js";
 import { binary, pageCount } from "../test/pdf-helpers.js";
 import {
   bearer,
@@ -13,7 +13,6 @@ import {
   seedSupplier,
   uid,
 } from "../test/route-helpers.js";
-import { buildXlsx } from "../test/sheet-fixtures.js";
 
 async function reset(): Promise<void> {
   await Promise.all([
@@ -413,21 +412,15 @@ describe("PATCH /api/parts/:sku probes", () => {
     expect(await Part.countDocuments()).toBe(0);
   });
 
-  it("should let the import treat an Entered price as existing", async () => {
+  it("should leave an Entered price alone when the import updates the part", async () => {
     await seed({ part_no: "PN-1" });
     await call("patch", "/api/parts/SP-0001", await bearer("admin"), {
       price: 12,
     });
-    await commitImport({
-      buffer: buildXlsx([
-        ["Name", "Part No", "Qty", "Price"],
-        ["Seal", "PN-1", 1, 99],
-      ]),
-      kind: "xlsx",
-      mapping: {
-        headerRow: 1,
-        fields: { name: 0, partNo: 1, qty: 2, price: 3 },
-      },
+    await importBulk({
+      rows: [{ row: 2, cells: ["Seal", "PN-1", 1] }],
+      mapping: { fields: { name: 0, partNo: 1, qty: 2 } },
+      onExisting: "update",
       userId: uid(),
     });
     const doc = await Part.findById("SP-0001").lean();

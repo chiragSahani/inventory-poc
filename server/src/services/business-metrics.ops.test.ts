@@ -21,7 +21,6 @@ const { app } = await import("../app.js");
 const { Part } = await import("../models/Part.js");
 const { StockMove } = await import("../models/StockMove.js");
 const { Supplier } = await import("../models/Supplier.js");
-const { buildXlsx } = await import("../test/sheet-fixtures.js");
 const { bearer } = await import("../test/route-helpers.js");
 const { metricValue } = await import("../test/metrics-helpers.js");
 const { createInvoiceDraft } = await import("./invoice-draft.service.js");
@@ -137,19 +136,17 @@ describe("invoice, import, labels and purchase order metrics", () => {
 
   it("should count import commit rows and carry the request id", async () => {
     const rows = [
-      ["Sr", "Name", "Part No", "Qty"],
-      [1, "Seal", "S-1", 5],
-      [2, "Pin", null, 2],
+      { row: 2, cells: ["Seal", "S-1", 5] },
+      { row: 3, cells: ["Pin", null, 2] },
     ];
-    const mapping = { headerRow: 1, fields: { name: 1, partNo: 2, qty: 3 } };
+    const mapping = { fields: { name: 0, partNo: 1, qty: 2 } };
     const adds = await metricValue("parts_import_rows_total", {
       action: "add",
     });
     const res = await request(app)
-      .post("/api/parts/import?mode=commit")
+      .post("/api/parts/import")
       .set("Authorization", await bearer("admin"))
-      .field("mapping", JSON.stringify(mapping))
-      .attach("file", buildXlsx(rows), "a.xlsx");
+      .send({ rows, mapping, onExisting: "update" });
     expect(res.status).toBe(200);
     expect(
       await metricValue("parts_import_rows_total", { action: "add" }),

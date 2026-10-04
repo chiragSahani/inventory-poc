@@ -2,7 +2,6 @@ import { Router } from "express";
 
 import {
   createPartController,
-  importPartsController,
   getPartController,
   listPartsController,
   updatePartController,
@@ -28,10 +27,8 @@ import {
 import { idempotent } from "../middleware/idempotency.middleware.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { uploadSheet } from "../middleware/upload.middleware.js";
 import {
   createPartSchema,
-  importPartsSchema,
   listPartsQuerySchema,
   partSearchQuerySchema,
   updatePartSchema,
@@ -52,20 +49,13 @@ partsRouter.post(
   createPartController,
 );
 partsRouter.post(
-  "/import",
-  requireRole("admin", "manager"),
-  uploadSheet,
-  validate(importPartsSchema, "multipart"),
-  importPartsController,
-);
-partsRouter.post(
   "/import/validate",
   requireRole("admin", "manager"),
   validate(bulkValidateSchema, "body"),
   validateBulkController,
 );
 partsRouter.post(
-  "/import/commit",
+  "/import",
   requireRole("admin", "manager"),
   idempotent,
   validate(bulkImportSchema, "body"),

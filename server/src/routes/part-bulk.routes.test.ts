@@ -15,7 +15,7 @@ const validate = async (rows: ReturnType<typeof sheet>, role: "admin" | "manager
   call("post", "/api/parts/import/validate", await bearer(role), { rows, mapping });
 const commit = async (rows: ReturnType<typeof sheet>, onExisting: "update" | "skip" = "update", key?: string, id = uid()) => {
   const req = request(app)
-    .post("/api/parts/import/commit")
+    .post("/api/parts/import")
     .set("Authorization", await bearer("admin", id))
     .send({ rows, mapping, onExisting });
   return key ? req.set("Idempotency-Key", key) : req;
@@ -26,7 +26,7 @@ const onHand = async (sku: string): Promise<number> =>
 describe("import roles", () => {
   roleMatrix([
     ["post", "/api/parts/import/validate", ["admin", "manager"]],
-    ["post", "/api/parts/import/commit", ["admin", "manager"]],
+    ["post", "/api/parts/import", ["admin", "manager"]],
   ]);
 });
 
@@ -88,7 +88,7 @@ describe("part size (small = one label for the box, big = a label on each piece)
   });
 });
 
-describe("POST /api/parts/import/commit", () => {
+describe("POST /api/parts/import", () => {
   it("should add new parts with codes, details and an opening move", async () => {
     const res = await commit(sheet(["Pin", null, "P-1", "Pins", "R2", 5, 2], ["Seal", "ACC-7", null, null, null, 0, null]));
     expect(res.status).toBe(200);
@@ -162,7 +162,7 @@ describe("POST /api/parts/import/commit", () => {
   });
 
   it("should require onExisting", async () => {
-    const res = await call("post", "/api/parts/import/commit", await bearer("admin"), { rows: sheet(["a", 1]), mapping });
+    const res = await call("post", "/api/parts/import", await bearer("admin"), { rows: sheet(["a", 1]), mapping });
     expect(res.status).toBe(400);
   });
 

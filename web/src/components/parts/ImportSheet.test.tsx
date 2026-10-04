@@ -27,7 +27,7 @@ function serveImport(validation: object, commit: object = { added: 2, updated: 1
   const seen: Seen = { validate: [], commit: [], keys: [] };
   server.use(
     http.post("/api/parts/import/validate", async ({ request }) => (seen.validate.push(await request.json()), ENVELOPE(validation))),
-    http.post("/api/parts/import/commit", async ({ request }) => {
+    http.post("/api/parts/import", async ({ request }) => {
       seen.commit.push((await request.json()) as Seen["commit"][number]);
       seen.keys.push(request.headers.get("Idempotency-Key") ?? "");
       return ENVELOPE(commit);
@@ -235,7 +235,7 @@ describe("import: check and done", () => {
     let commits = 0;
     server.use(
       http.post("/api/parts/import/validate", () => ENVELOPE({ ready: 1001, existing: 0, problems: [] })),
-      http.post("/api/parts/import/commit", () => {
+      http.post("/api/parts/import", () => {
         commits += 1;
         if (commits === 2) return HttpResponse.json({ error: "The store is busy. Try again soon." }, { status: 500 });
         return ENVELOPE({ added: 500, updated: 0, skipped: 0, newPartIds: [] });
