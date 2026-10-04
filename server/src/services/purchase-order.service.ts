@@ -1,4 +1,6 @@
+import { recordPoTransition } from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
+import { logger } from "../lib/logger.js";
 import {
   buildSummary,
   formatPoId,
@@ -59,7 +61,20 @@ async function createInSession(
 export async function createPurchaseOrder(
   input: CreatePurchaseOrderInput,
 ): Promise<PurchaseOrderDto> {
-  return withTransaction((session) => createInSession(input, session));
+  const po = await withTransaction((session) =>
+    createInSession(input, session),
+  );
+  recordPoTransition("create", true);
+  logger.info(
+    {
+      event: "po.created",
+      id: po.id,
+      lines: input.lines.length,
+      supplierId: input.supplierId,
+    },
+    "po.created",
+  );
+  return po;
 }
 
 interface Transition {
@@ -196,9 +211,30 @@ async function resolveExpected(
   return { expectedOn: given, supplierName: "" };
 }
 
+function reportTransition(input: PoActionInput, result: PoActionResult): void {
+  const action = input.action === "cant-supply" ? "cant_supply" : input.action;
+  recordPoTransition(action, result.changed);
+  logger.info(
+    {
+      event: "po.transition",
+      id: input.id,
+      action,
+      changed: result.changed,
+      stage: result.purchaseOrder.stage,
+    },
+    "po.transition",
+  );
+}
+
 export async function transitionPurchaseOrder(
   input: PoActionInput,
 ): Promise<PoActionResult> {
+  const result = await applyTransition(input);
+  reportTransition(input, result);
+  return result;
+}
+
+async function applyTransition(input: PoActionInput): Promise<PoActionResult> {
   const scope: PoScope = await scopeFor(input.user);
   const current = await findPoById(input.id, scope);
   if (!current)

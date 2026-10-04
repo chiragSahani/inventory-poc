@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto";
 
+import { recordLockout } from "../lib/business-metrics.js";
 import { config } from "../lib/env.js";
+import { logger } from "../lib/logger.js";
 import {
   chargeAttempt,
   clearAttempts,
@@ -9,16 +11,16 @@ import {
 import { AppError } from "../util/app-error.js";
 import type { LoginInput } from "../types/auth.types.js";
 
-const MAX_TRIES = 3;
+export const MAX_TRIES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
-const LOCK_MS = 5 * 60 * 1000;
-const LOCK_SECONDS = LOCK_MS / 1000;
+const LOCK_MS = 15 * 60 * 1000;
+export const LOCK_SECONDS = LOCK_MS / 1000;
 
 const tooMany = (retryAfter: number): AppError =>
   new AppError(
     "RATE_LIMITED",
     429,
-    "Too many tries. Please wait a few minutes and try again.",
+    "Too many tries. Please wait 15 minutes and try again.",
     { retryAfter },
   );
 
@@ -51,6 +53,11 @@ export async function failAttempt(key: string, count: number): Promise<never> {
     });
   }
   await lockAttempts(key, new Date(Date.now() + LOCK_MS));
+  recordLockout();
+  logger.warn(
+    { event: "auth.lockout", lockSeconds: LOCK_SECONDS },
+    "auth.lockout",
+  );
   throw tooMany(LOCK_SECONDS);
 }
 

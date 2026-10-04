@@ -1,4 +1,6 @@
+import { recordStockUnits } from "../lib/business-metrics.js";
 import type { DbSession } from "../lib/db.js";
+import { logger } from "../lib/logger.js";
 import { toStockMoveDto } from "../mappers/stock-move.mapper.js";
 import { findPartById } from "../repositories/part.repository.js";
 import {
@@ -57,6 +59,17 @@ export async function recordMove(
     by_user: input.byUser,
   });
   const onHand = await sumQtyBySku(input.sku);
+  recordStockUnits(input.type, input.qty);
+  logger.info(
+    {
+      event: "stock.move.recorded",
+      sku: input.sku,
+      type: input.type,
+      qty: input.qty,
+      userId: input.byUser,
+    },
+    "stock.move.recorded",
+  );
   return { ...toStockMoveDto(doc), onHand };
 }
 

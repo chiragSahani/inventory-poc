@@ -1,3 +1,4 @@
+import { recordStockUnits } from "../lib/business-metrics.js";
 import { withTransaction } from "../lib/db.js";
 import {
   toCreateOpeningMove,
@@ -72,6 +73,7 @@ export async function createPart(
       }
       return created;
     });
+    if (input.openingStock > 0) recordStockUnits("opening", input.openingStock);
     return { ...toPartDto(doc), onHand: input.openingStock };
   } catch (err) {
     if (!isIdDuplicate(err)) throw err;

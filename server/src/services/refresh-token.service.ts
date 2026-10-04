@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
+import { recordRefresh } from "../lib/business-metrics.js";
 import { logger } from "../lib/logger.js";
 import {
   claimRefreshToken,
@@ -22,6 +23,7 @@ export interface IssuedRefresh {
 export interface RotatedRefresh extends IssuedRefresh {
   userId: string;
   familyId: string;
+  grace?: boolean;
 }
 
 const hashToken = (token: string): string =>
@@ -78,7 +80,9 @@ async function insertChildUnlessRevoked(
   return child;
 }
 
-export async function rotateRefreshToken(raw: string): Promise<RotatedRefresh> {
+const reuseErrors = new WeakSet<AppError>();
+
+async function rotate(raw: string): Promise<RotatedRefresh> {
   const hash = hashToken(raw);
   const now = new Date();
   const claimed = await claimRefreshToken(hash, now);
@@ -97,21 +101,47 @@ export async function rotateRefreshToken(raw: string): Promise<RotatedRefresh> {
     throw unauthorized();
   }
   if (now.getTime() - row.used_at.getTime() <= GRACE_MS) {
-    return insertChildUnlessRevoked(
+    const child = await insertChildUnlessRevoked(
       hash,
       String(row.user_id),
       row.family_id,
       row.keep_signed_in,
       row.expires_at,
     );
+    return { ...child, grace: true };
   }
 
   await revokeFamily(row.family_id, now);
+  recordRefresh("reuse_detected");
   logger.warn(
-    { familyId: row.family_id, userId: String(row.user_id) },
-    "Refresh token reuse detected",
+    {
+      event: "auth.refresh.reuse_detected",
+      familyId: row.family_id,
+      userId: String(row.user_id),
+    },
+    "auth.refresh.reuse_detected",
   );
-  throw unauthorized();
+  const reuse = unauthorized();
+  reuseErrors.add(reuse);
+  throw reuse;
+}
+
+export async function rotateRefreshToken(raw: string): Promise<RotatedRefresh> {
+  try {
+    const rotated = await rotate(raw);
+    const grace = rotated.grace === true;
+    recordRefresh(grace ? "grace" : "rotated");
+    logger.debug(
+      { event: "auth.refresh.rotated", userId: rotated.userId, grace },
+      "auth.refresh.rotated",
+    );
+    return rotated;
+  } catch (err) {
+    if (err instanceof AppError && !reuseErrors.has(err)) {
+      recordRefresh("rejected");
+    }
+    throw err;
+  }
 }
 
 export async function revokeRefreshFamily(familyId: string): Promise<void> {

@@ -1,4 +1,11 @@
+import {
+  recordImport,
+  recordImportRows,
+  recordStockUnits,
+} from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
+import { logger } from "../lib/logger.js";
+import { withSpan } from "../lib/telemetry.js";
 import { planRows, type PlanContext } from "../lib/sheets/parts-plan.js";
 import { readSheet } from "../lib/sheets/read-sheet.js";
 import { resolveMapping } from "../lib/sheets/resolve-mapping.js";
@@ -49,13 +56,23 @@ export async function previewImport(
   const grid = readSheet(input.buffer, input.kind);
   const { mapping, columns } = resolveMapping(grid, input.mapping);
   const planned = planRows(grid.rows, mapping, await loadContext());
-  return toImportResult(
+  const result = toImportResult(
     mapping.headerRow,
     columns,
     grid.warnings,
     planned.map(toRowDto),
     false,
   );
+  recordImport("preview");
+  logger.debug(
+    {
+      event: "parts.import.previewed",
+      rows: result.counts.rows,
+      errors: result.counts.error,
+    },
+    "parts.import.previewed",
+  );
+  return result;
 }
 
 function assignCodes(planned: PlannedRow[], codes: string[]): PlannedRow[] {
@@ -102,7 +119,40 @@ function isDuplicateKey(err: unknown): boolean {
   return (err as { code?: number } | null)?.code === MONGO_DUPLICATE_KEY;
 }
 
+function reportCommit(
+  rows: PlannedRow[],
+  result: ImportResultDto,
+  userId: string,
+): void {
+  const { counts } = result;
+  recordImport("commit");
+  recordImportRows("add", counts.add);
+  recordImportRows("update", counts.update);
+  recordImportRows("skip", counts.skip);
+  const opening = rows
+    .filter((r) => r.action === "add")
+    .reduce((sum, r) => sum + Math.max(r.data.qty ?? 0, 0), 0);
+  if (opening > 0) recordStockUnits("opening", opening);
+  logger.info(
+    {
+      event: "parts.import.committed",
+      rows: counts.rows,
+      added: counts.add,
+      updated: counts.update,
+      skipped: counts.skip,
+      userId,
+    },
+    "parts.import.committed",
+  );
+}
+
 export async function commitImport(
+  input: CommitImportInput,
+): Promise<ImportResultDto> {
+  return withSpan("parts.import.commit", () => commitWithConflictGuard(input));
+}
+
+async function commitWithConflictGuard(
   input: CommitImportInput,
 ): Promise<ImportResultDto> {
   const grid = readSheet(input.buffer, input.kind);
@@ -119,13 +169,15 @@ export async function commitImport(
       await writePlan(coded, input.userId, session);
       return coded;
     });
-    return toImportResult(
+    const result = toImportResult(
       mapping.headerRow,
       columns,
       grid.warnings,
       rows.map(toRowDto),
       true,
     );
+    reportCommit(rows, result, input.userId);
+    return result;
   } catch (err) {
     if (!isDuplicateKey(err)) throw err;
     throw new AppError(

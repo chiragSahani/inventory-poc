@@ -7,6 +7,7 @@ import type { ErrorDetails } from "../types/http.types.js";
 import { AppError } from "../util/app-error.js";
 import { login } from "./auth.service.js";
 import { verifyCode } from "./login-code.service.js";
+import { LOCK_SECONDS, MAX_TRIES } from "./login-lockout.service.js";
 import { LoginCode } from "../models/LoginCode.js";
 import { createHmac } from "node:crypto";
 
@@ -47,29 +48,31 @@ async function attempt(
 const byEmail = (password: string): Promise<Outcome> =>
   attempt({ email: EMAIL }, password);
 
-describe("login lockout", () => {
-  it("should follow the 401, 401, 429 sequence", async () => {
-    await createUser();
-    const outcomes = [
-      await byEmail("x"),
-      await byEmail("x"),
-      await byEmail("x"),
-      await byEmail("x"),
-    ];
+async function failTimes(n: number): Promise<void> {
+  for (let i = 0; i < n; i++) await byEmail("x");
+}
 
-    expect(outcomes.map((o) => o.status)).toEqual([401, 401, 429, 429]);
-    expect(outcomes[0].details).toEqual({ triesLeft: 2 });
-    expect(outcomes[1].details).toEqual({ triesLeft: 1 });
-    expect(outcomes[2].details).toEqual({ retryAfter: 300 });
+describe("login lockout", () => {
+  it("should count tries down, then lock with retryAfter", async () => {
+    await createUser();
+    const outcomes: Outcome[] = [];
+    for (let i = 0; i < MAX_TRIES + 1; i++) outcomes.push(await byEmail("x"));
+
+    const expected = [...Array<number>(MAX_TRIES - 1).fill(401), 429, 429];
+    expect(outcomes.map((o) => o.status)).toEqual(expected);
+    expect(outcomes[0].details).toEqual({ triesLeft: MAX_TRIES - 1 });
+    expect(outcomes[MAX_TRIES - 2].details).toEqual({ triesLeft: 1 });
+    expect(outcomes[MAX_TRIES - 1].details).toEqual({
+      retryAfter: LOCK_SECONDS,
+    });
   });
 
   it("should reset the count after a success", async () => {
     await createUser();
-    await byEmail("x");
-    await byEmail("x");
+    await failTimes(MAX_TRIES - 2);
     expect((await byEmail("correct-password")).status).toBe(200);
 
-    expect((await byEmail("x")).details).toEqual({ triesLeft: 2 });
+    expect((await byEmail("x")).details).toEqual({ triesLeft: MAX_TRIES - 1 });
   });
 
   it("should treat unknown and known emails identically", async () => {
@@ -90,7 +93,7 @@ describe("login lockout", () => {
     expect(await byEmail("correct-password")).toEqual({
       status: 401,
       code: "INVALID_CREDENTIALS",
-      details: { triesLeft: 2 },
+      details: { triesLeft: MAX_TRIES - 1 },
     });
   });
 
@@ -100,14 +103,12 @@ describe("login lockout", () => {
     const past = new Date(Date.now() - 1000);
     await LoginFailure.updateMany({}, { window_ends: past, expires_at: past });
 
-    expect((await byEmail("x")).details).toEqual({ triesLeft: 2 });
+    expect((await byEmail("x")).details).toEqual({ triesLeft: MAX_TRIES - 1 });
   });
 
   it("should let the correct password in when the lock has ended", async () => {
     await createUser();
-    await byEmail("x");
-    await byEmail("x");
-    await byEmail("x");
+    await failTimes(MAX_TRIES);
     await LoginFailure.updateMany(
       {},
       { locked_until: new Date(Date.now() - 1000) },
@@ -130,14 +131,15 @@ describe("login lockout", () => {
     expect(res.details?.retryAfter).toBeLessThanOrEqual(120);
   });
 
-  it("should allow exactly two 401s among 5 parallel wrong attempts", async () => {
+  it("should allow exactly the remaining 401s among parallel wrong attempts", async () => {
     await createUser();
     const outcomes = await Promise.all(
-      Array.from({ length: 5 }, () => byEmail("x")),
+      Array.from({ length: MAX_TRIES + 2 }, () => byEmail("x")),
     );
     const failures = outcomes.filter((o) => o.status === 401);
+    const tries = Array.from({ length: MAX_TRIES - 1 }, (_, i) => i + 1);
 
-    expect(failures.map((o) => o.details?.triesLeft).sort()).toEqual([1, 2]);
+    expect(failures.map((o) => o.details?.triesLeft).sort()).toEqual(tries);
     expect(outcomes.filter((o) => o.status === 429)).toHaveLength(3);
   });
 
@@ -146,14 +148,12 @@ describe("login lockout", () => {
     await byEmail("x");
     const phone = await attempt({ waPhone: "919800000001" }, "x");
 
-    expect(phone.details).toEqual({ triesLeft: 2 });
+    expect(phone.details).toEqual({ triesLeft: MAX_TRIES - 1 });
   });
 
   it("should not block code verification when the password is locked", async () => {
     await createUser();
-    await byEmail("x");
-    await byEmail("x");
-    await byEmail("x");
+    await failTimes(MAX_TRIES);
     const code = "123456";
     const code_hash = createHmac("sha256", process.env.JWT_SECRET ?? "")
       .update(code)
