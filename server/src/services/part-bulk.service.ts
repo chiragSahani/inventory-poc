@@ -5,13 +5,14 @@ import {
 } from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
-import { planBulk } from "../lib/sheets/bulk-plan.js";
+import { planBulk, type VendorInfo } from "../lib/sheets/bulk-plan.js";
 import { toExistingKey } from "../mappers/part-import.mapper.js";
 import {
   insertParts,
   listPartKeys,
   updatePartDetails,
 } from "../repositories/part.repository.js";
+import { listSupplierNames } from "../repositories/supplier.repository.js";
 import {
   insertMoves,
   sumQtyBySkus,
@@ -36,7 +37,13 @@ async function plan(
   session?: DbSession,
 ): Promise<BulkPlannedRow[]> {
   const keys = await listPartKeys(session);
-  return planBulk(input.rows, input.mapping, keys.map(toExistingKey));
+  const vendors = new Map<string, VendorInfo>(
+    (await listSupplierNames(session)).map((v) => [
+      v.name.toLowerCase(),
+      { id: v._id.toString(), name: v.name, blacklisted: v.blacklisted ?? false },
+    ]),
+  );
+  return planBulk(input.rows, input.mapping, keys.map(toExistingKey), vendors);
 }
 
 /** Reads only: tells the person what an import would do. */
@@ -62,6 +69,7 @@ function toInsert(row: BulkPlannedRow, sku: string): PartInsertDoc {
     rack: data.rack,
     min_stock: data.minStock,
     tracking: data.tracking,
+    supplier_ids: row.supplierIds,
   };
 }
 
@@ -74,6 +82,7 @@ function toUpdate(row: BulkPlannedRow): PartDetailsUpdate {
     rack: data.rack,
     min_stock: data.minStock,
     tracking: data.tracking,
+    supplier_ids: data.vendors === undefined ? undefined : row.supplierIds,
   };
   return {
     sku: row.sku ?? "",

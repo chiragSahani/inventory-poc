@@ -27,6 +27,7 @@ export async function lookupPartByCode(raw: string): Promise<ScanPartDto> {
     category: part.category ?? null,
     onHand,
     reorderAt: part.min_stock ?? null,
+    tracking: part.tracking ?? "bulk",
     pendingRequests: pending.map((r) => ({
       id: r._id,
       mechanic: r.mechanic ?? "Unknown",

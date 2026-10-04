@@ -17,7 +17,7 @@ import {
 } from "../repositories/stock-move.repository.js";
 import { Part } from "../models/Part.js";
 import { listCategories, listPartRows } from "../repositories/part-list.repository.js";
-import { findSupplierById } from "../repositories/supplier.repository.js";
+import { findSuppliersByIds, findSupplierById } from "../repositories/supplier.repository.js";
 import { AppError } from "../util/app-error.js";
 import type {
   CreatePartInput,
@@ -29,6 +29,14 @@ import type {
 } from "../types/part.types.js";
 import { allocatePartCodes } from "./part-code.service.js";
 import { getStockOnHand, partCost } from "./stock.service.js";
+
+async function requireVendors(ids: string[] | undefined): Promise<void> {
+  if (!ids || ids.length === 0) return;
+  const found = await findSuppliersByIds(ids);
+  if (found.length !== new Set(ids).size) throw new AppError("NOT_FOUND", 404, "Vendor not found.");
+  const bad = found.find((v) => v.blacklisted);
+  if (bad) throw new AppError("SUPPLIER_BLACKLISTED", 409, `${bad.name} is blacklisted. Pick another vendor.`);
+}
 
 async function requireSupplier(supplierId: string): Promise<void> {
   if (!(await findSupplierById(supplierId)))
@@ -61,6 +69,7 @@ export async function createPart(
   userId: string,
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
+  await requireVendors(input.supplierIds);
   try {
     const doc = await withTransaction(async (s) => {
       const sku = input.sku ?? (await allocatePartCodes(1, s))[0];
@@ -86,6 +95,7 @@ export async function updatePart(
   input: UpdatePartInput,
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
+  await requireVendors(input.supplierIds);
   const current = await findPartById(sku);
   if (!current) throw new AppError("NOT_FOUND", 404, "Part not found.");
   const stored =

@@ -39,6 +39,8 @@ async function createInSession(
 ): Promise<PurchaseOrderDto> {
   const supplier = await findSupplierById(input.supplierId, session);
   if (!supplier) throw new AppError("NOT_FOUND", 404, "Supplier not found.");
+  if (supplier.blacklisted)
+    throw new AppError("SUPPLIER_BLACKLISTED", 409, `${supplier.name} is blacklisted. Pick another vendor.`);
   const skus = input.lines.map((l) => l.sku);
   const parts = await findPartsByIds(skus, session);
   if (parts.length !== new Set(skus).size)

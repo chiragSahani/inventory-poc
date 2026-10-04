@@ -8,6 +8,7 @@ import {
   insertMove,
   listMovesBySku,
   sumIssuedSince,
+  sumNewerThan,
   sumQtyBySku,
   sumReceiveCost,
 } from "../repositories/stock-move.repository.js";
@@ -16,6 +17,7 @@ import type {
   RecordMoveInput,
   StockMoveDto,
 } from "../types/stock-move.types.js";
+import { namesByIds } from "../repositories/user.repository.js";
 import { AppError } from "../util/app-error.js";
 
 const USUAL_WINDOW_DAYS = 91;
@@ -82,5 +84,14 @@ export async function listMoves(
 ): Promise<{ items: StockMoveDto[]; total: number }> {
   await requirePart(sku);
   const { docs, total } = await listMovesBySku(sku, page, limit);
-  return { items: docs.map(toStockMoveDto), total };
+  const first = docs[0];
+  const names = await namesByIds(docs.flatMap((d) => (d.by_user ? [d.by_user.toString()] : [])));
+  let after = first ? (await sumQtyBySku(sku)) - (await sumNewerThan(sku, { created_at: first.created_at, _id: first._id })) : 0;
+  const items = docs.map((d) => {
+    const dto = toStockMoveDto(d);
+    const row = { ...dto, before: after - d.qty, after, ...(d.by_user && names.has(d.by_user.toString()) ? { byName: names.get(d.by_user.toString()) } : {}) };
+    after -= d.qty;
+    return row;
+  });
+  return { items, total };
 }
