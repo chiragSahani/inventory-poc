@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { app } from "../app.js";
 import { AppUser } from "../models/AppUser.js";
+import { LOCK_SECONDS, MAX_TRIES } from "../services/login-lockout.service.js";
 
 const login = (password: string): request.Test =>
   request(app)
@@ -21,18 +22,18 @@ describe("login lockout over HTTP", () => {
       active: true,
     });
 
-    const first = await login("wrong");
-    const second = await login("wrong");
-    const third = await login("wrong");
+    const attempts: request.Response[] = [];
+    for (let i = 0; i < MAX_TRIES; i++) attempts.push(await login("wrong"));
     const correct = await login("correct-password");
+    const last = attempts[MAX_TRIES - 1]!;
 
-    expect(first.status).toBe(401);
-    expect(first.body.error.triesLeft).toBe(2);
-    expect(second.body.error.triesLeft).toBe(1);
-    expect(third.status).toBe(429);
-    expect(third.body.error.code).toBe("RATE_LIMITED");
-    expect(third.body.error.retryAfter).toBe(300);
-    expect(third.headers["retry-after"]).toBe("300");
+    expect(attempts[0]!.status).toBe(401);
+    expect(attempts[0]!.body.error.triesLeft).toBe(MAX_TRIES - 1);
+    expect(attempts[1]!.body.error.triesLeft).toBe(MAX_TRIES - 2);
+    expect(last.status).toBe(429);
+    expect(last.body.error.code).toBe("RATE_LIMITED");
+    expect(last.body.error.retryAfter).toBe(LOCK_SECONDS);
+    expect(last.headers["retry-after"]).toBe(String(LOCK_SECONDS));
     expect(correct.status).toBe(429);
   });
 });

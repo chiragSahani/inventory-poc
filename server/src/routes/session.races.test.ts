@@ -7,6 +7,7 @@ import { AppUser } from "../models/AppUser.js";
 import { LoginFailure } from "../models/LoginFailure.js";
 import { RefreshToken } from "../models/RefreshToken.js";
 import { login } from "../services/auth.service.js";
+import { MAX_TRIES } from "../services/login-lockout.service.js";
 import type { IssuedSession } from "../types/auth.types.js";
 
 const EMAIL = "race@example.com";
@@ -76,7 +77,7 @@ describe("session races", () => {
     }
   });
 
-  it("should give exactly two 401s and then 429s for 10 parallel wrong logins", async () => {
+  it("should give exactly the remaining 401s and then 429s for 10 parallel wrong logins", async () => {
     for (let round = 0; round < 5; round++) {
       await LoginFailure.deleteMany({});
       const out = await Promise.all(
@@ -87,8 +88,9 @@ describe("session races", () => {
       const s401 = out.filter((o) => o.status === 401);
       const s429 = out.filter((o) => o.status === 429);
 
-      expect(s401.map((o) => o.triesLeft).sort()).toEqual([1, 2]);
-      expect(s429).toHaveLength(8);
+      const tries = Array.from({ length: MAX_TRIES - 1 }, (_, i) => i + 1);
+      expect(s401.map((o) => o.triesLeft).sort()).toEqual(tries);
+      expect(s429).toHaveLength(10 - (MAX_TRIES - 1));
       expect(s429.every((o) => o.retryAfter !== undefined)).toBe(true);
       const correct = await settle(() =>
         login({ email: EMAIL, password: PASSWORD }),
