@@ -23,6 +23,7 @@ const envSchema = z.object({
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .optional(),
   ),
+  INSIGHT_HOUR: z.coerce.number().int().min(0).max(23).default(2),
   SLOW_REQUEST_MS: z.coerce.number().int().min(0).default(1000),
   MONGO_SLOW_MS: z.coerce.number().int().min(0).default(200),
   METRICS_PORT: z.preprocess(

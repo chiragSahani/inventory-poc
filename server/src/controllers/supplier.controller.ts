@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 
 import {
   createSupplier,
+  deleteSupplier,
   getSupplier,
   listSuppliers,
   updateSupplier,
@@ -60,6 +61,15 @@ export async function updateSupplierController(
   try {
     const input = res.locals.validated as UpdateSupplierInput;
     sendOk(res, await updateSupplier(String(req.params.id), input));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSupplierController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    await deleteSupplier(String(req.params.id));
+    sendOk(res, { deleted: true });
   } catch (err) {
     next(err);
   }
