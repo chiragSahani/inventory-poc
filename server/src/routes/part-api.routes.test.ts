@@ -164,10 +164,10 @@ describe("POST /api/parts codes and opening stock", () => {
     },
   );
 
-  it("should reject price and report the duplicate explicit code", async () => {
+  it("should reject a bad price and report the duplicate explicit code", async () => {
     const token = await bearer("admin");
     expect(
-      (await call("post", "/api/parts", token, { name: "X", price: 5 })).status,
+      (await call("post", "/api/parts", token, { name: "X", price: -5 })).status,
     ).toBe(400);
     await call("post", "/api/parts", token, { sku: "D-1", name: "X" });
     const dup = await call("post", "/api/parts", token, {

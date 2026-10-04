@@ -1,9 +1,11 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { HttpError, fetchBlob, getJson, sendJson } from "./http";
+import { HttpError, fetchBlob, getJson, sendForm, sendJson } from "./http";
 import type { Role } from "./auth";
 
 export type Criticality = "Vital" | "Essential" | "Desirable";
 export type Tracking = "bulk" | "serial";
+export type GstRate = 0 | 5 | 12 | 18 | 28;
+export type Unit = "pcs" | "set" | "litre" | "metre" | "kg";
 
 export interface Part {
   sku: string;
@@ -20,6 +22,20 @@ export interface Part {
   tracking?: Tracking | null;
   price?: number | null;
   printedAt?: string | null;
+  brand?: string | null;
+  description?: string | null;
+  subCategory?: string | null;
+  compatible?: string[] | null;
+  hsn?: string | null;
+  gstRate?: GstRate | null;
+  unit?: Unit | null;
+  packSize?: number | null;
+  maxStock?: number | null;
+  bin?: string | null;
+  supplierId?: string | null;
+  supplierPartNo?: string | null;
+  moq?: number | null;
+  imageIds?: string[] | null;
   onHand: number;
 }
 
@@ -142,3 +158,11 @@ export async function fetchPartsByCodes(codes: string[]): Promise<Part[]> {
   }
   return found;
 }
+
+export const uploadPartImage = (file: Blob, name: string): Promise<{ id: string }> => {
+  const form = new FormData();
+  form.set("file", file, name);
+  return sendForm<{ id: string }>("/api/parts/images", form);
+};
+
+export const fetchPartImage = (id: string): Promise<Blob> => fetchBlob(`/api/parts/images/${encodeURIComponent(id)}`);

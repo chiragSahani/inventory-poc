@@ -178,7 +178,7 @@ export function useScan() {
     submitCode,
     confirm,
     tryAgain,
-    onAddPart: canManage(role) ? (code: string): void => void navigate(`/parts?add=1&code=${encodeURIComponent(code)}`) : null,
+    onAddPart: canManage(role) ? (code: string): void => void navigate(`/parts/new?code=${encodeURIComponent(code)}`) : null,
     onSwitchToReceive: allowed.includes("receive") ? (): void => changeMode("receive") : null,
     reorder,
     onReorder: (): void => void sendReorder(),

@@ -9,6 +9,23 @@ const lifeDays = z.number().int().min(0).max(100_000);
 const criticality = z.enum(["Vital", "Essential", "Desirable"]);
 const tracking = z.enum(["bulk", "serial"]);
 
+const count = z.number().int().min(0).max(1_000_000);
+const extras = {
+  brand: text200.optional(),
+  description: z.string().trim().min(1).max(2000).optional(),
+  subCategory: text200.optional(),
+  compatible: z.array(text200).max(30).optional(),
+  hsn: z.string().regex(/^\d{4,8}$/, "HSN code is 4 to 8 digits.").optional(),
+  gstRate: z.union([z.literal(0), z.literal(5), z.literal(12), z.literal(18), z.literal(28)]).optional(),
+  unit: z.enum(["pcs", "set", "litre", "metre", "kg"]).optional(),
+  packSize: z.number().int().min(1).max(1_000_000).optional(),
+  maxStock: count.optional(),
+  bin: text200.optional(),
+  supplierPartNo: text200.optional(),
+  moq: z.number().int().min(1).max(1_000_000).optional(),
+  imageIds: z.array(objectIdSchema).max(5, "Use at most 5 images.").optional(),
+};
+
 const SKU_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/;
 
 export const createPartSchema = z.strictObject({
@@ -31,7 +48,9 @@ export const createPartSchema = z.strictObject({
   tracking: tracking.optional(),
   supplierId: objectIdSchema.optional(),
   supplierIds: z.array(objectIdSchema).max(20).optional(),
+  price: positiveMoneySchema("Price").optional(),
   openingStock: z.number().int().min(0).max(1_000_000).default(0),
+  ...extras,
 });
 
 function clearable(label: string): z.ZodNullable<z.ZodString> {
@@ -58,6 +77,19 @@ export const updatePartSchema = z
     supplierId: objectIdSchema.nullable().optional(),
     supplierIds: z.array(objectIdSchema).max(20).optional(),
     price: positiveMoneySchema("Price").optional(),
+    brand: clearable("Brand").optional(),
+    description: z.string().trim().min(1).max(2000).nullable().optional(),
+    subCategory: clearable("Sub-category").optional(),
+    compatible: extras.compatible.nullable(),
+    hsn: extras.hsn.nullable(),
+    gstRate: extras.gstRate.nullable(),
+    unit: extras.unit.nullable(),
+    packSize: extras.packSize.nullable(),
+    maxStock: extras.maxStock.nullable(),
+    bin: clearable("Bin").optional(),
+    supplierPartNo: clearable("Supplier part number").optional(),
+    moq: extras.moq.nullable(),
+    imageIds: extras.imageIds.nullable(),
     sku: z.never({ error: "The part code can't be changed." }).optional(),
     onHand: z
       .never({ error: "Stock can't be set here. Record a stock move instead." })

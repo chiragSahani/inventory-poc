@@ -488,11 +488,11 @@ describe("on a phone", () => {
     expect(screen.getByRole("searchbox", { name: "Search parts" })).toBeInTheDocument();
   });
 
-  it("should open Add part as a sheet", async () => {
+  it("should open the Add new part page", async () => {
     phone();
     serveList(three());
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Add part" }));
-    expect(await screen.findByRole("dialog", { name: "Add part" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Add new part" })).toBeInTheDocument();
   });
 });

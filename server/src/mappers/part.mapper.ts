@@ -4,6 +4,7 @@ import type { PartDoc } from "../models/Part.js";
 import type { LabelPart } from "../types/label.types.js";
 import type {
   CreatePartInput,
+  GstRate,
   PartDto,
   PartInsertDoc,
   PartPatch,
@@ -34,6 +35,19 @@ export function toPartDto(doc: HydratedDocument<PartDoc>): PartDto {
   if (obj.supplier_id != null) dto.supplierId = obj.supplier_id.toString();
   dto.supplierIds = vendorIds(obj);
   if (obj.printed_at != null) dto.printedAt = obj.printed_at.toISOString();
+  if (obj.brand != null) dto.brand = obj.brand;
+  if (obj.description != null) dto.description = obj.description;
+  if (obj.sub_category != null) dto.subCategory = obj.sub_category;
+  if (obj.compatible != null) dto.compatible = obj.compatible;
+  if (obj.hsn != null) dto.hsn = obj.hsn;
+  if (obj.gst_rate != null) dto.gstRate = obj.gst_rate as GstRate;
+  if (obj.unit != null) dto.unit = obj.unit;
+  if (obj.pack_size != null) dto.packSize = obj.pack_size;
+  if (obj.max_stock != null) dto.maxStock = obj.max_stock;
+  if (obj.bin != null) dto.bin = obj.bin;
+  if (obj.supplier_part_no != null) dto.supplierPartNo = obj.supplier_part_no;
+  if (obj.moq != null) dto.moq = obj.moq;
+  if (obj.image_ids != null) dto.imageIds = obj.image_ids.map(String);
   return dto;
 }
 
@@ -55,6 +69,22 @@ export function toPartInsertDoc(
     tracking: input.tracking,
     supplier_id: input.supplierId,
     supplier_ids: input.supplierIds,
+    ...(input.price === undefined
+      ? {}
+      : { price: input.price.toFixed(2), price_source: "Entered", price_at: new Date() }),
+    brand: input.brand,
+    description: input.description,
+    sub_category: input.subCategory,
+    compatible: input.compatible,
+    hsn: input.hsn,
+    gst_rate: input.gstRate,
+    unit: input.unit,
+    pack_size: input.packSize,
+    max_stock: input.maxStock,
+    bin: input.bin,
+    supplier_part_no: input.supplierPartNo,
+    moq: input.moq,
+    image_ids: input.imageIds,
   };
 }
 
@@ -91,6 +121,19 @@ const PATCH_FIELDS = {
   tracking: "tracking",
   supplierId: "supplier_id",
   supplierIds: "supplier_ids",
+  brand: "brand",
+  description: "description",
+  subCategory: "sub_category",
+  compatible: "compatible",
+  hsn: "hsn",
+  gstRate: "gst_rate",
+  unit: "unit",
+  packSize: "pack_size",
+  maxStock: "max_stock",
+  bin: "bin",
+  supplierPartNo: "supplier_part_no",
+  moq: "moq",
+  imageIds: "image_ids",
 } as const;
 
 export function toPartPatch(

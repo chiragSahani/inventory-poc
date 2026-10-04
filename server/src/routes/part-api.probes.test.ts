@@ -252,9 +252,9 @@ describe("POST /api/parts probes", () => {
     expect(await Part.countDocuments()).toBe(0);
   });
 
-  it("should reject price and unknown keys like onHand and printedAt", async () => {
+  it("should reject unknown keys like onHand and printedAt", async () => {
     const t = await bearer("admin");
-    for (const extra of [{ price: 5 }, { onHand: 3 }, { printedAt: "x" }]) {
+    for (const extra of [{ onHand: 3 }, { printedAt: "x" }]) {
       const res = await call("post", "/api/parts", t, { name: "x", ...extra });
       expect(res.status).toBe(400);
     }

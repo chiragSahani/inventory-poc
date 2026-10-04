@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { usePartsParams } from "../hooks/usePartsParams";
@@ -19,7 +19,6 @@ import {
 } from "../lib/parts";
 import { vendorsOptions } from "../lib/vendors";
 import { isTypingTarget } from "../lib/scanner";
-import { AddPartDialog } from "../components/parts/AddPartDialog";
 import { BulkBar } from "../components/parts/BulkBar";
 import { DeletePartDialog } from "../components/parts/DeletePartDialog";
 import { ImportSheet } from "../components/parts/ImportSheet";
@@ -85,10 +84,8 @@ export function PartsPage(): ReactElement {
   const client = useQueryClient();
   const desktop = useMediaQuery("(min-width: 900px)");
   const [params, change] = usePartsParams();
-  const [raw] = useSearchParams();
   const [text, setText] = useState(params.q);
-  // The Scan page sends an unknown code here as /parts?add=1&code=..., which opens Add part with that code.
-  const [dialog, setDialog] = useState<"add" | "import" | null>(() => (raw.get("add") ? "add" : null));
+  const [dialog, setDialog] = useState<"import" | null>(null);
   const [printing, setPrinting] = useState<LabelSource | null>(null);
   const [deleting, setDeleting] = useState<Part | null>(null);
   const [searching, setSearching] = useState(false);
@@ -141,10 +138,7 @@ export function PartsPage(): ReactElement {
     const dir = params.sort === id && params.dir === "asc" ? "desc" : "asc";
     change({ sort: id === "name" && dir === "asc" ? null : id, dir: dir === "asc" ? null : dir });
   };
-  const closeAdd = (): void => {
-    setDialog(null);
-    if (raw.get("add")) change({ add: null, code: null });
-  };
+  const addPart = (): void => void navigate("/parts/new");
   const openPart = (p: Part, query = ""): void =>
     void navigate(`/parts/${encodeURIComponent(p.sku)}${query}`);
 
@@ -211,7 +205,7 @@ export function PartsPage(): ReactElement {
               </Button>
             ) : null}
             {manage ? (
-              <Button icon="plus" onClick={() => setDialog("add")}>
+              <Button icon="plus" onClick={addPart}>
                 Add part
               </Button>
             ) : null}
@@ -231,7 +225,7 @@ export function PartsPage(): ReactElement {
           canManage={manage}
           desktop={desktop}
           onUpload={() => setDialog("import")}
-          onAdd={() => setDialog("add")}
+          onAdd={addPart}
         />
       ) : (
         <Card as="section" aria-busy={query.isPending} className="mt-6 overflow-hidden">
@@ -339,27 +333,13 @@ export function PartsPage(): ReactElement {
         <>
           <p className="m-0 mt-4 text-center t-callout text-(--text-secondary)">Upload from a computer</p>
           <div className="fixed inset-x-4 bottom-[calc(var(--control-lg)+env(safe-area-inset-bottom)+0.75rem)] z-30">
-            <Button size="lg" icon="plus" className="w-full" onClick={() => setDialog("add")}>
+            <Button size="lg" icon="plus" className="w-full" onClick={addPart}>
               Add part
             </Button>
           </div>
         </>
       ) : null}
 
-      <AddPartDialog
-        open={dialog === "add"}
-        sheet={!desktop}
-        initialCode={raw.get("code") ?? undefined}
-        categories={catalog?.categories ?? []}
-        vendors={vendors.filter((v) => !v.blacklisted)}
-        onClose={closeAdd}
-        onSaved={(part, printLabel) => {
-          closeAdd();
-          toast(`Added ${part.name}`);
-          void client.invalidateQueries({ queryKey: ["parts"] });
-          if (printLabel) setPrinting({ kind: "parts", parts: [part] });
-        }}
-      />
       <ImportSheet
         open={dialog === "import"}
         onClose={() => setDialog(null)}

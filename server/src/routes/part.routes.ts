@@ -1,9 +1,11 @@
 import { Router } from "express";
 
 import {
+  addPartImageController,
   createPartController,
   getPartController,
   listPartsController,
+  partImageController,
   updatePartController,
 } from "../controllers/part.controller.js";
 import {
@@ -26,6 +28,7 @@ import {
 } from "../controllers/stock-move.controller.js";
 import { idempotent } from "../middleware/idempotency.middleware.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
+import { uploadPartImage } from "../middleware/part-image-upload.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createPartSchema,
@@ -61,6 +64,7 @@ partsRouter.post(
   validate(bulkImportSchema, "body"),
   importBulkController,
 );
+partsRouter.post("/images", requireRole("admin", "manager"), uploadPartImage, addPartImageController);
 partsRouter.get("/next-code", requireRole("admin", "manager"), nextCodeController);
 partsRouter.delete("/:sku", requireRole("admin"), deletePartController);
 const readRoles = requireRole("admin", "manager", "store", "mechanic");
@@ -71,6 +75,7 @@ partsRouter.patch(
   validate(updatePartSchema, "body"),
   updatePartController,
 );
+partsRouter.get("/images/:id", readRoles, partImageController);
 partsRouter.get("/by-code/:code", readRoles, partByCodeController);
 partsRouter.get("/:sku", readRoles, getPartController);
 partsRouter.get("/:sku/qr.svg", readRoles, partQrController("svg"));

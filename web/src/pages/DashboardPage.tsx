@@ -193,7 +193,7 @@ export function DashboardPage(): ReactElement {
             title="Your parts list is empty"
             text="Add the parts you keep in the store. Then print labels and start scanning."
             primary={
-              <Button icon="plus" onClick={() => navigate("/parts?add=1")}>
+              <Button icon="plus" onClick={() => navigate("/parts/new")}>
                 Add your first part
               </Button>
             }

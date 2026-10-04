@@ -73,7 +73,7 @@ test.describe("desktop", () => {
     await page.getByRole("link", { name: "Accretion Industries, go to dashboard" }).focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeFocused();
-    for (const name of ["Dashboard", "Scan", "Requests, 6 waiting", "Parts", "Low stock, 14 low", "Invoices", "Users"]) {
+    for (const name of ["Dashboard", "Scan", "Requests, 6 waiting", "Parts", "Low stock, 14 low", "Vendors", "Invoices", "Users"]) {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toBeFocused();
     }

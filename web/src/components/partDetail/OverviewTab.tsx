@@ -1,4 +1,4 @@
-import { Suspense, type ReactElement, type ReactNode } from "react";
+import { Suspense, useState, type ReactElement, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INSIGHTS_KEY, acceptSuggestedReorder, partHistoryOptions, type PartInsight } from "../../lib/insights";
 import { formatDate, formatNumber, formatRupees } from "../../lib/format";
@@ -14,6 +14,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
+import { useImageUrl } from "../partForm/ImagesCard";
 import { Qr } from "./Qr";
 
 const dateLabel = (iso: string): string => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -206,9 +207,16 @@ const TRACKING_TEXT = { bulk: "One QR on the bin", serial: "QR on every piece" }
 
 export function DetailsCard({ part }: { part: Part }): ReactElement {
   const rows: [string, string | number | null | undefined][] = [
-    ["Category", part.category],
+    ["Brand", part.brand],
+    ["Category", [part.category, part.subCategory].filter(Boolean).join(" › ")],
     ["Machine", part.machine],
-    ["Location", part.rack],
+    ["Fits", part.compatible?.join(", ")],
+    ["HSN / GST", part.hsn || part.gstRate != null ? [part.hsn, part.gstRate == null ? null : `${part.gstRate}%`].filter(Boolean).join(" · ") : null],
+    ["Unit", part.unit ? `${part.unit}${part.packSize ? `, pack of ${part.packSize}` : ""}` : null],
+    ["Most to keep", part.maxStock],
+    ["Location", [part.rack, part.bin].filter(Boolean).join(" · ")],
+    ["Supplier part no.", part.supplierPartNo],
+    ["Smallest order", part.moq],
     ["Lead time", part.leadDays == null ? null : `${part.leadDays} days`],
     ["Expected life", part.lifeDays == null ? null : `${part.lifeDays} days`],
     ["Criticality", part.criticality],
@@ -230,6 +238,45 @@ export function DetailsCard({ part }: { part: Part }): ReactElement {
         ))}
         {shown.length === 0 ? <p className="m-0 t-callout text-(--text-secondary)">No details added yet. Use Edit to add them.</p> : null}
       </dl>
+    </Card>
+  );
+}
+
+function Picture({ id, n, active, onPick }: { id: string; n: number; active: boolean; onPick: () => void }): ReactElement {
+  const src = useImageUrl(id);
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-label={`Show picture ${n}`}
+      aria-pressed={active}
+      className={`size-16 cursor-pointer overflow-hidden rounded-(--radius-md) border-2 bg-(--bg-sunken) p-0 ${active ? "border-(--text-brand)" : "border-transparent"}`}
+    >
+      {src ? <img src={src} alt="" className="size-full object-cover" /> : <Skeleton className="size-full" />}
+    </button>
+  );
+}
+
+export function ImagesCard({ part }: { part: Part }): ReactElement | null {
+  const ids = part.imageIds ?? [];
+  const [at, setAt] = useState(0);
+  const main = useImageUrl(ids[at] ?? "");
+  if (ids.length === 0) return null;
+  return (
+    <Card as="section" aria-labelledby="pictures-title" className="p-5">
+      <h2 id="pictures-title" className="m-0 t-panel">
+        Pictures
+      </h2>
+      <div className="mt-3 grid aspect-4/3 place-items-center overflow-hidden rounded-(--radius-lg) bg-(--bg-sunken)">
+        {main ? <img src={main} alt={`${part.name}, picture ${at + 1} of ${ids.length}`} className="size-full object-contain" /> : <Skeleton className="size-full" />}
+      </div>
+      {ids.length > 1 ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {ids.map((id, i) => (
+            <Picture key={id} id={id} n={i + 1} active={i === at} onPick={() => setAt(i)} />
+          ))}
+        </div>
+      ) : null}
     </Card>
   );
 }

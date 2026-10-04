@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function serve(page: Page): Promise<void> {
+  await page.route("**/api/invoices?**", (r) =>
+    r.fulfill({ json: { success: true, data: [], error: null, meta: { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } } } }),
+  );
+  await page.route("**/api/suppliers?**", (r) => r.fulfill({ json: { success: true, data: [], error: null, meta: { page: 1, limit: 100, total: 0 } } }));
   await page.route("**/api/auth/refresh", (r) =>
     r.fulfill({ json: { success: true, data: { accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }, error: null, meta: null } }),
   );

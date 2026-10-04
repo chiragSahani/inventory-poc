@@ -14,6 +14,7 @@ import { RequestsPage } from "./pages/RequestsPage";
 import { PartsPage } from "./pages/PartsPage";
 import { VendorsPage } from "./pages/VendorsPage";
 import { PartDetailPage } from "./pages/PartDetailPage";
+import { PartFormPage } from "./pages/PartFormPage";
 import { ToastProvider } from "./components/Toast";
 import { AppShell } from "./components/AppShell";
 import { RequireAuth, RequireRole } from "./components/RequireAuth";
@@ -72,6 +73,22 @@ export function AppRoutes(): ReactElement {
               }
             />
             <Route path="/parts" element={<PartsPage />} />
+            <Route
+              path="/parts/new"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <PartFormPage mode="add" />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/parts/:sku/edit"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <PartFormPage mode="edit" />
+                </RequireRole>
+              }
+            />
             <Route path="/parts/:sku" element={<PartDetailPage />} />
             <Route
               path="/vendors"
@@ -115,7 +132,7 @@ export function AppRoutes(): ReactElement {
   );
 }
 
-// Chart wrappers on sample data, development builds only.
+
 const DevChartsPage = lazy(() => import("./pages/DevChartsPage").then((m) => ({ default: m.DevChartsPage })));
 
 const queryClient = new QueryClient();

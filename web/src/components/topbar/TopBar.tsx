@@ -24,7 +24,7 @@ export function TopBar({ role, counts, menuOpen, onOpenMenu, onSearch, onScan }:
   const navigate = useNavigate();
   const manage = canManage(role);
   const items: MenuItem[] = [
-    ...(manage ? [{ label: "Part", icon: "plus" as const, onSelect: () => navigate("/parts?add=1") }] : []),
+    ...(manage ? [{ label: "Part", icon: "plus" as const, onSelect: () => navigate("/parts/new") }] : []),
     { label: "Scan a part", icon: "scan", onSelect: () => navigate("/scan") },
     ...(manage ? [{ label: "Invoice", icon: "upload" as const, onSelect: () => navigate("/invoices?upload=1") }] : []),
   ];

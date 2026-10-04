@@ -202,7 +202,7 @@ test.describe("desktop", () => {
     await serve(page);
     await page.goto("/parts");
     await page.getByRole("button", { name: "Add part" }).click();
-    await expect(page.getByRole("textbox", { name: "Code" })).toHaveValue("SP-0006");
+    await expect(page.getByRole("textbox", { name: "Part code" })).toHaveValue("SP-0006");
     expect((await audit(page)).violations).toEqual([]);
   });
 
@@ -335,14 +335,12 @@ test.describe("phone", () => {
     await expect(page.getByRole("button", { name: "Upload Excel" })).toHaveCount(0);
   });
 
-  test("should open Add part as a sheet that fits the screen, with no axe violations", async ({ page }) => {
+  test("should open Add new part as a page that fits the screen, with no axe violations", async ({ page }) => {
     await serve(page);
     await page.goto("/parts");
     await page.getByRole("button", { name: "Add part" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add part" });
-    await expect(dialog).toBeVisible();
-    const box = await dialog.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(390);
+    await expect(page.getByRole("heading", { level: 1, name: "Add new part" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect((await audit(page)).violations).toEqual([]);
   });
 

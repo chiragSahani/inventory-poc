@@ -48,14 +48,19 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
   );
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  if (!data.empty) await expect(page.getByText("Brake pad set, front").first()).toBeVisible();
+  if (!data.empty) {
+    await expect(page.getByText("Brake pad set, front").first()).toBeVisible();
+    // The charts load on demand and move things when they arrive; wait so Tab order is settled.
+    await page.waitForSelector(".recharts-bar-rectangle");
+    await page.waitForSelector(".recharts-line");
+  }
 }
 
 async function tabTo(page: Page, name: string): Promise<void> {
-  for (let i = 0; i < 60; i += 1) {
+  for (let i = 0; i < 90; i += 1) {
     await page.keyboard.press("Tab");
     const focused = page.locator(":focus");
-    if ((await focused.getAttribute("aria-label")) === name || (await focused.innerText()).trim() === name) return;
+    if ((await focused.getAttribute("aria-label")) === name || ((await focused.evaluate((el) => el.textContent)) ?? "").trim() === name) return;
   }
   throw new Error(`Never reached "${name}" with Tab`);
 }

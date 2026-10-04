@@ -95,13 +95,14 @@ describe("POST /api/parts", () => {
     expect(res.status).toBe(400);
   });
 
-  it("should return 400 when the body contains price", async () => {
+  it("should keep a price sent on create as an entered price", async () => {
     const token = await signToken("u1", "admin");
     const res = await request(app)
       .post("/api/parts")
       .set("Authorization", `Bearer ${token}`)
       .send({ sku: "P-1", name: "Bearing", price: 100 });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ price: 100, priceSource: "Entered" });
   });
 });
 

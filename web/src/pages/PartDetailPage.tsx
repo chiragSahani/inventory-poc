@@ -1,16 +1,15 @@
 import { useState, type ReactElement } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
 import { HttpError, openPdfTab, showPdf } from "../lib/http";
 import { partInsightOptions } from "../lib/insights";
 import { canManage, canPrint, fetchLabel, partOptions, reorderAt, type Part } from "../lib/parts";
-import { useToast } from "../components/Toast";
-import { PartFormSheet } from "../components/parts/PartFormSheet";
 import {
   CodeCard,
   DetailsCard,
+  ImagesCard,
   LevelCard,
   MechanicCard,
   ReorderCard,
@@ -50,10 +49,9 @@ function BackLink(): ReactElement {
 export function PartDetailPage(): ReactElement {
   const { sku = "" } = useParams();
   const auth = useAuth();
-  const toast = useToast();
   const justAdded = (useLocation().state as { justAdded?: boolean } | null)?.justAdded === true;
   const [search, change] = useUrlParams();
-  const [editing, setEditing] = useState(search.get("edit") === "1");
+  const navigate = useNavigate();
   const [problem, setProblem] = useState<string | null>(null);
   const query = useQuery(partOptions(sku));
   const insightQuery = useQuery(partInsightOptions(sku));
@@ -155,7 +153,7 @@ export function PartDetailPage(): ReactElement {
             </Button>
           ) : null}
           {manage ? (
-            <Button variant="secondary" icon="edit" onClick={() => setEditing(true)}>
+            <Button variant="secondary" icon="edit" onClick={() => void navigate(`/parts/${encodeURIComponent(part.sku)}/edit`)}>
               Edit
             </Button>
           ) : null}
@@ -182,6 +180,7 @@ export function PartDetailPage(): ReactElement {
             </div>
             <div className="grid gap-4">
               <ReorderCard part={part} insight={insight} canAccept={canAccept} missing={missingInsight} />
+              <ImagesCard part={part} />
               <CodeCard part={part} canPrint={role !== null && canPrint(role)} onPrint={printLabel} />
               <DetailsCard part={part} />
             </div>
@@ -199,17 +198,6 @@ export function PartDetailPage(): ReactElement {
         {tab === "suppliers" ? <SuppliersTab sku={part.sku} /> : null}
       </div>
 
-      {editing ? (
-        <PartFormSheet
-          mode="edit"
-          part={part}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
-            setEditing(false);
-            toast("Changes saved");
-          }}
-        />
-      ) : null}
     </main>
   );
 }

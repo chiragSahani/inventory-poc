@@ -27,6 +27,7 @@ import type {
   PartWithStockDto,
   UpdatePartInput,
 } from "../types/part.types.js";
+import { countPartImages, findPartImage, insertPartImage } from "../repositories/part-image.repository.js";
 import { allocatePartCodes } from "./part-code.service.js";
 import { getStockOnHand, partCost } from "./stock.service.js";
 
@@ -41,6 +42,21 @@ async function requireVendors(ids: string[] | undefined): Promise<void> {
 async function requireSupplier(supplierId: string): Promise<void> {
   if (!(await findSupplierById(supplierId)))
     throw new AppError("NOT_FOUND", 404, "Supplier not found.");
+}
+
+async function requireImages(ids: string[] | null | undefined): Promise<void> {
+  if (!ids || ids.length === 0) return;
+  if ((await countPartImages(ids)) !== new Set(ids).size) throw new AppError("NOT_FOUND", 404, "A picture was not found. Add it again.");
+}
+
+export async function addPartImage(file: { buffer: Buffer; type: string; name: string }): Promise<{ id: string }> {
+  return { id: await insertPartImage({ data: file.buffer, type: file.type, name: file.name }) };
+}
+
+export async function getPartImage(id: string): Promise<{ data: Buffer; type: string }> {
+  const file = await findPartImage(id);
+  if (!file) throw new AppError("NOT_FOUND", 404, "Picture not found.");
+  return { data: file.data, type: file.type };
 }
 
 function isIdDuplicate(err: unknown): boolean {
@@ -70,6 +86,7 @@ export async function createPart(
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
   await requireVendors(input.supplierIds);
+  await requireImages(input.imageIds);
   try {
     const doc = await withTransaction(async (s) => {
       const sku = input.sku ?? (await allocatePartCodes(1, s))[0];
@@ -96,6 +113,7 @@ export async function updatePart(
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
   await requireVendors(input.supplierIds);
+  await requireImages(input.imageIds);
   const current = await findPartById(sku);
   if (!current) throw new AppError("NOT_FOUND", 404, "Part not found.");
   const stored =

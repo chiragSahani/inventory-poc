@@ -21,7 +21,7 @@ const GROUP_ORDER: Result["group"][] = ["Actions", "Parts", "Requests", "Pages"]
 function localResults(role: Role): Result[] {
   const manage = canManage(role);
   const actions: Result[] = [
-    ...(manage ? [{ id: "a-add", group: "Actions" as const, label: "Add part", icon: "plus" as const, to: "/parts?add=1" }] : []),
+    ...(manage ? [{ id: "a-add", group: "Actions" as const, label: "Add part", icon: "plus" as const, to: "/parts/new" }] : []),
     { id: "a-scan", group: "Actions", label: "Scan a part", icon: "scan", to: "/scan" },
     ...(manage ? [{ id: "a-upload", group: "Actions" as const, label: "Upload invoice", icon: "upload" as const, to: "/invoices?upload=1" }] : []),
   ];

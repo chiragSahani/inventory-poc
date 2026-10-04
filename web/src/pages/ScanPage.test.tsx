@@ -219,8 +219,8 @@ describe("scan page states", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No part has the code ACC-XX-0001.");
     await userEvent.click(screen.getByRole("button", { name: "Add as new part" }));
-    expect(await screen.findByRole("textbox", { name: "Code" })).toHaveValue("ACC-XX-0001");
-    expect(screen.getByRole("dialog", { name: "Add part" })).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Part code" })).toHaveValue("ACC-XX-0001");
+    expect(screen.getByRole("heading", { level: 1, name: "Add new part" })).toBeInTheDocument();
   });
 
   it("should only offer Try again to the store, and clear the result and refocus the field", async () => {

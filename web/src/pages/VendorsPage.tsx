@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchText } from "../hooks/useSearchText";
+import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
 import { formatNumber } from "../lib/format";
 import { VENDORS_KEY, vendorsOptions, type Vendor } from "../lib/vendors";
@@ -12,6 +14,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { DataTable } from "../components/ui/DataTable";
 import { EmptyState } from "../components/ui/EmptyState";
+import { SearchField } from "../components/ui/SearchField";
 import { Skeleton } from "../components/ui/Skeleton";
 
 const DONE: Record<VendorAction, (name: string) => string> = {
@@ -30,8 +33,13 @@ export function VendorsPage(): ReactElement {
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
   const manage = role === "admin" || role === "manager";
-  const items = query.data?.items ?? [];
-  const blacklisted = items.filter((v) => v.blacklisted).length;
+  const [params, change] = useUrlParams();
+  const q = params.get("q") ?? "";
+  const [text, setText] = useSearchText(q, (value) => change({ q: value }));
+  const all = query.data?.items ?? [];
+  const needle = q.toLowerCase();
+  const items = needle ? all.filter((v) => v.name.toLowerCase().includes(needle) || (v.gstin ?? "").toLowerCase().includes(needle)) : all;
+  const blacklisted = all.filter((v) => v.blacklisted).length;
   const refresh = (): Promise<void> => client.invalidateQueries({ queryKey: VENDORS_KEY });
 
   const columns = vendorColumns({
@@ -42,13 +50,13 @@ export function VendorsPage(): ReactElement {
   });
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-12 min-[900px]:px-12 min-[900px]:pt-10">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 t-title text-(--text-primary)">Vendors</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
             {query.data
-              ? `${formatNumber(items.length)} ${items.length === 1 ? "vendor" : "vendors"}${blacklisted > 0 ? ` · ${formatNumber(blacklisted)} blacklisted` : ""}`
+              ? `${formatNumber(all.length)} ${all.length === 1 ? "vendor" : "vendors"}${blacklisted > 0 ? ` · ${formatNumber(blacklisted)} blacklisted` : ""}`
               : " "}
           </p>
         </div>
@@ -59,7 +67,10 @@ export function VendorsPage(): ReactElement {
         ) : null}
       </header>
 
-      <Card as="section" aria-busy={query.isPending} className="mt-6 overflow-hidden">
+      <Card as="section" aria-busy={query.isPending} className="mt-8 overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) p-4">
+          <SearchField label="Search vendor name or GSTIN" placeholder="Search vendor name or GSTIN" value={text} onChange={setText} />
+        </div>
         {query.isError && !query.data ? <Alert message={query.error.message} onRetry={() => void query.refetch()} /> : null}
         {query.isPending ? (
           <div aria-hidden="true" className="grid gap-3 p-4">
@@ -68,7 +79,7 @@ export function VendorsPage(): ReactElement {
             ))}
           </div>
         ) : null}
-        {query.data && items.length === 0 ? (
+        {query.data && all.length === 0 ? (
           <EmptyState
             icon="vendors"
             title={manage ? "Add your vendors" : "No vendors yet"}
@@ -82,7 +93,10 @@ export function VendorsPage(): ReactElement {
             }
           />
         ) : null}
-        {items.length > 0 ? <DataTable caption="Vendors" columns={columns} rows={items} rowKey={(v) => v.id} rowClass={(v) => (v.blacklisted ? "bg-(--bg-canvas)" : "")} /> : null}
+        {query.data && all.length > 0 && items.length === 0 ? (
+          <EmptyState icon="search" title="No vendors match" text="Try another name or GSTIN." />
+        ) : null}
+        {items.length > 0 ? <DataTable cards caption="Vendors" columns={columns} rows={items} rowKey={(v) => v.id} rowClass={(v) => (v.blacklisted ? "bg-(--bg-canvas)" : "")} /> : null}
       </Card>
 
       <VendorDialog

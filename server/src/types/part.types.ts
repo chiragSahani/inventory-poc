@@ -1,5 +1,24 @@
 export type Criticality = "Vital" | "Essential" | "Desirable";
 export type Tracking = "bulk" | "serial";
+export type GstRate = 0 | 5 | 12 | 18 | 28;
+export type Unit = "pcs" | "set" | "litre" | "metre" | "kg";
+
+/** The extra details a part can carry; every one is optional. */
+export interface PartExtras {
+  brand?: string;
+  description?: string;
+  subCategory?: string;
+  compatible?: string[];
+  hsn?: string;
+  gstRate?: GstRate;
+  unit?: Unit;
+  packSize?: number;
+  maxStock?: number;
+  bin?: string;
+  supplierPartNo?: string;
+  moq?: number;
+  imageIds?: string[];
+}
 
 export interface PartDto {
   sku: string;
@@ -18,6 +37,19 @@ export interface PartDto {
   supplierId?: string;
   supplierIds?: string[];
   printedAt?: string;
+  brand?: string;
+  description?: string;
+  subCategory?: string;
+  compatible?: string[];
+  hsn?: string;
+  gstRate?: GstRate;
+  unit?: Unit;
+  packSize?: number;
+  maxStock?: number;
+  bin?: string;
+  supplierPartNo?: string;
+  moq?: number;
+  imageIds?: string[];
 }
 
 export interface PartListItemDto extends PartDto {
@@ -29,7 +61,8 @@ export interface PartWithStockDto extends PartDto {
   avgCost?: number;
 }
 
-export interface CreatePartInput {
+export interface CreatePartInput extends PartExtras {
+  price?: number;
   sku?: string;
   name: string;
   partNo?: string;
@@ -46,7 +79,9 @@ export interface CreatePartInput {
   openingStock: number;
 }
 
-export interface UpdatePartInput {
+export type PartExtrasPatch = { [K in keyof PartExtras]?: PartExtras[K] | null };
+
+export interface UpdatePartInput extends PartExtrasPatch {
   name?: string;
   partNo?: string | null;
   category?: string | null;
@@ -84,6 +119,19 @@ export interface PartInsertDoc {
   price?: string;
   price_source?: string;
   price_at?: Date;
+  brand?: string;
+  description?: string;
+  sub_category?: string;
+  compatible?: string[];
+  hsn?: string;
+  gst_rate?: GstRate;
+  unit?: Unit;
+  pack_size?: number;
+  max_stock?: number;
+  bin?: string;
+  supplier_part_no?: string;
+  moq?: number;
+  image_ids?: string[];
 }
 
 export interface PartDetailsSet {

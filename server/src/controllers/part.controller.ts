@@ -1,12 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 
 import {
+  addPartImage,
   createPart,
+  getPartImage,
   getPartBySku,
   listParts,
   updatePart,
 } from "../services/part.service.js";
-import { sendOk } from "../util/response.util.js";
+import { sendBinary, sendOk } from "../util/response.util.js";
 import type {
   CreatePartInput,
   PartSearchQuery,
@@ -66,6 +68,32 @@ export async function updatePartController(
   try {
     const input = res.locals.validated as UpdatePartInput;
     sendOk(res, await updatePart(String(req.params.sku), input));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function addPartImageController(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const file = res.locals.partImage as { buffer: Buffer; type: string; name: string };
+    sendOk(res, await addPartImage(file), null, 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function partImageController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const file = await getPartImage(String(req.params.id));
+    sendBinary(res, file.data, file.type, { "Content-Disposition": "inline" });
   } catch (err) {
     next(err);
   }

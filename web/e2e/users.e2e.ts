@@ -14,6 +14,9 @@ const users = [
 ];
 
 async function serve(page: Page): Promise<void> {
+  await page.route("**/api/invoices?**", (r) =>
+    r.fulfill({ json: { success: true, data: [], error: null, meta: { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } } } }),
+  );
   await page.route("**/api/auth/refresh", (r) =>
     r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }) }),
   );
