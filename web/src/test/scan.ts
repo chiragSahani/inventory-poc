@@ -44,9 +44,9 @@ export function serve(found: ScanPart | null = part()): Seen {
     http.get("/api/users", () => ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 })),
     http.get("/api/movements", () => ok(seen.rows, { page: 1, limit: 50, total: seen.rows.length })),
     http.post("/api/issue-requests", async ({ request }) => {
-      const body = (await request.json()) as { qty: number; issuedTo: string };
+      const body = (await request.json()) as { qty: number; requestedByName: string };
       seen.issued.push(body);
-      seen.rows.unshift(todayRow({ qty: body.qty, who: body.issuedTo }));
+      seen.rows.unshift(todayRow({ qty: body.qty, who: body.requestedByName }));
       return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
     }),
     http.post("/api/issue-requests/:id/undo", ({ params }) => {
