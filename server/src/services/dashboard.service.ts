@@ -67,7 +67,9 @@ export async function getLowStock(
   return { items, total: report.low };
 }
 
-export async function getRecentMovements(limit: number): Promise<MovementDto[]> {
+export async function getRecentMovements(
+  limit: number,
+): Promise<MovementDto[]> {
   const rows = await listRecentMovements(limit);
   return rows.map((r) => ({
     id: r._id.toString(),

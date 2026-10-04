@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-const limit = (max: number, fallback: number): z.ZodDefault<z.ZodCoercedNumber> =>
+const limit = (
+  max: number,
+  fallback: number,
+): z.ZodDefault<z.ZodCoercedNumber> =>
   z.coerce.number().int().min(1).max(max).default(fallback);
 
 export const limitQuerySchema = z.object({ limit: limit(20, 4) });

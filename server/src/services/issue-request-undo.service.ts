@@ -41,6 +41,10 @@ export async function undoIssueDecision(
       if (!(await reopenRequest(id, req.status, session))) throw tooLate();
     }
     await pullVote(id, vote.role, session);
-    return { id, status: "pending", message: `Undone. ${id} is waiting again.` };
+    return {
+      id,
+      status: "pending",
+      message: `Undone. ${id} is waiting again.`,
+    };
   });
 }
