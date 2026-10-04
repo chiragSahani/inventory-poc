@@ -1,5 +1,10 @@
+import {
+  recordInvoicePost,
+  recordStockUnits,
+} from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
+import { withSpan } from "../lib/telemetry.js";
 import { toPostingLines } from "../mappers/invoice-draft.mapper.js";
 import {
   claimStagedDraft,
@@ -53,6 +58,15 @@ async function resolveUnclaimed(
   if (!draft) throw new AppError("NOT_FOUND", 404, "Invoice not found.");
   if (draft.status === "posted") return postedResult(draft, "already_posted");
   throw notStagedError(draft.invoice_no, draft.status);
+}
+
+function assertNotProforma(draft: DraftHydrated): void {
+  if (draft.kind === "proforma")
+    throw new AppError(
+      "PROFORMA_NOT_POSTABLE",
+      409,
+      "A proforma is a quote, not a tax invoice. It can't be posted to stock.",
+    );
 }
 
 function assertAllMatched(draft: DraftHydrated): void {
@@ -111,10 +125,10 @@ async function postInSession(
   const at = new Date();
   const draft = await claimStagedDraft(input.id, at, session);
   if (!draft) return resolveUnclaimed(input.id, session);
+  assertNotProforma(draft);
   assertAllMatched(draft);
   await receiveLines(draft, input.userId, at, session);
   if (draft.po_id != null) await receivePo(draft.po_id, at, session);
-  logger.info({ id: input.id, units: sumUnits(draft) }, "invoice posted");
   return postedResult(draft, "posted");
 }
 
@@ -129,7 +143,7 @@ async function markDuplicate(id: string): Promise<never> {
   );
 }
 
-export async function postInvoice(
+async function postWithDuplicateGuard(
   input: PostInvoiceInput,
 ): Promise<PostInvoiceResult> {
   try {
@@ -139,4 +153,27 @@ export async function postInvoice(
       return markDuplicate(input.id);
     throw err;
   }
+}
+
+export async function postInvoice(
+  input: PostInvoiceInput,
+): Promise<PostInvoiceResult> {
+  return withSpan("invoice.post", async (span) => {
+    const result = await postWithDuplicateGuard(input);
+    span.setAttribute("app.invoice.units", result.units);
+    recordInvoicePost(result.outcome);
+    if (result.outcome === "posted") recordStockUnits("receive", result.units);
+    const level = result.outcome === "posted" ? "info" : "debug";
+    logger[level](
+      {
+        event: "invoice.posted",
+        id: result.id,
+        units: result.units,
+        poId: result.poId,
+        outcome: result.outcome,
+      },
+      "invoice.posted",
+    );
+    return result;
+  });
 }

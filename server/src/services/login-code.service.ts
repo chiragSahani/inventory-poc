@@ -1,6 +1,8 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
+import { recordLogin } from "../lib/business-metrics.js";
 import { config } from "../lib/env.js";
+import { logger } from "../lib/logger.js";
 import { sendMail } from "../lib/mailer.js";
 import {
   consumeAttempt,
@@ -10,7 +12,7 @@ import {
 } from "../repositories/login-code.repository.js";
 import { findByEmail } from "../repositories/user.repository.js";
 import { AppError } from "../util/app-error.js";
-import { issueSession } from "./auth.service.js";
+import { issueSession, reportLoginSuccess } from "./auth.service.js";
 import type { IssuedSession } from "../types/auth.types.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -49,7 +51,7 @@ export async function sendCode(email: string): Promise<void> {
   });
 }
 
-export async function verifyCode(
+async function verifyCodeInner(
   email: string,
   code: string,
   keepSignedIn: boolean,
@@ -65,5 +67,26 @@ export async function verifyCode(
   const user = await findByEmail(email);
   if (!user || !user.active) throw invalidCode();
 
-  return issueSession(user, keepSignedIn);
+  const session = await issueSession(user, keepSignedIn);
+  reportLoginSuccess(user, "code");
+  return session;
+}
+
+export async function verifyCode(
+  email: string,
+  code: string,
+  keepSignedIn: boolean,
+): Promise<IssuedSession> {
+  try {
+    return await verifyCodeInner(email, code, keepSignedIn);
+  } catch (err) {
+    if (err instanceof AppError && err.code === "INVALID_CODE") {
+      recordLogin("code", "failure");
+      logger.info(
+        { event: "auth.login.failure", method: "code" },
+        "auth.login.failure",
+      );
+    }
+    throw err;
+  }
 }

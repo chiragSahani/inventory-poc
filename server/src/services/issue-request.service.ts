@@ -1,7 +1,13 @@
 import { z } from "zod";
 
+import {
+  recordIssueCreated,
+  recordIssueDecision,
+  recordStockUnits,
+} from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
+import { withSpan } from "../lib/telemetry.js";
 import { toPartDto } from "../mappers/part.mapper.js";
 import { bumpCounter } from "../repositories/counter.repository.js";
 import {
@@ -179,7 +185,27 @@ async function createInSession(
 export async function createIssueRequest(
   input: CreateIssueRequestInput,
 ): Promise<CreateIssueRequestResult> {
-  return withTransaction((session) => createInSession(input, session));
+  const created = await withTransaction((session) =>
+    createInSession(input, session),
+  );
+  recordIssueCreated(
+    created.status === "approved" ? "approved" : "pending",
+    created.unusual,
+  );
+  if (created.status === "approved") recordStockUnits("issue", input.qty);
+  logger.info(
+    {
+      event: "issue_request.created",
+      id: created.id,
+      sku: input.sku,
+      qty: input.qty,
+      status: created.status,
+      unusual: created.unusual,
+      userId: input.requestedBy,
+    },
+    "issue_request.created",
+  );
+  return created;
 }
 
 function result(
@@ -204,7 +230,6 @@ async function finalizeApproval(
   const stock = await sumQtyBySku(sku, session);
   if (stock < qty) {
     await pullVote(id, role, session);
-    logger.info({ sku, qty, available: stock }, "issue request held back");
     return result(
       id,
       "pending",
@@ -246,15 +271,23 @@ function alreadyDecided(
 async function decideInSession(
   input: DecideIssueRequestInput,
   session: DbSession,
+  pending: { qty: number },
 ): Promise<DecideIssueRequestResult> {
   const { id, role } = input;
+  pending.qty = 0;
   const req = await findRequestById(id, ANY_REQUESTER, session);
   if (!req) throw new AppError("NOT_FOUND", 404, `Request ${id} not found.`);
   if (req.status !== "pending") return alreadyDecided(id, req.status);
 
   const voted = await pushVoteIfRoleNotVoted(
     id,
-    { role, ok: input.approve, via: input.via, user_id: input.userId },
+    {
+      role,
+      ok: input.approve,
+      via: input.via,
+      user_id: input.userId,
+      ...(input.reason ? { reason: input.reason } : {}),
+    },
     session,
   );
   if (!voted)
@@ -277,6 +310,7 @@ async function decideInSession(
       `Approved ${id}. Waiting for the other approver.`,
     );
   }
+  pending.qty = req.qty;
   return finalizeApproval(
     id,
     req.sku,
@@ -291,5 +325,35 @@ async function decideInSession(
 export async function decideIssueRequest(
   input: DecideIssueRequestInput,
 ): Promise<DecideIssueRequestResult> {
-  return withTransaction((session) => decideInSession(input, session));
+  return withSpan(
+    "issue_request.decide",
+    async () => {
+      const pending = { qty: 0 };
+      const decided = await withTransaction((session) =>
+        decideInSession(input, session, pending),
+      );
+      if (decided.outcome === "approved")
+        recordStockUnits("issue", pending.qty);
+      reportDecision(input, decided);
+      return decided;
+    },
+    { "app.issue_request.approve": input.approve },
+  );
+}
+
+function reportDecision(
+  input: DecideIssueRequestInput,
+  decided: DecideIssueRequestResult,
+): void {
+  recordIssueDecision(decided.outcome, input.role);
+  logger.info(
+    {
+      event: "issue_request.decided",
+      id: decided.id,
+      outcome: decided.outcome,
+      role: input.role,
+      userId: input.userId,
+    },
+    "issue_request.decided",
+  );
 }

@@ -7,7 +7,11 @@ import { AppUser } from "../models/AppUser.js";
 import { LoginFailure } from "../models/LoginFailure.js";
 import { login } from "./auth.service.js";
 import { verifyCode } from "./login-code.service.js";
-import { lockoutKey } from "./login-lockout.service.js";
+import {
+  LOCK_SECONDS,
+  MAX_TRIES,
+  lockoutKey,
+} from "./login-lockout.service.js";
 import type { LoginInput } from "../types/auth.types.js";
 
 const PASSWORD = "correct-password";
@@ -61,44 +65,49 @@ const phone = (waPhone: string, password = "bad"): LoginInput => ({
   password,
 });
 
-describe("lockout semantics", () => {
-  it("should walk 401 triesLeft 2, 401 triesLeft 1, 429 retryAfter 300", async () => {
-    const out = [
-      await attempt(email("known@example.com")),
-      await attempt(email("known@example.com")),
-      await attempt(email("known@example.com")),
-    ];
+const KNOWN = "known@example.com";
+const failTimes = async (input: LoginInput, n: number): Promise<void> => {
+  for (let i = 0; i < n; i++) await attempt(input);
+};
 
+describe("lockout semantics", () => {
+  it("should walk triesLeft down, then lock with retryAfter", async () => {
+    const out: Outcome[] = [];
+    for (let i = 0; i < MAX_TRIES; i++) out.push(await attempt(email(KNOWN)));
+
+    const walk = out.slice(0, MAX_TRIES - 1).map((_, i) => ({
+      status: 401,
+      code: "INVALID_CREDENTIALS",
+      details: { triesLeft: MAX_TRIES - 1 - i },
+    }));
     expect(out).toEqual([
-      { status: 401, code: "INVALID_CREDENTIALS", details: { triesLeft: 2 } },
-      { status: 401, code: "INVALID_CREDENTIALS", details: { triesLeft: 1 } },
-      { status: 429, code: "RATE_LIMITED", details: { retryAfter: 300 } },
+      ...walk,
+      {
+        status: 429,
+        code: "RATE_LIMITED",
+        details: { retryAfter: LOCK_SECONDS },
+      },
     ]);
   });
 
   it("should reset after success and after window end and lock end", async () => {
-    await attempt(email("known@example.com"));
-    await attempt(email("known@example.com"));
-    expect((await attempt(email("known@example.com", PASSWORD))).status).toBe(
-      200,
-    );
+    await failTimes(email(KNOWN), 2);
+    expect((await attempt(email(KNOWN, PASSWORD))).status).toBe(200);
     expect(await LoginFailure.countDocuments({})).toBe(0);
-    expect((await attempt(email("known@example.com"))).details).toEqual({
-      triesLeft: 2,
+    expect((await attempt(email(KNOWN))).details).toEqual({
+      triesLeft: MAX_TRIES - 1,
     });
 
     const past = new Date(Date.now() - 1000);
     await LoginFailure.updateMany({}, { window_ends: past, expires_at: past });
-    expect((await attempt(email("known@example.com"))).details).toEqual({
-      triesLeft: 2,
+    expect((await attempt(email(KNOWN))).details).toEqual({
+      triesLeft: MAX_TRIES - 1,
     });
 
-    await attempt(email("known@example.com"));
-    expect((await attempt(email("known@example.com"))).status).toBe(429);
+    await failTimes(email(KNOWN), MAX_TRIES - 1);
+    expect((await attempt(email(KNOWN))).status).toBe(429);
     await LoginFailure.updateMany({}, { locked_until: past });
-    expect((await attempt(email("known@example.com", PASSWORD))).status).toBe(
-      200,
-    );
+    expect((await attempt(email(KNOWN, PASSWORD))).status).toBe(200);
   });
 
   it("should report remaining lock time as retryAfter", async () => {
@@ -136,24 +145,24 @@ describe("lockout semantics", () => {
     expect(out).toEqual({
       status: 401,
       code: "INVALID_CREDENTIALS",
-      details: { triesLeft: 2 },
+      details: { triesLeft: MAX_TRIES - 1 },
     });
   });
 
   it("should keep email and phone counters separate and normalise phone digits", async () => {
-    await attempt(email("known@example.com"));
-    await attempt(email("known@example.com"));
+    await failTimes(email(KNOWN), 2);
     expect((await attempt(phone("919800000055"))).details).toEqual({
-      triesLeft: 2,
+      triesLeft: MAX_TRIES - 1,
     });
     expect((await attempt(phone("+91 98000-00055"))).details).toEqual({
-      triesLeft: 1,
+      triesLeft: MAX_TRIES - 2,
     });
+    await failTimes(phone("919800000055"), MAX_TRIES - 3);
     expect((await attempt(phone("(91) 9800000055"))).status).toBe(429);
     expect(lockoutKey(phone("+91 98000-00055"))).toBe(
       lockoutKey(phone("919800000055")),
     );
-    expect(lockoutKey(email("known@example.com"))).not.toBe(
+    expect(lockoutKey(email(KNOWN))).not.toBe(
       lockoutKey(phone("919800000055")),
     );
   });
@@ -171,12 +180,8 @@ describe("lockout semantics", () => {
   });
 
   it("should not block code verification while the password login is locked", async () => {
-    await attempt(email("known@example.com"));
-    await attempt(email("known@example.com"));
-    await attempt(email("known@example.com"));
-    expect((await attempt(email("known@example.com", PASSWORD))).status).toBe(
-      429,
-    );
+    await failTimes(email(KNOWN), MAX_TRIES);
+    expect((await attempt(email(KNOWN, PASSWORD))).status).toBe(429);
 
     await expect(
       verifyCode("known@example.com", "123456", false),

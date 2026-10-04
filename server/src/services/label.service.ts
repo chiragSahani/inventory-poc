@@ -1,3 +1,6 @@
+import { recordLabels } from "../lib/business-metrics.js";
+import { logger } from "../lib/logger.js";
+import { withSpan } from "../lib/telemetry.js";
 import { qrMatrix, qrPng, qrSvg } from "../lib/labels/qr.js";
 import { qrPlacement } from "../lib/labels/geometry.js";
 import { renderLabels } from "../lib/labels/render.js";
@@ -88,12 +91,29 @@ async function renderAndMark(
   mark: boolean,
 ): Promise<Buffer> {
   assertFit(parts, size);
-  const buffer = await renderLabels(parts, size);
+  const started = process.hrtime.bigint();
+  const buffer = await withSpan(
+    "labels.render",
+    () => renderLabels(parts, size),
+    { "app.labels.count": parts.length, "app.labels.size": size },
+  );
+  const seconds = Number(process.hrtime.bigint() - started) / 1e9;
   if (mark)
     await markPartsPrinted(
       parts.map((p) => p.sku),
       new Date(),
     );
+  recordLabels(size, mark, parts.length, seconds);
+  logger.info(
+    {
+      event: "labels.printed",
+      count: parts.length,
+      size,
+      marked: mark,
+      durationMs: Math.round(seconds * 1000),
+    },
+    "labels.printed",
+  );
   return buffer;
 }
 
