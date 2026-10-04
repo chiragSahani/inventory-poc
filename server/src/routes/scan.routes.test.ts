@@ -36,6 +36,7 @@ describe("GET /api/parts/by-code/:code", () => {
       category: null,
       onHand: 7,
       reorderAt: 4,
+      tracking: "bulk",
       pendingRequests: [],
     });
   });

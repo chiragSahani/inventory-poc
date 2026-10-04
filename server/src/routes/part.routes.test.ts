@@ -28,6 +28,7 @@ describe("POST /api/parts", () => {
         sku: `P-${role}`,
         name: "Bearing",
         tracking: "bulk",
+        supplierIds: [],
         onHand: 0,
       });
     },

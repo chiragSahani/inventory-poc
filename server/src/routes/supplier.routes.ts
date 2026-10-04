@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   createSupplierController,
+  deleteSupplierController,
   getSupplierController,
   listSuppliersController,
   updateSupplierController,
@@ -40,3 +41,5 @@ suppliersRouter.patch(
   validate(updateSupplierSchema, "body"),
   updateSupplierController,
 );
+
+suppliersRouter.delete("/:id", requireRole("admin"), deleteSupplierController);
