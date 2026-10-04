@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { server } from "../test/server";
 import { failure } from "../test/dashboard";
 import { signIn } from "../test/parts";
@@ -53,6 +53,11 @@ async function scan(code: string): Promise<void> {
 }
 
 beforeEach(() => localStorage.clear());
+afterEach(() => setOnline(true));
+
+function setOnline(value: boolean): void {
+  Object.defineProperty(navigator, "onLine", { value, configurable: true });
+}
 
 describe("scan page", () => {
   it("should show the scanner ready, focus the code field and an empty result card", async () => {
@@ -210,5 +215,182 @@ describe("scan page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Only 1 × Brake pad set, front available");
     expect(qtyBox()).toHaveValue("2");
     expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
+  });
+});
+
+async function pickMechanicAndMore(): Promise<void> {
+  await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+  await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+}
+
+describe("scan page states", () => {
+  it("should offer Add as new part and Try again for an unknown code when the person can add parts", async () => {
+    serve();
+    server.use(http.get("/api/parts", () => ok([], { page: 1, limit: 25, total: 0 })));
+    await open("admin");
+    await scan("acc-xx-0001");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No part has the code ACC-XX-0001.");
+    await userEvent.click(screen.getByRole("button", { name: "Add as new part" }));
+    expect(await screen.findByText("ACC-XX-0001")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add part" })).toBeInTheDocument();
+  });
+
+  it("should only offer Try again to the store, and clear the result and refocus the field", async () => {
+    serve();
+    await open();
+    await scan("ACC-XX-0001");
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Add as new part" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByText("Scan a part to see it here")).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+  });
+
+  it("should offer Request reorder and Switch to Receive instead of a disabled button when out of stock", async () => {
+    serve(part({ onHand: 0 }));
+    await open();
+    await scan("SP-0001");
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Switch to Receive" }));
+    expect(screen.getByRole("radio", { name: "Receive" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Receive 1" })).toBeInTheDocument();
+  });
+
+  it("should open the order list from Request reorder", async () => {
+    serve(part({ onHand: 0 }));
+    await open();
+    await scan("SP-0001");
+    await userEvent.click(await screen.findByRole("button", { name: "Request reorder" }));
+    expect(await screen.findByRole("heading", { name: "Low stock" })).toBeInTheDocument();
+  });
+
+  it("should add a low stock line to the toast when the issue leaves the part low", async () => {
+    serve();
+    let reads = 0;
+    server.use(
+      http.get("/api/parts/by-code/:code", () => {
+        reads += 1;
+        return ok(part({ onHand: reads === 1 ? 3 : 1 }));
+      }),
+    );
+    await open();
+    await scan("SP-0001");
+    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Brake pad set, front is now low (1 left). Added to the order list.",
+    );
+  });
+
+  it("should send an Idempotency-Key and keep it when the same entry is retried after the connection drops", async () => {
+    serve();
+    const keys: (string | null)[] = [];
+    let attempts = 0;
+    server.use(
+      http.post("/api/issue-requests", ({ request }) => {
+        keys.push(request.headers.get("idempotency-key"));
+        attempts += 1;
+        if (attempts === 1) return HttpResponse.error();
+        return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
+      }),
+    );
+    await open();
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    await pickMechanicAndMore();
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save. Check your connection and try again.");
+    expect(qtyBox()).toHaveValue("2");
+    expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("should use a new key when the quantity changes after a failure", async () => {
+    serve();
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post("/api/issue-requests", ({ request }) => {
+        keys.push(request.headers.get("idempotency-key"));
+        return keys.length === 1
+          ? HttpResponse.error()
+          : ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
+      }),
+    );
+    await open();
+    await scan("SP-0001");
+    await pickMechanicAndMore();
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 3 to Rahul Verma" }));
+    await screen.findByRole("status");
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it("should queue a movement while offline, show Waiting to sync, and send it when the connection returns", async () => {
+    serve();
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post("/api/issue-requests", ({ request }) => {
+        keys.push(request.headers.get("idempotency-key"));
+        return ok({ id: "R-0009", status: "approved", partName: "Brake pad set, front", message: "ok" });
+      }),
+    );
+    await open();
+    await scan("SP-0001");
+    await pickMechanicAndMore();
+    setOnline(false);
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    expect(await screen.findByText("Waiting to sync")).toBeInTheDocument();
+    expect(keys).toHaveLength(0);
+    expect(screen.getByText(/1 waiting to sync/)).toBeInTheDocument();
+    expect(localStorage.getItem("scan.queue")).toContain("SP-0001");
+
+    setOnline(true);
+    fireEvent(window, new Event("online"));
+    await waitFor(() => expect(keys).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText("Waiting to sync")).not.toBeInTheDocument());
+    expect(screen.getByText("Issued")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("scan.queue") ?? "[]")).toEqual([]);
+  });
+
+  it("should drop a queued movement the server refuses and mark it Not saved", async () => {
+    serve();
+    server.use(http.post("/api/issue-requests", () => failure("Only 1 × Brake pad set, front available", 409)));
+    await open();
+    await scan("SP-0001");
+    await pickMechanicAndMore();
+    setOnline(false);
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await screen.findByText("Waiting to sync");
+    setOnline(true);
+    fireEvent(window, new Event("online"));
+    expect(await screen.findByText("Not saved")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss 2 × Brake pad set, front" }));
+    expect(screen.queryByText("Not saved")).not.toBeInTheDocument();
+  });
+
+  it("should disable the confirm button while a save is running", async () => {
+    serve();
+    server.use(
+      http.post("/api/issue-requests", async () => {
+        await new Promise((r) => setTimeout(r, 150));
+        return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
+      }),
+    );
+    await open();
+    await scan("SP-0001");
+    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" }));
+    const busy = screen.getByRole("button", { name: "Issue 1 to Rahul Verma" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    await screen.findByRole("status");
   });
 });

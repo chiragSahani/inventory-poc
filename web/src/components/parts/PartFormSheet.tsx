@@ -19,6 +19,8 @@ import { Sheet } from "../Sheet";
 interface Props {
   mode: Mode;
   part?: Part;
+  /** A scanned code that had no part: the new part is created with this code. */
+  code?: string;
   onClose: () => void;
   onSaved: (part: Part) => void;
 }
@@ -34,7 +36,7 @@ const TRACKING = [
   { value: "serial", label: "QR on every piece" },
 ] as const;
 
-export function PartFormSheet({ mode, part, onClose, onSaved }: Props): ReactElement {
+export function PartFormSheet({ mode, part, code, onClose, onSaved }: Props): ReactElement {
   const client = useQueryClient();
   const [initial] = useState<FormValues>(() => (part ? valuesFromPart(part) : emptyValues));
   const [values, setValues] = useState<FormValues>(initial);
@@ -43,7 +45,7 @@ export function PartFormSheet({ mode, part, onClose, onSaved }: Props): ReactEle
 
   const save = useMutation<Part, HttpError, FormValues>({
     mutationFn: (v) =>
-      mode === "add" || !part ? createPart(createBody(v)) : updatePart(part.sku, changedBody(initial, v)),
+      mode === "add" || !part ? createPart(code ? { ...createBody(v), sku: code } : createBody(v)) : updatePart(part.sku, changedBody(initial, v)),
     onSuccess: (saved) => {
       void client.invalidateQueries({ queryKey: ["parts"] });
       onSaved(saved);
@@ -85,6 +87,7 @@ export function PartFormSheet({ mode, part, onClose, onSaved }: Props): ReactEle
     <Sheet title={mode === "add" ? "Add part" : "Edit part"} onClose={onClose}>
       <form noValidate onSubmit={submit} className="grid gap-4">
         {banner ? <Banner text={banner} /> : null}
+        {code ? <p className="m-0 text-[15px] text-label-2">Code: <span className="font-mono">{code}</span></p> : null}
         {text("name", "Part name *")}
         {text("partNo", "Part number")}
         {mode === "add" ? text("openingStock", "Opening stock *", { inputMode: "numeric" }) : null}

@@ -55,10 +55,15 @@ export async function getJson<T>(path: string): Promise<T> {
   return readBody<T>(await request(path, {}));
 }
 
-export async function sendJson<T>(path: string, method: "POST" | "PATCH", body: unknown): Promise<T> {
+export async function sendJson<T>(
+  path: string,
+  method: "POST" | "PATCH",
+  body: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> {
   const res = await request(path, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
   return readBody<T>(res);

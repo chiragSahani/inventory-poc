@@ -12,11 +12,12 @@ import { Stepper } from "../ui/Stepper";
 import { StockBadge, stockLevel } from "../ui/StockBadge";
 import { TextField } from "../ui/TextField";
 import { formatNumber } from "../../lib/format";
+import type { SaveError } from "../../lib/scanSave";
 
 export type Lookup =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "error"; message: string; notFound: boolean }
+  | { kind: "error"; message: string; notFound: boolean; code: string }
   | { kind: "result"; part: ScanPart };
 
 interface PartCardProps {
@@ -30,8 +31,14 @@ interface PartCardProps {
   otherName: string;
   onOtherName: (name: string) => void;
   saving: boolean;
-  saveError: string | null;
+  saveError: SaveError | null;
   onConfirm: () => void;
+  /** After an unknown or failed lookup: clear and refocus, or look the same code up again. */
+  onTryAgain: (code: string, notFound: boolean) => void;
+  /** Only people who can add parts get "Add as new part". */
+  onAddPart: ((code: string) => void) | null;
+  onSwitchToReceive: (() => void) | null;
+  onReorder: () => void;
 }
 
 const tone = { out: "danger", low: "warning", ok: "success" } as const;
@@ -57,7 +64,12 @@ export function confirmLabel(mode: Mode, qty: number, name: string): string {
   return name ? `Issue ${formatNumber(qty)} to ${name}` : `Issue ${formatNumber(qty)}`;
 }
 
-function blocker(mode: Mode | null, outOfStock: boolean): ReactElement | null {
+// Out of stock replaces the confirm button with what can be done next, rather than a silent disabled one.
+function blocker(
+  mode: Mode | null,
+  outOfStock: boolean,
+  actions: { onSwitchToReceive: (() => void) | null; onReorder: () => void },
+): ReactElement | null {
   if (mode === null) {
     return (
       <div className="mt-6">
@@ -68,7 +80,22 @@ function blocker(mode: Mode | null, outOfStock: boolean): ReactElement | null {
   if (!outOfStock) return null;
   return (
     <div className="mt-6">
-      <Alert bare message="Out of stock. 0 on hand." />
+      <Alert
+        bare
+        message="Out of stock. 0 on hand."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={actions.onReorder}>
+              Request reorder
+            </Button>
+            {actions.onSwitchToReceive ? (
+              <Button variant="secondary" size="sm" onClick={actions.onSwitchToReceive}>
+                Switch to Receive
+              </Button>
+            ) : null}
+          </>
+        }
+      />
     </div>
   );
 }
@@ -94,7 +121,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   const issuing = mode === "issue";
   const outOfStock = issuing && part.onHand <= 0;
   const ready = issuing ? name !== "" : true;
-  const notice = blocker(mode, outOfStock);
+  const notice = blocker(mode, outOfStock, { onSwitchToReceive: props.onSwitchToReceive, onReorder: props.onReorder });
 
   const form = (
     <div className="mt-6 grid gap-4">
@@ -130,7 +157,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
         max={issuing ? part.onHand : undefined}
         maxHint={`Only ${formatNumber(part.onHand)} on hand.`}
       />
-      {saveError ? <Alert bare message={saveError} /> : null}
+      {saveError ? <Alert bare message={saveError.message} onRetry={saveError.retry ? onConfirm : undefined} /> : null}
       <Button size="lg" className="w-full" loading={saving} disabled={!ready} onClick={onConfirm}>
         {confirmLabel(mode ?? "receive", qty, name)}
       </Button>
@@ -177,13 +204,37 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   );
 }
 
+function LookupProblem(
+  props: PartCardProps & { lookup: Extract<Lookup, { kind: "error" }> },
+): ReactElement {
+  const { lookup, onTryAgain, onAddPart } = props;
+  return (
+    <Alert
+      bare
+      tone={lookup.notFound ? "warning" : "danger"}
+      message={lookup.message}
+      actions={
+        <>
+          {lookup.notFound && onAddPart ? (
+            <Button variant="secondary" size="sm" onClick={() => onAddPart(lookup.code)}>
+              Add as new part
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={() => onTryAgain(lookup.code, lookup.notFound)}>
+            Try again
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
 export function PartCard(props: PartCardProps): ReactElement {
   const { lookup } = props;
   let body: ReactElement;
   if (lookup.kind === "result") body = <Result {...props} part={lookup.part} />;
   else if (lookup.kind === "loading") body = <Loading />;
-  else if (lookup.kind === "error")
-    body = <Alert bare tone={lookup.notFound ? "warning" : "danger"} message={lookup.message} />;
+  else if (lookup.kind === "error") body = <LookupProblem {...props} lookup={lookup} />;
   else
     body = (
       <EmptyState

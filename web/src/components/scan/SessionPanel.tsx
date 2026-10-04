@@ -9,6 +9,7 @@ export interface SessionRow {
   key: string;
   kind: "issued" | "received";
   pending: boolean;
+  sync?: "queued" | "failed";
   part: string;
   who: string;
   qty: number;
@@ -21,12 +22,33 @@ interface SessionPanelProps {
   onUndo: (row: SessionRow) => void;
 }
 
+function rowAction(row: SessionRow, now: number, onUndo: (row: SessionRow) => void): ReactElement | null {
+  if (row.sync) {
+    const label = row.sync === "queued" ? "Remove" : "Dismiss";
+    return (
+      <Button variant="tertiary" size="sm" aria-label={`${label} ${row.qty} × ${row.part}`} onClick={() => onUndo(row)}>
+        {label}
+      </Button>
+    );
+  }
+  if (now - row.at >= UNDO_WINDOW_MS) return null;
+  return (
+    <Button variant="tertiary" size="sm" icon="undo" aria-label={`Undo ${row.qty} × ${row.part}`} onClick={() => onUndo(row)}>
+      Undo
+    </Button>
+  );
+}
+
 function summary(rows: SessionRow[]): string {
-  const issued = rows.filter((r) => r.kind === "issued" && !r.pending).length;
-  const received = rows.filter((r) => r.kind === "received").length;
+  const issued = rows.filter((r) => r.kind === "issued" && !r.pending && !r.sync).length;
+  const received = rows.filter((r) => r.kind === "received" && !r.sync).length;
   const waiting = rows.filter((r) => r.pending).length;
-  const base = `${issued} issued · ${received} received this session`;
-  return waiting > 0 ? `${base} · ${waiting} awaiting approval` : base;
+  const unsynced = rows.filter((r) => r.sync === "queued").length;
+  const extra = [
+    waiting > 0 ? `${waiting} awaiting approval` : "",
+    unsynced > 0 ? `${unsynced} waiting to sync` : "",
+  ].filter(Boolean);
+  return [`${issued} issued · ${received} received this session`, ...extra].join(" · ");
 }
 
 export function SessionPanel({ rows, now, onUndo }: SessionPanelProps): ReactElement {
@@ -42,17 +64,12 @@ export function SessionPanel({ rows, now, onUndo }: SessionPanelProps): ReactEle
           key={r.key}
           kind={r.kind}
           pending={r.pending}
+          sync={r.sync}
           part={r.part}
           who={r.who}
           when={timeAgo(new Date(r.at), new Date(now))}
           qty={r.qty}
-          action={
-            now - r.at < UNDO_WINDOW_MS ? (
-              <Button variant="tertiary" size="sm" icon="undo" aria-label={`Undo ${r.qty} × ${r.part}`} onClick={() => onUndo(r)}>
-                Undo
-              </Button>
-            ) : null
-          }
+          action={rowAction(r, now, onUndo)}
         />
       ))}
     </Panel>

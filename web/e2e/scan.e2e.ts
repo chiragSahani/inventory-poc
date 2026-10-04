@@ -64,3 +64,22 @@ for (const width of [1440, 390]) {
     expect((await audit(page)).violations).toEqual([]);
   });
 }
+
+test("should have no axe violations for the unknown-code and out-of-stock states", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await serve(page);
+  await page.route("**/api/parts/by-code/**", (r) =>
+    r.request().url().endsWith("EMPTY-1")
+      ? r.fulfill({ json: ok({ ...part, sku: "EMPTY-1", onHand: 0 }) })
+      : r.fulfill({ status: 404, json: { success: false, data: null, error: { code: "NOT_FOUND", message: "No part has the code ACC-XX-0001." }, meta: null } }),
+  );
+  await page.getByLabel("Part code").fill("ACC-XX-0001");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("No part has the code ACC-XX-0001.");
+  expect((await audit(page)).violations).toEqual([]);
+
+  await page.getByLabel("Part code").fill("EMPTY-1");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Out of stock. 0 on hand.");
+  expect((await audit(page)).violations).toEqual([]);
+});

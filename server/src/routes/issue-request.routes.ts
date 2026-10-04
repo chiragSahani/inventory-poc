@@ -10,6 +10,7 @@ import {
   undoRequestController,
 } from "../controllers/scan.controller.js";
 import { emptyBodySchema } from "../validators/common.validator.js";
+import { idempotent } from "../middleware/idempotency.middleware.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -27,6 +28,7 @@ issueRequestsRouter.use(requireAuth);
 issueRequestsRouter.post(
   "/",
   anyStaff,
+  idempotent,
   validate(createIssueRequestSchema, "body"),
   createIssueRequestController,
 );

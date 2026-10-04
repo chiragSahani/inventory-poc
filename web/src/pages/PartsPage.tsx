@@ -202,6 +202,7 @@ export function PartsPage(): ReactElement {
       {open?.kind === "add" ? (
         <PartFormSheet
           mode="add"
+          code={params.get("code") ?? undefined}
           onClose={() => setOpen(null)}
           onSaved={(part) => {
             setOpen(null);

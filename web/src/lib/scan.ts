@@ -55,14 +55,17 @@ export const mechanicsOptions = () =>
     staleTime: 5 * 60_000,
   });
 
-export const createIssue = (body: { sku: string; qty: number; issuedTo: string }): Promise<IssueResult> =>
-  sendJson<IssueResult>("/api/issue-requests", "POST", body);
+// The Idempotency-Key makes a retry safe: the server does the work once and repeats its answer.
+const keyed = (key: string): Record<string, string> => ({ "Idempotency-Key": key });
+
+export const createIssue = (body: { sku: string; qty: number; issuedTo: string }, key: string): Promise<IssueResult> =>
+  sendJson<IssueResult>("/api/issue-requests", "POST", body, keyed(key));
 
 export const cancelIssue = (id: string): Promise<unknown> =>
   sendJson(`/api/issue-requests/${encodeURIComponent(id)}/undo`, "POST", {});
 
-export const receiveStock = (sku: string, qty: number): Promise<ReceiveResult> =>
-  sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty });
+export const receiveStock = (sku: string, qty: number, key: string): Promise<ReceiveResult> =>
+  sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty }, keyed(key));
 
 export const undoReceive = (sku: string, moveId: string): Promise<unknown> =>
   sendJson(`/api/parts/${encodeURIComponent(sku)}/moves/${encodeURIComponent(moveId)}/undo`, "POST", {});

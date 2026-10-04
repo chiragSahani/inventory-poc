@@ -19,6 +19,7 @@ import {
   listMovesController,
   recordMoveController,
 } from "../controllers/stock-move.controller.js";
+import { idempotent } from "../middleware/idempotency.middleware.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { uploadSheet } from "../middleware/upload.middleware.js";
@@ -80,6 +81,7 @@ const moveRoles = requireRole("admin", "manager", "store");
 partsRouter.post(
   "/:sku/moves",
   moveRoles,
+  idempotent,
   validate(recordMoveSchema, "body"),
   recordMoveController,
 );

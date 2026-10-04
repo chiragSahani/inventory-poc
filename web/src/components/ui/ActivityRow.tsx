@@ -11,17 +11,28 @@ interface ActivityRowProps {
   qty: number;
   /** A request that still needs approval: no stock has moved yet. */
   pending?: boolean;
+  /** Saved on this device only: waiting for the connection, or refused when it tried. */
+  sync?: "queued" | "failed";
   /** Optional trailing action, e.g. an Undo button. */
   action?: ReactNode;
 }
 
-const rowVerb = (kind: "issued" | "received", pending: boolean): string => {
+const rowVerb = (kind: "issued" | "received", pending: boolean, sync?: "queued" | "failed"): string => {
+  if (sync) return kind === "issued" ? "Issue to" : "Receive, by";
   if (pending) return "Requested for";
   return kind === "issued" ? "Issued to" : "Received by";
 };
 
-export function ActivityRow({ kind, part, who, when, qty, pending = false, action }: ActivityRowProps): ReactElement {
+function rowBadge(kind: "issued" | "received", pending: boolean, sync?: "queued" | "failed"): ReactElement {
+  if (sync === "queued") return <Badge tone="warning" icon="alert">Waiting to sync</Badge>;
+  if (sync === "failed") return <Badge tone="danger" icon="alert">Not saved</Badge>;
+  if (pending) return <Badge tone="info">Awaiting approval</Badge>;
+  return kind === "issued" ? <Badge tone="neutral">Issued</Badge> : <Badge tone="success">Received</Badge>;
+}
+
+export function ActivityRow({ kind, part, who, when, qty, pending = false, sync, action }: ActivityRowProps): ReactElement {
   const issued = kind === "issued";
+  const badge = rowBadge(kind, pending, sync);
   return (
     <li className={rowClass}>
       <span
@@ -32,10 +43,10 @@ export function ActivityRow({ kind, part, who, when, qty, pending = false, actio
       <div className="min-w-0 flex-1">
         <p className="m-0 t-body font-semibold text-(--text-primary)">{part}</p>
         <p className="m-0 t-subhead text-(--text-secondary)">
-          {rowVerb(kind, pending)} {who} · {when}
+          {rowVerb(kind, pending, sync)} {who} · {when}
         </p>
       </div>
-      {pending ? <Badge tone="info">Awaiting approval</Badge> : <Badge tone={issued ? "neutral" : "success"}>{issued ? "Issued" : "Received"}</Badge>}
+      {badge}
       {action}
       <span className="min-w-10 text-right t-panel font-bold tabular text-(--text-primary)">
         <span aria-hidden="true">

@@ -37,7 +37,7 @@ export interface PartsQuery {
 }
 
 export type PartFields = Partial<Omit<Part, "sku" | "onHand" | "printedAt">>;
-export type CreatePartBody = PartFields & { name: string; openingStock?: number };
+export type CreatePartBody = PartFields & { name: string; openingStock?: number; sku?: string };
 export type UpdatePartBody = { [K in keyof PartFields]?: PartFields[K] | null };
 
 export const PAGE_SIZE = 25;
