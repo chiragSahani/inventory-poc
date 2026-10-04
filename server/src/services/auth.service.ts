@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
 import type { HydratedDocument } from "mongoose";
 
+import { recordLogin, type LoginMethod } from "../lib/business-metrics.js";
 import { signToken } from "../lib/jwt.js";
+import { logger } from "../lib/logger.js";
 import type { AppUserDoc } from "../models/AppUser.js";
 import {
   findByEmailWithPasswordHash,
@@ -57,9 +59,35 @@ export async function issueSession(
   return sessionFor(user, refresh);
 }
 
+export function reportLoginSuccess(
+  user: HydratedDocument<AppUserDoc>,
+  method: LoginMethod,
+): void {
+  recordLogin(method, "success");
+  logger.info(
+    {
+      event: "auth.login.success",
+      userId: String(user._id),
+      role: user.role,
+      method,
+    },
+    "auth.login.success",
+  );
+}
+
+async function beginTrackedAttempt(key: string): Promise<number> {
+  try {
+    return await beginAttempt(key);
+  } catch (err) {
+    recordLogin("password", "locked");
+    logger.debug({ event: "auth.login.blocked" }, "auth.login.blocked");
+    throw err;
+  }
+}
+
 export async function login(input: LoginInput): Promise<IssuedSession> {
   const key = lockoutKey(input);
-  const count = await beginAttempt(key);
+  const count = await beginTrackedAttempt(key);
   const user =
     "email" in input
       ? await findByEmailWithPasswordHash(input.email)
@@ -68,11 +96,18 @@ export async function login(input: LoginInput): Promise<IssuedSession> {
   const passwordOk = await bcrypt.compare(input.password, hash);
 
   if (!user || !user.active || !passwordOk) {
+    recordLogin("password", "failure");
+    logger.info(
+      { event: "auth.login.failure", method: "password", attempt: count },
+      "auth.login.failure",
+    );
     return failAttempt(key, count);
   }
 
   await succeedAttempt(key);
-  return issueSession(user, input.keepSignedIn ?? false);
+  const session = await issueSession(user, input.keepSignedIn ?? false);
+  reportLoginSuccess(user, "password");
+  return session;
 }
 
 export async function refreshSession(
