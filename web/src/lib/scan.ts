@@ -1,0 +1,79 @@
+import { queryOptions } from "@tanstack/react-query";
+import { getJson, sendJson } from "./http";
+import type { Role } from "./auth";
+import type { List } from "./dashboard";
+
+export type Mode = "issue" | "receive";
+
+export interface ScanPart {
+  sku: string;
+  name: string;
+  rack: string | null;
+  category: string | null;
+  onHand: number;
+  reorderAt: number | null;
+  pendingRequests: { id: string; mechanic: string; qty: number }[];
+}
+
+export interface Mechanic {
+  id: string;
+  name: string;
+}
+
+export interface IssueResult {
+  id: string;
+  status: "pending" | "approved";
+  partName: string;
+  message: string;
+}
+
+export interface ReceiveResult {
+  id: string;
+  sku: string;
+  onHand: number;
+}
+
+export const UNDO_WINDOW_MS = 10_000;
+export const SAME_CODE_MS = 5_000;
+export const OTHER = "__other";
+
+// Only the store creates issue requests; admin and manager approve them on the Requests screen and
+// receive stock. Mechanics can look a part up but not change stock.
+export function modesFor(role: Role): Mode[] {
+  if (role === "store") return ["issue", "receive"];
+  if (role === "admin" || role === "manager") return ["receive"];
+  return [];
+}
+
+export const lookupPart = (code: string): Promise<ScanPart> =>
+  getJson<ScanPart>(`/api/parts/by-code/${encodeURIComponent(code)}`);
+
+export const mechanicsOptions = () =>
+  queryOptions({
+    queryKey: ["scan", "mechanics"],
+    queryFn: () => getJson<List<Mechanic>>("/api/users?role=mechanic"),
+    staleTime: 5 * 60_000,
+  });
+
+export const createIssue = (body: { sku: string; qty: number; issuedTo: string }): Promise<IssueResult> =>
+  sendJson<IssueResult>("/api/issue-requests", "POST", body);
+
+export const cancelIssue = (id: string): Promise<unknown> =>
+  sendJson(`/api/issue-requests/${encodeURIComponent(id)}/undo`, "POST", {});
+
+export const receiveStock = (sku: string, qty: number): Promise<ReceiveResult> =>
+  sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty });
+
+export const undoReceive = (sku: string, moveId: string): Promise<unknown> =>
+  sendJson(`/api/parts/${encodeURIComponent(sku)}/moves/${encodeURIComponent(moveId)}/undo`, "POST", {});
+
+// Per-person conveniences: the last mode and the last "Issue to" choice. Storage can be unavailable.
+export function remember(key: "scan.mode" | "scan.mechanic", value?: string): string | null {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch {
+    // Private mode or blocked storage: the page works without it.
+  }
+  return value ?? null;
+}
