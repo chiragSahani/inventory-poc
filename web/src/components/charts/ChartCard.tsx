@@ -72,7 +72,7 @@ export function ChartCard({ title, summary, table, actions, loading = false, hei
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   return (
-    <Card as="section" aria-labelledby={id} aria-busy={loading}>
+    <Card as="section" aria-labelledby={id} aria-busy={loading} className="flex h-full flex-col">
       <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
         <h2 id={id} className="m-0 t-panel text-(--text-primary)">
           {title}
@@ -84,7 +84,7 @@ export function ChartCard({ title, summary, table, actions, loading = false, hei
           </Button>
         </div>
       </header>
-      <div className="px-5 py-4">
+      <div className="flex-1 px-5 py-4">
         {loading ? <ChartSkeleton height={height} /> : null}
         {!loading && !asTable ? (
           <div role="group" aria-label={`${title}. ${summary}`}>
@@ -93,7 +93,7 @@ export function ChartCard({ title, summary, table, actions, loading = false, hei
         ) : null}
         {!loading ? <DataTable table={table} visible={asTable} /> : null}
       </div>
-      {footer ? <div className="border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">{footer}</div> : null}
+      {footer ? <div className="mt-auto border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">{footer}</div> : null}
     </Card>
   );
 }

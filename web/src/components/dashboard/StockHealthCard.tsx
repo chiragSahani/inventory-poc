@@ -20,7 +20,7 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
   const total = data ? ROWS.reduce((s, r) => s + data.health[r.key].value, 0) : 0;
   const slices: Slice[] = data ? ROWS.map((r) => ({ name: r.label, value: data.health[r.key].value, tone: r.tone })) : [];
   return (
-    <Card as="section" aria-labelledby="health-title" aria-busy={!data} className="flex flex-col">
+    <Card as="section" aria-labelledby="health-title" aria-busy={!data} className="flex h-full flex-col">
       <h2 id="health-title" className="m-0 px-5 pt-4 t-panel text-(--text-primary)">
         Stock health
       </h2>

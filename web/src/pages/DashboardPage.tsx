@@ -12,6 +12,7 @@ import { DonutChart, MiniBars, Sparkline } from "../components/charts/lazy";
 import type { Slice } from "../components/charts/DonutChart";
 import { ConsumptionCard } from "../components/dashboard/ConsumptionCard";
 import { DeclineDialog } from "../components/dashboard/DeclineDialog";
+import { StockCountTile } from "../components/dashboard/StockCountTile";
 import { KpiCard } from "../components/dashboard/KpiCard";
 import { MostUsedTable } from "../components/dashboard/MostUsedTable";
 import { QueryPanel } from "../components/dashboard/QueryPanel";
@@ -208,40 +209,43 @@ export function DashboardPage(): ReactElement {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
-            <Kpis data={data} waiting={waiting} />
-          </div>
+          <div className="mt-6 grid gap-4">
+            <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
+              <Kpis data={data} waiting={waiting} />
+            </div>
 
-          <div className="mt-4 grid items-start gap-4 min-[1200px]:grid-cols-[1fr_340px]">
-            <ConsumptionCard data={data} params={params} onFilter={(key, value) => change({ [key]: value })} />
-            <StockHealthCard data={data} />
-          </div>
+            <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_340px]">
+              <ConsumptionCard data={data} params={params} onFilter={(key, value) => change({ [key]: value })} />
+              <div className="grid gap-4 min-[1200px]:grid-rows-[1fr_auto]">
+                <StockHealthCard data={data} />
+                <StockCountTile />
+              </div>
+            </div>
 
-          <div className="mt-4 grid items-start gap-4 min-[1200px]:grid-cols-2">
-            <RunsOutSoonest rows={data?.runsOutSoonest} />
-            <QueryPanel
-              title="Needs your approval"
-              link={{ to: "/requests", label: "All requests" }}
-              query={requests}
-              count={waiting}
-              skeletons={3}
-              emptyText="No requests waiting"
-              row={(r) => (
-                <RequestRow
-                  key={r.id}
-                  partName={r.partName}
-                  mechanic={r.mechanic}
-                  when={timeAgo(r.createdAt)}
-                  qty={r.qty}
-                  status={statusOf(r)}
-                  onApprove={() => decisions.approve(r.id)}
-                  onDecline={() => setDeclining(r)}
-                />
-              )}
-            />
-          </div>
+            <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-2">
+              <RunsOutSoonest rows={data?.runsOutSoonest} />
+              <QueryPanel
+                title="Needs your approval"
+                link={{ to: "/requests", label: "All requests" }}
+                query={requests}
+                count={waiting}
+                skeletons={3}
+                emptyText="No requests waiting"
+                row={(r) => (
+                  <RequestRow
+                    key={r.id}
+                    partName={r.partName}
+                    mechanic={r.mechanic}
+                    when={timeAgo(r.createdAt)}
+                    qty={r.qty}
+                    status={statusOf(r)}
+                    onApprove={() => decisions.approve(r.id)}
+                    onDecline={() => setDeclining(r)}
+                  />
+                )}
+              />
+            </div>
 
-          <div className="mt-4">
             <MostUsedTable rows={data?.mostUsed} label={data?.period.label ?? ""} />
           </div>
         </>

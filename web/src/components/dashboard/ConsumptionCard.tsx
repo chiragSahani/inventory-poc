@@ -18,7 +18,7 @@ interface ConsumptionCardProps {
 
 const FILTERS: { key: FilterKey; label: string; all: string; list: "categories" | "mechanics" | "machines" }[] = [
   { key: "category", label: "Category", all: "All categories", list: "categories" },
-  { key: "mechanic", label: "Mechanic", all: "All mechanics", list: "mechanics" },
+  { key: "mechanic", label: "Customer", all: "All customers", list: "mechanics" },
   { key: "machine", label: "Machine or job", all: "All machines", list: "machines" },
 ];
 
@@ -77,7 +77,7 @@ export function ConsumptionCard({ data, params, onFilter }: ConsumptionCardProps
       ) : (
         <>
           <Suspense fallback={<ChartSkeleton />}>
-            <BarSeriesChart data={rows.map((r) => ({ label: r.category, current: r.current, previous: r.previous }))} currentLabel={data?.period.label ?? "This period"} previousLabel={data ? capital(data.period.previousLabel) : "Before"} tick={formatCompactInr} />
+            <BarSeriesChart data={rows.map((r) => ({ label: r.category, current: r.current, previous: r.previous }))} currentLabel={data?.period.label ?? "This period"} previousLabel={data ? capital(data.period.previousLabel) : "Before"} tick={formatCompactInr} height={360} />
           </Suspense>
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-4 p-0 t-footnote text-(--text-secondary)">
             <li className="flex items-center gap-2">
