@@ -307,7 +307,7 @@ describe("POST /api/issue-requests/:id/decision", () => {
     expect(again.body.data.outcome).toBe("already_decided");
   });
 
-  it("should report already_voted when the same role votes twice", async () => {
+  it("should say the request is already settled when someone approves it again", async () => {
     await seed();
     await create(await bearer("mechanic"));
     const mgr = await bearer("manager");
@@ -316,13 +316,13 @@ describe("POST /api/issue-requests/:id/decision", () => {
         .post("/api/issue-requests/R-0001/decision")
         .set("Authorization", mgr)
         .send({ approve: true });
-    expect((await send()).body.data.outcome).toBe("waiting");
+    expect((await send()).body.data.outcome).toBe("approved");
     const second = await send();
-    expect(second.body.data.outcome).toBe("already_voted");
-    expect(second.body.data.message).toBe("You already answered this one.");
+    expect(second.body.data.outcome).toBe("already_decided");
+    expect(second.body.data.message).toBe("R-0001 is already approved. Nothing changed.");
   });
 
-  it("should hold back a final approval when stock has dropped", async () => {
+  it("should hold back an approval when stock has dropped", async () => {
     await seed(5);
     await create(await bearer("mechanic"), { sku: "P-1", qty: 4 });
     await StockMove.create([{ sku: "P-1", qty: -3, type: "adjust" }]);
@@ -331,8 +331,7 @@ describe("POST /api/issue-requests/:id/decision", () => {
         .post("/api/issue-requests/R-0001/decision")
         .set("Authorization", await bearer(role))
         .send({ approve: true });
-    await decide("manager");
-    const res = await decide("admin");
+    const res = await decide("manager");
     expect(res.body.data).toMatchObject({
       outcome: "held_back",
       status: "pending",
@@ -340,7 +339,7 @@ describe("POST /api/issue-requests/:id/decision", () => {
     });
   });
 
-  it("should complete the two-approver flow and reduce onHand", async () => {
+  it("should issue the stock on one approval from a manager or the owner", async () => {
     await seed(10);
     const created = await create(await bearer("mechanic"), {
       sku: "P-1",
@@ -356,16 +355,7 @@ describe("POST /api/issue-requests/:id/decision", () => {
         .send({ approve: true });
 
     const first = await decide("manager");
-    expect(first.body.data).toMatchObject({
-      status: "pending",
-      outcome: "waiting",
-      message: "Approved R-0001. Waiting for the other approver.",
-    });
-    const second = await decide("admin");
-    expect(second.body.data).toMatchObject({
-      status: "approved",
-      outcome: "approved",
-    });
+    expect(first.body.data).toMatchObject({ status: "approved", outcome: "approved" });
 
     const part = await request(app)
       .get("/api/parts/P-1")
@@ -378,6 +368,6 @@ describe("POST /api/issue-requests/:id/decision", () => {
     expect(fetched.body.data.status).toBe("approved");
     expect(
       fetched.body.data.approvals.map((a: { role: string }) => a.role),
-    ).toEqual(["manager", "admin"]);
+    ).toEqual(["manager"]);
   });
 });

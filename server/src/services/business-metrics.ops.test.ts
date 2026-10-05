@@ -57,7 +57,7 @@ describe("stock and issue request business metrics", () => {
     expect(eventNames()).toContain("stock.move.recorded");
   });
 
-  it("should count created, waiting and held_back decisions", async () => {
+  it("should count created and held_back decisions", async () => {
     await seedPart();
     await StockMove.create([{ sku: "P-1", qty: 5, type: "receive" }]);
     const created = await metricValue("issue_requests_created_total", {
@@ -66,10 +66,6 @@ describe("stock and issue request business metrics", () => {
     const held = await metricValue("issue_request_decisions_total", {
       outcome: "held_back",
       role: "admin",
-    });
-    const waiting = await metricValue("issue_request_decisions_total", {
-      outcome: "waiting",
-      role: "manager",
     });
     const made = await createIssueRequest({
       sku: "P-1",
@@ -91,12 +87,6 @@ describe("stock and issue request business metrics", () => {
     expect(
       await metricValue("issue_requests_created_total", { status: "pending" }),
     ).toBe(created + 1);
-    expect(
-      await metricValue("issue_request_decisions_total", {
-        outcome: "waiting",
-        role: "manager",
-      }),
-    ).toBe(waiting + 1);
     expect(
       await metricValue("issue_request_decisions_total", {
         outcome: "held_back",

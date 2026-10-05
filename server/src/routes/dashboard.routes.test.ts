@@ -250,29 +250,14 @@ describe("request decisions", () => {
     return manager();
   }
 
-  it("should wait for the other approver after one approval and show who approved", async () => {
+  it("should issue the stock on one approval, show who approved, then restore it with a reversal on undo", async () => {
     const mgr = await waitingForSecondVote();
     const res = await post("/api/requests/R-0001/approve", mgr);
-    expect(res.body.data).toMatchObject({
-      outcome: "waiting",
-      status: "pending",
-    });
-    const list = await get("/api/requests");
-    expect(list.body.data[0].approvedBy).toEqual(["manager"]);
-  });
+    expect(res.body.data).toMatchObject({ outcome: "approved", status: "approved" });
+    expect((await get("/api/requests?status=approved")).body.data[0].approvedBy).toEqual(["manager"]);
+    expect(await StockMove.aggregate([{ $group: { _id: null, t: { $sum: "$qty" } } }])).toEqual([{ _id: null, t: 8 }]);
 
-  it("should issue the stock when the second role approves, then restore it with a reversal on undo", async () => {
-    const mgr = await waitingForSecondVote();
-    await post("/api/requests/R-0001/approve", mgr);
-    const approved = await post("/api/requests/R-0001/approve", await admin());
-    expect(approved.body.data.outcome).toBe("approved");
-    expect(
-      await StockMove.aggregate([
-        { $group: { _id: null, t: { $sum: "$qty" } } },
-      ]),
-    ).toEqual([{ _id: null, t: 8 }]);
-
-    const undone = await post("/api/requests/R-0001/undo", await admin());
+    const undone = await post("/api/requests/R-0001/undo", mgr);
     expect(undone.status).toBe(200);
     expect((await IssueRequest.findById("R-0001"))?.status).toBe("pending");
     const moves = await StockMove.find({ sku: "A" }).sort({ _id: 1 });
@@ -281,20 +266,11 @@ describe("request decisions", () => {
       ["issue", -2],
       ["reversal", 2],
     ]);
-    expect(
-      (await IssueRequest.findById("R-0001"))?.approvals.map((a) => a.role),
-    ).toEqual(["manager"]);
+    expect((await IssueRequest.findById("R-0001"))?.approvals).toHaveLength(0);
 
-    const again = await post("/api/requests/R-0001/undo", await admin());
+    const again = await post("/api/requests/R-0001/undo", mgr);
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe("UNDO_EXPIRED");
-  });
-
-  it("should take back a single waiting vote on undo", async () => {
-    const mgr = await waitingForSecondVote();
-    await post("/api/requests/R-0001/approve", mgr);
-    expect((await post("/api/requests/R-0001/undo", mgr)).status).toBe(200);
-    expect((await IssueRequest.findById("R-0001"))?.approvals).toHaveLength(0);
   });
 
   it("should refuse to undo another person's vote or one older than 10 seconds", async () => {
