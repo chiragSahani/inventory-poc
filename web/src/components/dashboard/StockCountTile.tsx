@@ -1,0 +1,36 @@
+import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { formatDate } from "../../lib/format";
+import { countSummaryOptions } from "../../lib/stockCounts";
+import { Card } from "../ui/Card";
+import { Icon } from "../ui/Icon";
+
+// When the shelves were last counted, and how close the system was to what was really there.
+export function StockCountTile(): ReactElement | null {
+  const query = useQuery(countSummaryOptions());
+  const s = query.data;
+  if (query.isError) return null;
+  return (
+    <Card as="section" aria-labelledby="count-tile" className="h-full p-5">
+      <h2 id="count-tile" className="m-0 flex items-center gap-2 t-panel">
+        <Icon name="count" size={20} />
+        Stock count
+      </h2>
+      {s ? (
+        <>
+          <p className="m-0 mt-3 t-stat text-(--text-primary)">{s.accuracyPct === null ? "—" : `${s.accuracyPct}% accurate`}</p>
+          <p className="m-0 mt-1 t-subhead text-(--text-secondary)">
+            {s.lastCountAt ? `Last counted ${formatDate(s.lastCountAt)}` : "No count has been approved yet"}
+            {s.open > 0 ? ` · ${s.open} in progress` : ""}
+          </p>
+        </>
+      ) : (
+        <p className="m-0 mt-3 t-subhead text-(--text-secondary)">Loading…</p>
+      )}
+      <Link to="/stock-counts" className="mt-3 inline-flex min-h-(--control-md) items-center t-callout font-semibold text-(--text-brand) no-underline">
+        Open stock counts
+      </Link>
+    </Card>
+  );
+}
