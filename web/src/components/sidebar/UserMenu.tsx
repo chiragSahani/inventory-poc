@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import type { Role } from "../../lib/auth";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -18,7 +19,7 @@ const ROLE_LABEL: Record<Role, string> = {
   admin: "Owner",
   manager: "Manager",
   store: "Storekeeper",
-  mechanic: "Mechanic",
+  mechanic: "Customer",
   supplier: "Supplier",
 };
 
@@ -140,6 +141,12 @@ export function UserMenu({ user, collapsed, fade = false, onSignOut }: UserMenuP
               style={{ left: spot.left, bottom: spot.bottom, minWidth: Math.max(spot.width, 208) }}
               className="fixed z-[70] m-0 list-none rounded-(--radius-lg) border border-(--border-subtle) bg-(--bg-surface) p-1 shadow-e2"
             >
+              <li role="none">
+                <Link to="/settings/profile" role="menuitem" tabIndex={-1} className={`${itemClass} text-(--text-primary) no-underline`} onClick={() => close(false)}>
+                  <Icon name="userCircle" size={18} />
+                  Profile & settings
+                </Link>
+              </li>
               <li role="none">
                 <button
                   type="button"

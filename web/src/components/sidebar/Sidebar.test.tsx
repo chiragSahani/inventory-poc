@@ -120,7 +120,7 @@ describe("sidebar", () => {
     open();
     await userEvent.click(screen.getByRole("button", { name: /Asha Rao, Owner/ }));
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Keyboard shortcuts", "Sign out"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Profile & settings", "Keyboard shortcuts", "Sign out"]);
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Asha Rao, Owner/ })).toHaveFocus();
