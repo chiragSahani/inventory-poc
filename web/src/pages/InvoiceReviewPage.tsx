@@ -15,6 +15,7 @@ import {
 } from "../lib/invoices";
 import { useToast } from "../components/Toast";
 import { LinesEditor } from "../components/invoices/LinesEditor";
+import { ReaderBar } from "../components/invoices/ReaderBar";
 import { StatusBadge } from "../components/invoices/badges";
 import { Alert } from "../components/ui/Alert";
 import { Card } from "../components/ui/Card";
@@ -150,7 +151,7 @@ export function InvoiceReviewPage(): ReactElement {
   const query = useQuery(invoiceOptions(id));
   const parts = useQuery(partOptionsQuery());
   const apply = useMutation({
-    mutationFn: (body: { lines: InvoiceLine[]; replaces?: string; poId?: string }) => applyInvoice(id, body),
+    mutationFn: (body: { lines: InvoiceLine[]; replaces?: string; poIds?: string[] }) => applyInvoice(id, body),
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: INVOICES_KEY });
       toast(result.message);
@@ -184,14 +185,14 @@ export function InvoiceReviewPage(): ReactElement {
       {invoice ? (
         <p className="m-0 mt-1 t-body text-(--text-secondary)">
           {invoice.supplier} · {TYPE_LABEL[invoice.type]} · Received {formatDate(invoice.receivedAt)}
-          {invoice.poId ? (
-            <>
+          {invoice.poIds.map((po) => (
+            <span key={po}>
               {" · "}
-              <Link to={`/purchase-orders/${encodeURIComponent(invoice.poId)}`} className="font-semibold text-(--text-brand) no-underline hover:underline">
-                {`Order ${invoice.poId}`}
+              <Link to={`/purchase-orders/${encodeURIComponent(po)}`} className="font-semibold text-(--text-brand) no-underline hover:underline">
+                {`Order ${po}`}
               </Link>
-            </>
-          ) : null}
+            </span>
+          ))}
         </p>
       ) : null}
 
@@ -235,18 +236,22 @@ export function InvoiceReviewPage(): ReactElement {
             <Original invoice={invoice} />
           </div>
           {editable ? (
-            <Panel
-              title="Lines"
-              content={
-                <LinesEditor
-                  invoice={invoice}
-                  parts={parts.data?.items ?? []}
-                  saving={apply.isPending}
-                  error={apply.isError ? apply.error.message : null}
-                  onSave={(body) => apply.mutate(body)}
-                />
-              }
-            />
+            <div className="grid gap-4">
+              <ReaderBar invoice={invoice} />
+              <Panel
+                title="Lines"
+                content={
+                  <LinesEditor
+                    key={invoice.autoRead?.at ?? "typed"}
+                    invoice={invoice}
+                    parts={parts.data?.items ?? []}
+                    saving={apply.isPending}
+                    error={apply.isError ? apply.error.message : null}
+                    onSave={(body) => apply.mutate(body)}
+                  />
+                }
+              />
+            </div>
           ) : (
             <ReadOnlyLines invoice={invoice} names={names} />
           )}

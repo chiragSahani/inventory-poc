@@ -1,12 +1,15 @@
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchText } from "../hooks/useSearchText";
 import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
+import { useToast } from "../components/Toast";
 import {
+  INVOICES_KEY,
   PERIODS,
   TABS,
+  checkMailbox,
   invoicesOptions,
   type InvoiceFilters,
   type InvoiceTab,
@@ -75,6 +78,18 @@ export function InvoicesPage(): ReactElement {
   const [text, setText] = useSearchText(filters.q, (q) => change({ q }));
   const [uploading, setUploading] = useState(() => search.get("upload") === "1");
   const query = useQuery({ ...invoicesOptions(filters), placeholderData: keepPreviousData });
+  const client = useQueryClient();
+  const toast = useToast();
+  const [mailError, setMailError] = useState<string | null>(null);
+  const check = useMutation({
+    mutationFn: checkMailbox,
+    onSuccess: (r) => {
+      setMailError(null);
+      toast(r.message);
+    },
+    onError: (e) => setMailError(e.message),
+    onSettled: () => client.invalidateQueries({ queryKey: INVOICES_KEY }),
+  });
   const data = query.data;
   const rows = data?.items ?? [];
   const canApply = auth.status === "signedIn" && auth.user.role === "admin";
@@ -102,13 +117,18 @@ export function InvoicesPage(): ReactElement {
         {data ? (
           <MailboxAlert
             mailbox={data.mailbox}
-            checking={query.isFetching}
-            onCheck={() => void query.refetch()}
+            checking={check.isPending}
+            onCheck={() => check.mutate()}
           />
         ) : (
           <Skeleton className="h-12 w-full rounded-(--radius-lg)" />
         )}
       </div>
+      {mailError ? (
+        <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
+          <Alert bare message={mailError} />
+        </div>
+      ) : null}
       {query.isError && !data ? (
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.error.message} onRetry={() => void query.refetch()} />
