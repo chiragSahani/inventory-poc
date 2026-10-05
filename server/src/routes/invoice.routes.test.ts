@@ -48,7 +48,7 @@ describe("GET /api/invoices", () => {
     const review = await get("/api/invoices?status=to-review");
     expect(numbers(review).sort()).toEqual(["P-1", "T-1", "U-1"]);
     expect(review.body.meta.totals).toEqual({ "to-review": 3, tax: 3, proforma: 1, all: 4 });
-    expect(review.body.meta.mailbox).toEqual({ connected: true, lastCheckedAt: "2026-10-04T10:00:00.000Z" });
+    expect(review.body.meta.mailbox).toMatchObject({ connected: true, lastCheckedAt: "2026-10-04T10:00:00.000Z" });
     expect(review.body.data[0]).toMatchObject({ supplier: "Bosch India", items: 1, amount: 1000 });
   });
 
@@ -140,7 +140,7 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
     await Part.create({ _id: "SP-1", name: "Brake pad", price: "250.00" });
     const po = await order("SP-1", 4);
     const id = await draft("T-1", "tax");
-    const res = await post(`/api/invoices/${id}/check`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 300 }] });
+    const res = await post(`/api/invoices/${id}/check`, { poIds: [po], lines: [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 300 }] });
     expect(res.body.data.flags.map((f: { kind: string }) => f.kind)).toEqual(["qty-vs-po", "rate-vs-cost"]);
     expect((await post(`/api/invoices/${id}/check`, { lines: [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 260 }] })).body.data.flags).toEqual([]);
   });
@@ -150,12 +150,12 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
     const po = await order("SP-1", 4);
     const id = await draft("P-9", "proforma");
     expect((await get(`/api/invoices/${id}`)).body.data.orders.map((o: { id: string }) => o.id)).toEqual([po]);
-    const saved = await post(`/api/invoices/${id}/apply`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250, gstRate: 18 }] });
+    const saved = await post(`/api/invoices/${id}/apply`, { poIds: [po], lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250, gstRate: 18 }] });
     expect(saved.status).toBe(200);
-    expect(saved.body.data.invoice).toMatchObject({ status: "saved", poId: po });
+    expect(saved.body.data.invoice).toMatchObject({ status: "saved", poIds: [po] });
     expect(await StockMove.countDocuments({ sku: "SP-1" })).toBe(0);
     expect((await get(`/api/invoices?po=${po}`)).body.data.map((i: { id: string }) => i.id)).toEqual([id]);
-    expect((await post(`/api/invoices/${id}/apply`, { poId: "PO-999", lines: [{ description: "x", partId: null, qty: 1, rate: null }] })).status).toBe(404);
+    expect((await post(`/api/invoices/${id}/apply`, { poIds: ["PO-999"], lines: [{ description: "x", partId: null, qty: 1, rate: null }] })).status).toBe(404);
   });
 
   it("should confirm what was already scanned against the order instead of adding it again, and cost it", async () => {
@@ -164,7 +164,7 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
     const token = await bearer("store");
     await call("post", "/api/parts/SP-1/moves", token, { type: "receive", qty: 3, ref: po });
     const id = await draft("T-1", "tax");
-    const res = await post(`/api/invoices/${id}/apply`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250 }] });
+    const res = await post(`/api/invoices/${id}/apply`, { poIds: [po], lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250 }] });
     expect(res.status).toBe(200);
     const moves = await StockMove.find({ sku: "SP-1" }).sort({ created_at: 1 });
     expect(moves.map((m) => m.qty)).toEqual([3, 1]);
@@ -172,10 +172,51 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
     expect((await call("get", `/api/purchase-orders/${po}`, token)).body.data.status).toBe("received");
   });
 
+  it("should cover several orders with one invoice: flags add them up, scanned stock from each is confirmed, and every order is received", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad" });
+    const first = await order("SP-1", 4);
+    const second = await order("SP-1", 2);
+    const token = await bearer("store");
+    await call("post", "/api/parts/SP-1/moves", token, { type: "receive", qty: 4, ref: first });
+    const id = await draft("T-1", "tax");
+    const lines = [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 250 }];
+    expect((await post(`/api/invoices/${id}/check`, { poIds: [first, second], lines })).body.data.flags).toEqual([]);
+    expect((await post(`/api/invoices/${id}/check`, { poIds: [first], lines })).body.data.flags[0].kind).toBe("qty-vs-po");
+    const res = await post(`/api/invoices/${id}/apply`, { poIds: [first, second], lines });
+    expect(res.status).toBe(200);
+    expect(res.body.data.invoice.poIds).toEqual([first, second]);
+    expect((await StockMove.find({ sku: "SP-1" }).sort({ created_at: 1 })).map((m) => m.qty)).toEqual([4, 2]);
+    for (const po of [first, second]) expect((await call("get", `/api/purchase-orders/${po}`, token)).body.data.status).toBe("received");
+    expect((await get(`/api/invoices?po=${second}`)).body.data.map((i: { id: string }) => i.id)).toEqual([id]);
+  });
+
   it("should suggest parts for descriptions", async () => {
     await Part.create({ _id: "SP-2", name: "Oil filter" });
     const res = await post("/api/invoices/suggest", { descriptions: ["Oil filter element", "Zebra"] });
     expect(res.body.data[0]).toMatchObject({ partId: "SP-2" });
     expect(res.body.data[1]).toBeNull();
+  });
+});
+
+describe("what a part last cost, for the rate check", () => {
+  it("should fall back to the average received cost, then to the latest order's rate, when the part has no price", async () => {
+    await Part.create([{ _id: "SP-A", name: "Pad" }, { _id: "SP-B", name: "Filter" }]);
+    await StockMove.create({ sku: "SP-A", qty: 10, type: "receive", unit_cost: "200.00" });
+    const sid = await seedSupplier("Bosch India");
+    await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: sid, lines: [{ sku: "SP-B", qty: 2, rate: 100 }] });
+    const id = await draft("T-1", "tax");
+    const lines = [{ description: "Pad", partId: "SP-A", qty: 1, rate: 300 }, { description: "Filter", partId: "SP-B", qty: 1, rate: 120 }];
+    const flags = (await post(`/api/invoices/${id}/check`, { lines })).body.data.flags;
+    expect(flags.map((f: { line: number }) => f.line)).toEqual([0, 1]);
+    expect(flags[0].message).toContain("up 50%");
+    expect(flags[1].message).toContain("up 20%");
+  });
+
+  it("should remember how a line was described once it is matched by hand, and offer it next time", async () => {
+    await Part.create({ _id: "SP-2", name: "Oil filter" });
+    const id = await draft("T-1", "tax");
+    await post(`/api/invoices/${id}/apply`, { lines: [{ description: "Mahle OX-188 ctg", partId: "SP-2", qty: 1, rate: 100 }] });
+    const res = await post("/api/invoices/suggest", { descriptions: ["Mahle OX-188 ctg"] });
+    expect(res.body.data[0]).toEqual({ partId: "SP-2", name: "Oil filter", confidence: 98 });
   });
 });
