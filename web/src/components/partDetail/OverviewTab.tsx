@@ -159,7 +159,7 @@ export function MechanicCard({ sku }: { sku: string }): ReactElement {
     <ChartCard
       title="Who used it, last 90 days"
       summary={rows.length ? `${rows[0]?.name} used the most, ${rows[0]?.units} units.` : "Nobody has been issued this part."}
-      table={{ columns: ["Mechanic", "Units"], rows: rows.map((r) => [r.name, formatCount(r.units)]) }}
+      table={{ columns: ["Customer", "Units"], rows: rows.map((r) => [r.name, formatCount(r.units)]) }}
       loading={history.isPending}
       height={200}
     >
