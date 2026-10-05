@@ -18,7 +18,7 @@ const detail = (role: "admin" | "manager"): object => ({
     { description: "Oil filter element", partId: "SP-0002", qty: 2, rate: 100, hsn: "8421", gstRate: 18, confidence: 82, taxable: 200, gst: 36, total: 236, suggestion: null },
   ],
   totals: { taxable: 2000, gst: 360, total: 2360 },
-  poId: role === "manager" ? "PO-001" : null,
+  poIds: role === "manager" ? ["PO-001"] : [],
   orders: [{ id: "PO-001", status: "ordered", expectedOn: "2026-10-20", total: 1380 }],
   flags: [{ kind: "qty-vs-po", line: 0, message: "Brake pad set, front: the invoice has 6, the order has 4." }],
   file: null,

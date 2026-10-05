@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "../test/server";
+import { failure } from "../test/dashboard";
 import { signIn } from "../test/parts";
 import { ok } from "../test/scan";
 import { renderApp } from "../test/utils";
@@ -114,16 +115,38 @@ describe("invoices page", () => {
   });
 });
 
+describe("the mailbox", () => {
+  it("should read the mailbox when Check now is pressed, and say what came in", async () => {
+    serve([tax]);
+    let asked = 0;
+    server.use(http.post("/api/invoices/mailbox/check", () => (asked++, ok({ mails: 2, added: 2, duplicates: 0, unreadable: 0, message: "2 new invoices." }))));
+    open("/invoices");
+    await userEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    expect(await screen.findByText("2 new invoices.")).toBeInTheDocument();
+    expect(asked).toBe(1);
+  });
+
+  it("should show why the mailbox could not be read", async () => {
+    serve([tax]);
+    server.use(http.post("/api/invoices/mailbox/check", () => failure("Couldn't reach the mailbox. Check the address and password the server was given, then try again.", 502)));
+    open("/invoices");
+    await userEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    expect(await screen.findByText(/Couldn't reach the mailbox/)).toBeInTheDocument();
+  });
+});
+
 describe("invoice review", () => {
   const detail = (overrides: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
     ...tax,
     lines: [{ description: "Brake pad set", partId: null, qty: 4, rate: 250, taxable: 1000, gst: 0, total: 1000, suggestion: null }],
     totals: { taxable: 1000, gst: 0, total: 1000 },
-    poId: null,
+    poIds: [],
     orders: [],
     flags: [],
     file: null,
     replacedBy: null,
+    autoRead: null,
+    canRead: false,
     proformas: [{ id: "p9", number: "P-9", receivedAt: "2026-09-30T06:00:00.000Z" }],
     ...overrides,
   });
@@ -162,6 +185,39 @@ describe("invoice review", () => {
     expect(await screen.findByText("1 item added to stock.")).toBeInTheDocument();
   });
 
+  it("should offer to read the lines from the file, and show them once the server has read them", async () => {
+    const empty = detail({ lines: [], proformas: [], file: { type: "application/pdf" }, canRead: true });
+    const read = detail({ proformas: [], file: { type: "application/pdf" }, canRead: true, autoRead: { at: "2026-10-05T07:00:00.000Z", lines: 1, error: null } });
+    serveDetail(empty);
+    let asked: unknown = null;
+    server.use(
+      http.get("/api/invoices/:id/file", () => new HttpResponse("%PDF", { headers: { "Content-Type": "application/pdf" } })),
+      http.post("/api/invoices/:id/check", () => ok({ flags: [] })),
+      http.post("/api/invoices/:id/read", async ({ request }) => {
+        asked = await request.json();
+        server.use(http.get("/api/invoices/1", () => ok(read)));
+        return ok(read);
+      }),
+    );
+    open("/invoices/1");
+    await userEvent.click(await screen.findByRole("button", { name: "Read lines from the file" }));
+    expect(await screen.findByText(/1 lines were read from the file/)).toBeInTheDocument();
+    expect(asked).toEqual({ replace: false });
+    expect(await screen.findByDisplayValue("Brake pad set")).toBeInTheDocument();
+  });
+
+  it("should say why a file could not be read, and when the server has no reader", async () => {
+    serveDetail(detail({ lines: [], proformas: [], file: { type: "application/pdf" }, canRead: true, autoRead: { at: "2026-10-05T07:00:00.000Z", lines: 0, error: "No table of items was found in this file. Add the lines by hand." } }));
+    open("/invoices/1");
+    expect(await screen.findByText(/No table of items was found/)).toBeInTheDocument();
+  });
+
+  it("should tell the person when reading from the file isn't set up", async () => {
+    serveDetail(detail({ lines: [], proformas: [], file: { type: "application/pdf" }, canRead: false }));
+    open("/invoices/1");
+    expect(await screen.findByText(/isn't set up on the server yet/)).toBeInTheDocument();
+  });
+
   it("should save a proforma without asking for parts", async () => {
     const applied = serveDetail(detail({ type: "proforma", proformas: [] }));
     open("/invoices/1");
@@ -173,7 +229,7 @@ describe("invoice review", () => {
     const d = detail({
       proformas: [],
       lines: [{ description: "BP-1 pad kit", partId: null, qty: 4, rate: 250, taxable: 1000, gst: 0, total: 1000, suggestion: { partId: "SP-1", name: "Brake pad set", confidence: 95 } }],
-      orders: [{ id: "PO-001", status: "ordered", expectedOn: "2026-10-20", total: 1380 }],
+      orders: [{ id: "PO-001", status: "ordered", expectedOn: "2026-10-20", total: 1380 }, { id: "PO-002", status: "ordered", total: 0 }],
     });
     const applied = serveDetail(d);
     server.use(http.post("/api/invoices/:id/check", () => ok({ flags: [] })));
@@ -186,10 +242,10 @@ describe("invoice review", () => {
     await user.selectOptions(screen.getByLabelText("GST"), "18");
     expect(screen.getAllByText("₹180").length).toBeGreaterThan(0);
     expect(screen.getByText("Invoice total").nextSibling).toHaveTextContent("₹1,180");
-    await user.selectOptions(screen.getByLabelText("Purchase order"), "PO-001");
+    await user.click(screen.getByRole("checkbox", { name: /PO-001/ }));
     await user.click(screen.getByRole("button", { name: "Add 1 item to stock" }));
     await waitFor(() =>
-      expect(applied).toEqual([{ lines: [{ description: "BP-1 pad kit", partId: "SP-1", qty: 4, rate: 250, hsn: "8708", gstRate: 18, confidence: 95 }], poId: "PO-001" }]),
+      expect(applied).toEqual([{ lines: [{ description: "BP-1 pad kit", partId: "SP-1", qty: 4, rate: 250, hsn: "8708", gstRate: 18, confidence: 95 }], poIds: ["PO-001"] }]),
     );
   });
 
@@ -219,7 +275,7 @@ describe("invoice review", () => {
   it("should show a manager the lines with HSN, GST and amounts, the order link and the flags", async () => {
     serveDetail(
       detail({
-        poId: "PO-001",
+        poIds: ["PO-001", "PO-002"],
         flags: [{ kind: "rate-vs-cost", line: 0, message: "Brake pad set: the rate is up 20% on the last cost (250)." }],
         lines: [{ description: "Brake pad set", partId: "SP-1", qty: 4, rate: 300, hsn: "8708", gstRate: 18, confidence: 82, taxable: 1200, gst: 216, total: 1416, suggestion: null }],
         totals: { taxable: 1200, gst: 216, total: 1416 },
@@ -227,11 +283,23 @@ describe("invoice review", () => {
     );
     open("/invoices/1", "manager");
     expect(await screen.findByRole("link", { name: "Order PO-001" })).toHaveAttribute("href", "/purchase-orders/PO-001");
+    expect(screen.getByRole("link", { name: "Order PO-002" })).toBeInTheDocument();
     const table = await screen.findByRole("table", { name: "Invoice lines" });
     expect(within(table).getByText("HSN 8708")).toBeInTheDocument();
     expect(within(table).getByText("18%")).toBeInTheDocument();
     expect(within(table).getByText("Matched 82%")).toBeInTheDocument();
     expect(within(table).getByText("₹1,416")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Things to check" })).toHaveTextContent("up 20%");
+  });
+
+  it("should tick several orders for one invoice and send them all", async () => {
+    const applied = serveDetail(detail({ proformas: [], lines: [{ description: "Pad", partId: "SP-1", qty: 6, rate: 250, taxable: 1500, gst: 0, total: 1500, suggestion: null }], orders: [{ id: "PO-001", status: "ordered", total: 1000 }, { id: "PO-002", status: "ordered", total: 500 }] }));
+    server.use(http.post("/api/invoices/:id/check", () => ok({ flags: [] })));
+    open("/invoices/1");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("checkbox", { name: /PO-001/ }));
+    await user.click(screen.getByRole("checkbox", { name: /PO-002/ }));
+    await user.click(screen.getByRole("button", { name: "Add 1 item to stock" }));
+    await waitFor(() => expect(applied).toEqual([{ lines: [{ description: "Pad", partId: "SP-1", qty: 6, rate: 250 }], poIds: ["PO-001", "PO-002"] }]));
   });
 });
