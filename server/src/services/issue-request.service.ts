@@ -298,26 +298,23 @@ async function decideInSession(
     },
     session,
   );
-  if (!voted)
+  if (!voted) {
+    // Either this role already answered, or someone else's decision just settled the request.
+    const now = await findRequestById(id, ANY_REQUESTER, session);
+    if (now && now.status !== "pending") return alreadyDecided(id, now.status);
     return result(
       id,
       "pending",
       "already_voted",
       "You already answered this one.",
     );
+  }
 
   if (!input.approve) {
     await setStatusIfPending(id, "rejected", session);
     return result(id, "rejected", "rejected", `Rejected ${id}.`);
   }
-  if (voted.approvals.filter((a) => a.ok).length < 2) {
-    return result(
-      id,
-      "pending",
-      "waiting",
-      `Approved ${id}. Waiting for the other approver.`,
-    );
-  }
+  // One approval from a manager or the owner settles the request: stock goes out now.
   pending.qty = req.qty;
   return finalizeApproval(
     id,
