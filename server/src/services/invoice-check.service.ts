@@ -1,10 +1,12 @@
 import { invoiceFlags, lineAmounts, sumAmounts, type InvoiceFlag } from "../lib/invoice-flags.js";
-import { suggestPart, type Suggestion } from "../lib/invoice-match.js";
+import { aliasKey, suggestPart, type Suggestion } from "../lib/invoice-match.js";
 import { poTotals } from "../lib/po-view.js";
 import { toDateOnly } from "../mappers/purchase-order.mapper.js";
+import { PartAlias } from "../models/PartAlias.js";
 import { PurchaseOrder } from "../models/PurchaseOrder.js";
 import { Supplier } from "../models/Supplier.js";
 import { findInvoice, hasOtherWithNumber, listPartOptions } from "../repositories/invoice.repository.js";
+import { partCost } from "./stock.service.js";
 import { findPartsByIds } from "../repositories/part.repository.js";
 import { findPoById } from "../repositories/purchase-order.repository.js";
 import type { InvoiceLineDto, InvoiceLineView, OpenOrderRef } from "../types/invoice.types.js";
@@ -15,16 +17,18 @@ const ANY = { supplierId: null };
 
 export async function suggestParts(descriptions: string[]): Promise<(Suggestion | null)[]> {
   const parts = (await listPartOptions()).map((p) => ({ id: p._id, name: p.name, partNo: p.part_no ?? null }));
-  return descriptions.map((d) => suggestPart(d, parts));
+  const rows = await PartAlias.find({ key: { $in: descriptions.map(aliasKey) } }, { key: 1, part_id: 1 }).lean<{ key: string; part_id: string }[]>();
+  const aliases = new Map(rows.map((r) => [r.key, r.part_id]));
+  return descriptions.map((d) => suggestPart(d, parts, aliases));
 }
 
 /** Orders to this supplier an invoice could belong to: the open ones, plus the one it is linked to. */
-export async function ordersFor(supplierNameLc: string, linked: string | null): Promise<OpenOrderRef[]> {
+export async function ordersFor(supplierNameLc: string, linked: string[]): Promise<OpenOrderRef[]> {
   const suppliers = await Supplier.find({ name: new RegExp(`^${escapeRegex(supplierNameLc)}$`, "i") }, { _id: 1 }).lean<{ _id: unknown }[]>();
   const docs = await PurchaseOrder.find({
     $or: [
       { supplier_id: { $in: suppliers.map((s) => s._id) }, stage: { $in: ["ordered", "transit"] }, cancelled_at: null },
-      ...(linked ? [{ _id: linked }] : []),
+      ...(linked.length > 0 ? [{ _id: { $in: linked } }] : []),
     ],
   })
     .sort({ created_at: -1 })
@@ -40,21 +44,25 @@ export async function ordersFor(supplierNameLc: string, linked: string | null): 
 export async function flagsFor(
   invoiceId: string,
   lines: InvoiceLineDto[],
-  poId: string | null,
+  poIds: string[],
 ): Promise<InvoiceFlag[]> {
   const d = await findInvoice(invoiceId);
   if (!d) throw new AppError("NOT_FOUND", 404, "Invoice not found.");
   const ids = [...new Set(lines.flatMap((l) => (l.partId ? [l.partId] : [])))];
-  const [parts, po, duplicate] = await Promise.all([
+  const [parts, pos, duplicate] = await Promise.all([
     findPartsByIds(ids),
-    poId ? findPoById(poId, ANY) : null,
+    Promise.all(poIds.map((id) => findPoById(id, ANY))),
     d.kind === "proforma" ? false : hasOtherWithNumber(d.supplier_name_lc, d.invoice_no, invoiceId),
   ]);
-  if (poId && !po) throw new AppError("NOT_FOUND", 404, `Purchase order ${poId} not found.`);
+  const missing = poIds.find((_, i) => !pos[i]);
+  if (missing) throw new AppError("NOT_FOUND", 404, `Purchase order ${missing} not found.`);
+  // Several orders add up: what the invoice covers is everything ordered across them.
+  const ordered = new Map<string, number>();
+  for (const po of pos) for (const l of po?.lines ?? []) ordered.set(l.sku, (ordered.get(l.sku) ?? 0) + l.qty);
   return invoiceFlags({
     lines,
-    poLines: po?.lines.map((l) => ({ sku: l.sku, qty: l.qty })),
-    lastCost: new Map(parts.flatMap((p) => (p.price ? [[String(p._id), Number(p.price.toString())] as [string, number]] : []))),
+    poLines: poIds.length > 0 ? [...ordered].map(([sku, qty]) => ({ sku, qty })) : undefined,
+    lastCost: await lastCosts(parts),
     duplicate,
     names: new Map(parts.map((p) => [String(p._id), p.name])),
   });
@@ -77,3 +85,37 @@ export async function partNamesOf(ids: string[]): Promise<Map<string, string>> {
   return new Map((await findPartsByIds(ids)).map((p) => [String(p._id), p.name]));
 }
 
+
+/** Remembers how each hand-matched line was described, so the same words match next time. */
+export async function learnAliases(lines: { description: string; partId: string | null; confidence?: number | null }[]): Promise<void> {
+  const mine = lines.filter((l) => l.partId && l.confidence == null && aliasKey(l.description).length >= 4);
+  await Promise.all(
+    mine.map((l) =>
+      PartAlias.updateOne({ key: aliasKey(l.description) }, { $set: { part_id: l.partId }, $inc: { uses: 1 } }, { upsert: true }),
+    ),
+  );
+}
+
+/**
+ * What a part last cost, for the rate check: the price on the part if it has one (set by an invoice or by
+ * hand), else the average of what has been received at a cost, else the rate on its latest purchase order.
+ */
+export async function lastCosts(parts: { _id: unknown; price?: { toString(): string } | null }[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const missing: string[] = [];
+  for (const p of parts) {
+    if (p.price) out.set(String(p._id), Number(p.price.toString()));
+    else missing.push(String(p._id));
+  }
+  for (const sku of missing) {
+    const avg = await partCost(sku);
+    if (avg !== null) {
+      out.set(sku, avg);
+      continue;
+    }
+    const po = await PurchaseOrder.findOne({ lines: { $elemMatch: { sku, rate: { $gt: 0 } } } }, { lines: 1 }).sort({ created_at: -1 }).lean<{ lines: { sku: string; rate?: number }[] }>();
+    const rate = po?.lines.find((l) => l.sku === sku)?.rate;
+    if (rate) out.set(sku, rate);
+  }
+  return out;
+}
