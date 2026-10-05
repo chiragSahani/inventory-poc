@@ -26,6 +26,9 @@ const { Setting } = await import("../models/Setting.js");
 const { Supplier } = await import("../models/Supplier.js");
 const { PurchaseOrder } = await import("../models/PurchaseOrder.js");
 const { InvoiceDraft } = await import("../models/InvoiceDraft.js");
+const { StockCount } = await import("../models/StockCount.js");
+const { PartInsight } = await import("../models/PartInsight.js");
+const { PartAlias } = await import("../models/PartAlias.js");
 const limiters = await import("../middleware/rate-limit.middleware.js");
 
 await mongoose.connect(process.env.MONGO_URI);
@@ -53,6 +56,7 @@ const allLimiters = [
   limiters.codeSendLimiter,
   limiters.codeVerifyLimiter,
   limiters.refreshLimiter,
+  limiters.passwordChangeLimiter,
 ];
 
 beforeEach(async () => {
@@ -74,5 +78,8 @@ beforeEach(async () => {
     Supplier.deleteMany({}),
     PurchaseOrder.deleteMany({}),
     InvoiceDraft.deleteMany({}),
+    StockCount.deleteMany({}),
+    PartInsight.deleteMany({}),
+    PartAlias.deleteMany({}),
   ]);
 });
