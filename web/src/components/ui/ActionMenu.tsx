@@ -17,6 +17,10 @@ interface ActionMenuProps {
   items: MenuItem[];
   /** A labelled button instead of the three dots, e.g. "+ New". */
   button?: { text: string; icon: IconName };
+  /** The round icon button's picture, when it is not the three dots. */
+  icon?: IconName;
+  /** Extra classes for the round icon button, e.g. a dark filled camera. */
+  iconClassName?: string;
 }
 
 interface Spot {
@@ -26,7 +30,7 @@ interface Spot {
 
 // A menu button: Enter, Space or the arrow keys open it, the arrows move, Escape closes and returns focus.
 // The list is drawn on the page itself, so a table that scrolls sideways does not clip it.
-export function ActionMenu({ label, items, button }: ActionMenuProps): ReactElement {
+export function ActionMenu({ label, items, button, icon = "more", iconClassName = "size-(--control-sm)" }: ActionMenuProps): ReactElement {
   const id = useId();
   const [spot, setSpot] = useState<Spot | null>(null);
   const trigger = useRef<HTMLSpanElement>(null);
@@ -99,7 +103,7 @@ export function ActionMenu({ label, items, button }: ActionMenuProps): ReactElem
       ) : (
         <IconButton
           label={label}
-          icon="more"
+          icon={icon}
           aria-haspopup="menu"
           aria-expanded={spot !== null}
           aria-controls={spot ? id : undefined}
@@ -110,7 +114,7 @@ export function ActionMenu({ label, items, button }: ActionMenuProps): ReactElem
               open();
             }
           }}
-          className="size-(--control-sm)"
+          className={iconClassName}
         />
       )}
       {spot
