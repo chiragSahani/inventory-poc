@@ -1,5 +1,5 @@
 import { Suspense, type ReactElement } from "react";
-import { formatCompactInr, formatCount, formatInr, formatPercent } from "../charts/format";
+import { formatINR, formatINRAxis, formatNumber, formatPercent } from "../../lib/format";
 import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
 import { BarSeriesChart } from "../charts/lazy";
 import type { ReportTable } from "../../lib/reports";
@@ -7,8 +7,8 @@ import type { ReportTable } from "../../lib/reports";
 type Chart = NonNullable<ReportTable["chart"]>;
 
 const FORMAT: Record<Chart["unit"], { full: (n: number) => string; tick: (n: number) => string }> = {
-  money: { full: formatInr, tick: formatCompactInr },
-  int: { full: formatCount, tick: formatCount },
+  money: { full: formatINR, tick: formatINRAxis },
+  int: { full: formatNumber, tick: formatNumber },
   pct: { full: formatPercent, tick: formatPercent },
 };
 

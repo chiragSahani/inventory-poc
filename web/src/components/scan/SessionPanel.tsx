@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { timeAgo } from "../../lib/format";
+import { formatRelative } from "../../lib/format";
 import { UNDO_WINDOW_MS } from "../../lib/scan";
 import { ActivityRow } from "../ui/ActivityRow";
 import { Button } from "../ui/Button";
@@ -68,7 +68,7 @@ export function SessionPanel({ rows, now, onUndo }: SessionPanelProps): ReactEle
           sync={r.sync}
           part={r.part}
           who={r.who}
-          when={timeAgo(new Date(r.at), new Date(now))}
+          when={formatRelative(new Date(r.at), new Date(now))}
           qty={r.qty}
           action={rowAction(r, now, onUndo)}
         />

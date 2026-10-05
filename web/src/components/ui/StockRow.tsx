@@ -21,8 +21,8 @@ export function StockRow({ name, sku, onHand, reorderAt }: StockRowProps): React
   return (
     <li className={rowClass}>
       <div className="min-w-0 flex-1 basis-40">
-        <p className="m-0 t-body font-semibold text-(--text-primary)">{name}</p>
-        <p className="m-0 t-mono t-subhead text-(--text-secondary)">{sku}</p>
+        <p className="m-0 t-body-medium text-(--text-primary)">{name}</p>
+        <p className="m-0 t-mono t-small-medium text-(--text-secondary)">{sku}</p>
       </div>
       <div className="w-24 shrink-0">
         <Meter
@@ -33,8 +33,8 @@ export function StockRow({ name, sku, onHand, reorderAt }: StockRowProps): React
         />
       </div>
       <div className="text-right">
-        <p className="m-0 t-callout font-semibold tabular text-(--text-primary)">{formatNumber(onHand)} left</p>
-        <p className="m-0 t-subhead tabular text-(--text-secondary)">Reorder at {formatNumber(reorderAt)}</p>
+        <p className="m-0 t-body-medium tabular text-(--text-primary)">{formatNumber(onHand)} left</p>
+        <p className="m-0 t-small-medium tabular text-(--text-secondary)">Reorder at {formatNumber(reorderAt)}</p>
       </div>
       <StockBadge onHand={onHand} reorderAt={reorderAt} />
     </li>

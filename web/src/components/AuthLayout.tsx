@@ -9,7 +9,7 @@ export function AuthLayout({ children }: { children: ReactNode }): ReactElement 
         <BrandLogo className="h-7 w-auto md:h-10" />
       </div>
       <main className="mx-auto grid w-full max-w-[400px] flex-1 content-center py-8">{children}</main>
-      <footer className="pb-6 text-center text-[12px] text-ink-muted">
+      <footer className="pb-6 text-center t-caption text-ink-muted">
         © 2026 Accretion Industries · Secure Inventory System
       </footer>
     </div>

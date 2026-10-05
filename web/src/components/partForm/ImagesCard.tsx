@@ -16,7 +16,7 @@ export function useImageUrl(id: string): string | null {
 }
 
 const hoverButton =
-  "inline-grid min-h-(--control-sm) cursor-pointer place-items-center rounded-(--radius-md) border-0 bg-(--bg-surface) px-3 t-footnote font-semibold text-(--text-primary) shadow-e1";
+  "inline-grid min-h-(--control-sm) cursor-pointer place-items-center rounded-(--radius-md) border-0 bg-(--bg-surface) px-3 t-caption font-semibold text-(--text-primary) shadow-e1";
 
 function Thumb({ id, n, onReplace, onRemove }: { id: string; n: number; onReplace: () => void; onRemove: () => void }): ReactElement {
   const src = useImageUrl(id);
@@ -114,8 +114,8 @@ export function ImagesCard({ ids, onChange }: Props): ReactElement {
           className={`flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-(--radius-lg) border-2 border-dashed bg-transparent p-4 font-[inherit] text-(--text-secondary) ${over ? "border-(--text-brand) bg-(--bg-hover)" : "border-(--border-strong)"}`}
         >
           <Icon name="upload" size={24} />
-          <span className="t-callout font-semibold text-(--text-primary)">{busy > 0 ? "Adding…" : "Add pictures"}</span>
-          <span className="t-footnote">Drop them here or choose from your device. JPG, PNG or WebP.</span>
+          <span className="t-body-medium text-(--text-primary)">{busy > 0 ? "Adding…" : "Add pictures"}</span>
+          <span className="t-caption">Drop them here or choose from your device. JPG, PNG or WebP.</span>
         </button>
       )}
       {ids.length > 0 ? (

@@ -42,18 +42,18 @@ export function TopBar({ role, counts, menuOpen, onOpenMenu, onSearch, onScan }:
         type="button"
         onClick={onSearch}
         aria-haspopup="dialog"
-        className="ml-auto flex min-h-(--control-md) items-center gap-2 rounded-(--radius-lg) border border-(--border-default) bg-(--bg-canvas) px-3 text-left font-[inherit] t-callout text-(--text-secondary) hover:bg-(--bg-hover) max-[899px]:size-11 max-[899px]:justify-center max-[899px]:border-0 max-[899px]:bg-transparent max-[899px]:px-0 min-[900px]:ml-0 min-[900px]:w-full min-[900px]:max-w-lg"
+        className="ml-auto flex min-h-(--control-md) items-center gap-2 rounded-(--radius-lg) border border-(--border-default) bg-(--bg-canvas) px-3 text-left font-[inherit] t-body text-(--text-secondary) hover:bg-(--bg-hover) max-[899px]:size-11 max-[899px]:justify-center max-[899px]:border-0 max-[899px]:bg-transparent max-[899px]:px-0 min-[900px]:ml-0 min-[900px]:w-full min-[900px]:max-w-lg"
       >
         <Icon name="search" size={18} />
         <span className="hidden flex-1 truncate min-[900px]:inline">Search parts, requests, pages…</span>
         <span className="sr-only min-[900px]:hidden">Search</span>
-        <kbd className="t-footnote hidden rounded-(--radius-sm) border border-(--border-default) bg-(--bg-surface) px-1.5 py-0.5 text-(--text-secondary) min-[900px]:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="t-caption hidden rounded-(--radius-sm) border border-(--border-default) bg-(--bg-surface) px-1.5 py-0.5 text-(--text-secondary) min-[900px]:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <div className="flex items-center gap-1 min-[900px]:ml-auto min-[900px]:gap-2">
         {onScan ? null : (
           <Link
             to="/scan"
-            className="inline-flex min-h-(--control-md) items-center gap-2 rounded-(--radius-lg) border border-(--border-strong) px-3 t-callout font-semibold text-(--text-primary) no-underline hover:bg-(--bg-hover) max-[899px]:hidden"
+            className="inline-flex min-h-(--control-md) items-center gap-2 rounded-(--radius-lg) border border-(--border-strong) px-3 t-body-medium text-(--text-primary) no-underline hover:bg-(--bg-hover) max-[899px]:hidden"
           >
             <Icon name="scan" size={18} />
             Scan

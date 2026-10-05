@@ -22,7 +22,7 @@ const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:p
 
 function Back(): ReactElement {
   return (
-    <Link to="/purchase-orders" className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+    <Link to="/purchase-orders" className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
       <Icon name="arrowLeft" size={16} />
       Purchase orders
     </Link>
@@ -35,12 +35,12 @@ const lineColumns: Column<PoLine>[] = [
     header: "Part",
     rowHeader: true,
     cell: (l) => (
-      <Link to={`/parts/${encodeURIComponent(l.sku)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+      <Link to={`/parts/${encodeURIComponent(l.sku)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
         {l.name}
       </Link>
     ),
   },
-  { id: "qty", header: "Ordered", align: "right", cell: (l) => <span className="tabular t-callout">{formatNumber(l.qty)}</span> },
+  { id: "qty", header: "Ordered", align: "right", cell: (l) => <span className="tabular t-body">{formatNumber(l.qty)}</span> },
   {
     id: "got",
     header: "Received",
@@ -49,12 +49,12 @@ const lineColumns: Column<PoLine>[] = [
       l.receivedQty >= l.qty ? (
         <Badge tone="success" icon="check">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</Badge>
       ) : (
-        <span className="tabular t-callout">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</span>
+        <span className="tabular t-body">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</span>
       ),
   },
-  { id: "rate", header: "Rate", align: "right", cell: (l) => <span className="tabular t-callout">{l.rate === undefined ? "—" : formatRupees(l.rate)}</span> },
-  { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-callout">{l.gstRate === undefined ? "—" : `${l.gstRate}%`}</span> },
-  { id: "amount", header: "Amount", align: "right", cell: (l) => <span className="tabular t-callout">{l.rate === undefined ? "—" : formatRupees(lineTotal(l))}</span> },
+  { id: "rate", header: "Rate", align: "right", cell: (l) => <span className="tabular t-body">{l.rate === undefined ? "—" : formatRupees(l.rate)}</span> },
+  { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-body">{l.gstRate === undefined ? "—" : `${l.gstRate}%`}</span> },
+  { id: "amount", header: "Amount", align: "right", cell: (l) => <span className="tabular t-body">{l.rate === undefined ? "—" : formatRupees(lineTotal(l))}</span> },
 ];
 
 function Facts({ items }: { items: [string, string][] }): ReactElement {
@@ -62,8 +62,8 @@ function Facts({ items }: { items: [string, string][] }): ReactElement {
     <dl className="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-3 min-[700px]:grid-cols-4">
       {items.map(([k, v]) => (
         <div key={k}>
-          <dt className="t-subhead text-(--text-secondary)">{k}</dt>
-          <dd className="m-0 mt-0.5 t-callout font-medium text-(--text-primary)">{v}</dd>
+          <dt className="t-small-medium text-(--text-secondary)">{k}</dt>
+          <dd className="m-0 mt-0.5 t-body font-medium text-(--text-primary)">{v}</dd>
         </div>
       ))}
     </dl>
@@ -75,13 +75,13 @@ function LinkedInvoices({ poId }: { poId: string }): ReactElement | null {
   if (items.length === 0) return null;
   return (
     <Card as="section" aria-labelledby="po-invoices" className="mt-6 overflow-hidden">
-      <h2 id="po-invoices" className="m-0 px-5 pt-5 t-panel">
+      <h2 id="po-invoices" className="m-0 px-5 pt-5 t-h3">
         Invoices
       </h2>
       <ul aria-label="Invoices for this order" className="m-0 mt-2 list-none divide-y divide-(--border-subtle) p-0">
         {items.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-            <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+            <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
               {i.number}
             </Link>
             <span className="inline-flex items-center gap-2">
@@ -109,7 +109,7 @@ export function PurchaseOrderPage(): ReactElement {
     return (
       <main id="main" tabIndex={-1} className={MAIN}>
         <Back />
-        <h1 className="m-0 mt-2 t-title">{missing ? "Order not found" : "Couldn't load this order"}</h1>
+        <h1 className="m-0 mt-2 t-h1">{missing ? "Order not found" : "Couldn't load this order"}</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={missing ? "We can't find that purchase order." : query.error.message} onRetry={missing ? undefined : () => void query.refetch()} />
         </div>
@@ -139,7 +139,7 @@ export function PurchaseOrderPage(): ReactElement {
       <Back />
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 flex flex-wrap items-center gap-3 t-title text-(--text-primary)">
+          <h1 className="m-0 flex flex-wrap items-center gap-3 t-h1 text-(--text-primary)">
             {po.id}
             <StatusBadge po={po} />
           </h1>
@@ -153,13 +153,13 @@ export function PurchaseOrderPage(): ReactElement {
       </header>
 
       <Card className="mt-6 p-5">
-        <h2 className="m-0 t-panel">Details</h2>
+        <h2 className="m-0 t-h3">Details</h2>
         <Facts items={facts} />
-        {po.notes ? <p className="m-0 mt-4 whitespace-pre-wrap t-callout text-(--text-secondary)">{po.notes}</p> : null}
+        {po.notes ? <p className="m-0 mt-4 whitespace-pre-wrap t-body text-(--text-secondary)">{po.notes}</p> : null}
       </Card>
 
       <Card as="section" aria-labelledby="po-lines" className="mt-6 overflow-hidden">
-        <h2 id="po-lines" className="m-0 px-5 pt-5 t-panel">
+        <h2 id="po-lines" className="m-0 px-5 pt-5 t-h3">
           Parts
         </h2>
         <div className="mt-2">
@@ -167,15 +167,15 @@ export function PurchaseOrderPage(): ReactElement {
         </div>
         {po.totals.total > 0 ? (
           <dl className="m-0 ml-auto grid max-w-xs gap-1 border-t border-(--border-subtle) p-5">
-            <div className="flex justify-between gap-6 t-callout">
+            <div className="flex justify-between gap-6 t-body">
               <dt className="text-(--text-secondary)">Before GST</dt>
               <dd className="tabular m-0">{formatRupees(po.totals.subtotal)}</dd>
             </div>
-            <div className="flex justify-between gap-6 t-callout">
+            <div className="flex justify-between gap-6 t-body">
               <dt className="text-(--text-secondary)">GST</dt>
               <dd className="tabular m-0">{formatRupees(po.totals.gst)}</dd>
             </div>
-            <div className="flex justify-between gap-6 t-panel">
+            <div className="flex justify-between gap-6 t-h3">
               <dt>Total</dt>
               <dd className="tabular m-0">{formatRupees(po.totals.total)}</dd>
             </div>

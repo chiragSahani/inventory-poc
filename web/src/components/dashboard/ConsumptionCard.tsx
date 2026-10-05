@@ -1,7 +1,7 @@
 import { Suspense, useState, type ReactElement } from "react";
 import type { Dashboard, DashboardParams } from "../../lib/insights";
 import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
-import { formatCompactInr, formatInr } from "../charts/format";
+import { formatINR, formatINRAxis } from "../../lib/format";
 import { BarSeriesChart } from "../charts/lazy";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
@@ -25,7 +25,7 @@ const FILTERS: { key: FilterKey; label: string; all: string; list: "categories" 
 function summaryOf(d: Dashboard): string {
   const top = d.byCategory[0];
   if (!top) return "Nothing was issued in this period.";
-  return `${top.category} led with ${formatInr(top.current)} issued ${d.period.label.toLowerCase()}. Total ${formatInr(d.kpis.consumption.value)}, against ${formatInr(d.kpis.consumption.previous)} ${d.period.previousLabel}.`;
+  return `${top.category} led with ${formatINR(top.current)} issued ${d.period.label.toLowerCase()}. Total ${formatINR(d.kpis.consumption.value)}, against ${formatINR(d.kpis.consumption.previous)} ${d.period.previousLabel}.`;
 }
 
 // Value issued by category: this period in red, the same stretch before in grey. Filters narrow it.
@@ -43,7 +43,7 @@ export function ConsumptionCard({ data, params, onFilter }: ConsumptionCardProps
           type="button"
           onClick={() => onFilter(f.key, "")}
           aria-label={`Remove filter ${f.label}: ${params[f.key]}`}
-          className="inline-flex min-h-(--control-sm) items-center gap-1 rounded-full border border-(--border-default) bg-(--bg-surface) px-3 font-[inherit] t-footnote text-(--text-primary) hover:bg-(--bg-hover)"
+          className="inline-flex min-h-(--control-sm) items-center gap-1 rounded-full border border-(--border-default) bg-(--bg-surface) px-3 font-[inherit] t-caption text-(--text-primary) hover:bg-(--bg-hover)"
         >
           {params[f.key]}
           <Icon name="close" size={14} />
@@ -60,7 +60,7 @@ export function ConsumptionCard({ data, params, onFilter }: ConsumptionCardProps
     <ChartCard
       title="Consumption by category"
       summary={data ? summaryOf(data) : "Loading"}
-      table={{ columns: ["Category", data?.period.label ?? "This period", data?.period.previousLabel ?? "Before"], rows: rows.map((r) => [r.category, formatInr(r.current), formatInr(r.previous)]) }}
+      table={{ columns: ["Category", data?.period.label ?? "This period", data?.period.previousLabel ?? "Before"], rows: rows.map((r) => [r.category, formatINR(r.current), formatINR(r.previous)]) }}
       actions={actions}
       loading={!data}
       footer={data ? `Value of parts issued, by category. ${data.period.label} against ${data.period.previousLabel}.` : undefined}
@@ -76,19 +76,19 @@ export function ConsumptionCard({ data, params, onFilter }: ConsumptionCardProps
         <EmptyState icon="chart" title="Nothing issued yet" text="Once parts are issued, you'll see where the money goes, by category." />
       ) : (
         <>
-          <Suspense fallback={<ChartSkeleton />}>
-            <BarSeriesChart data={rows.map((r) => ({ label: r.category, current: r.current, previous: r.previous }))} currentLabel={data?.period.label ?? "This period"} previousLabel={data ? capital(data.period.previousLabel) : "Before"} tick={formatCompactInr} height={360} />
-          </Suspense>
-          <ul className="m-0 mt-3 flex list-none flex-wrap gap-4 p-0 t-footnote text-(--text-secondary)">
+          <ul className="m-0 mb-2 flex list-none justify-end gap-4 p-0 t-caption text-(--text-secondary)">
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="size-2 rounded-full bg-(--action-primary)" />
+              <span aria-hidden="true" className="size-2 rounded-xs bg-(--action-primary)" />
               {data?.period.label}
             </li>
             <li className="flex items-center gap-2">
-              <span aria-hidden="true" className="size-2 rounded-full bg-(--chart-previous)" />
+              <span aria-hidden="true" className="size-2 rounded-xs bg-(--chart-previous)" />
               {data ? capital(data.period.previousLabel) : ""}
             </li>
           </ul>
+          <Suspense fallback={<ChartSkeleton />}>
+            <BarSeriesChart data={rows.map((r) => ({ label: r.category, current: r.current, previous: r.previous }))} currentLabel={data?.period.label ?? "This period"} previousLabel={data ? capital(data.period.previousLabel) : "Before"} tick={formatINRAxis} height="fill" />
+          </Suspense>
         </>
       )}
     </ChartCard>

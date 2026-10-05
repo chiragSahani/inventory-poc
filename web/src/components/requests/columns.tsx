@@ -42,7 +42,7 @@ function StockCell({ row }: { row: RequestRow }): ReactElement {
   const level = availability(row.onHand, row.qty);
   if (level === "enough") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap t-callout text-(--text-secondary)">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap t-body text-(--text-secondary)">
         <Icon name="check" size={16} className="text-(--success-fg)" />
         {formatNumber(row.onHand)} on hand
       </span>
@@ -108,8 +108,8 @@ function PendingActions({ row, ctx }: { row: RequestRow; ctx: RowContext }): Rea
 
 const partCell = (row: RequestRow): ReactElement => (
   <div className="min-w-48">
-    <p className="m-0 t-body font-semibold text-(--text-primary)">{row.partName}</p>
-    <p className="m-0 t-subhead text-(--text-secondary)">
+    <p className="m-0 t-body-medium text-(--text-primary)">{row.partName}</p>
+    <p className="m-0 t-small-medium text-(--text-secondary)">
       <span className="t-mono">{row.sku}</span>
     </p>
   </div>
@@ -123,7 +123,7 @@ const mechanicCell = (row: RequestRow): ReactElement => (
 );
 
 const qtyCell = (row: RequestRow): ReactElement => (
-  <span className="t-panel font-bold tabular text-(--text-primary)">
+  <span className="t-h3 font-semibold tabular text-(--text-primary)">
     <span aria-hidden="true">×{formatNumber(row.qty)}</span>
     <span className="sr-only">quantity {formatNumber(row.qty)}</span>
   </span>
@@ -167,7 +167,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
     cell: (row) => {
       const stale = pending && isOlderThanADay(row.createdAt, new Date(ctx.now));
       return (
-        <span className={`whitespace-nowrap t-callout ${stale ? "font-medium text-(--warning-fg)" : "text-(--text-secondary)"}`}>
+        <span className={`whitespace-nowrap t-body ${stale ? "font-medium text-(--warning-fg)" : "text-(--text-secondary)"}`}>
           {whenOf(row.createdAt, new Date(ctx.now))}
         </span>
       );
@@ -196,12 +196,12 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
   }
 
   const handled: Column<RequestRow>[] = [
-    { id: "by", header: "Handled by", cell: (row) => <span className="whitespace-nowrap t-callout text-(--text-primary)">{row.handledBy ?? "—"}</span> },
+    { id: "by", header: "Handled by", cell: (row) => <span className="whitespace-nowrap t-body text-(--text-primary)">{row.handledBy ?? "—"}</span> },
     {
       id: "when",
       header: "When",
       cell: (row) => (
-        <span className="whitespace-nowrap t-callout text-(--text-secondary)">
+        <span className="whitespace-nowrap t-body text-(--text-secondary)">
           {row.handledAt ? whenOf(row.handledAt, new Date(ctx.now)) : "—"}
         </span>
       ),
@@ -210,7 +210,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
   const reason: Column<RequestRow> = {
     id: "reason",
     header: "Reason",
-    cell: (row) => <span className="t-callout text-(--text-secondary)">{row.reason ?? "—"}</span>,
+    cell: (row) => <span className="t-body text-(--text-secondary)">{row.reason ?? "—"}</span>,
   };
   const status: Column<RequestRow> = { id: "status", header: "Status", cell: (row) => STATUS_BADGE[row.status] };
   const undo: Column<RequestRow> = {

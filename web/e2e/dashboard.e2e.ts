@@ -53,7 +53,7 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
     await expect(page.getByText("Brake pad set, front").first()).toBeVisible();
     // The charts load on demand and move things when they arrive; wait so Tab order is settled.
     await page.waitForSelector(".recharts-bar-rectangle");
-    await page.waitForSelector(".recharts-line");
+    await page.waitForSelector("svg circle", { state: "attached" });
   }
 }
 

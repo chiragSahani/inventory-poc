@@ -11,20 +11,20 @@ export function poColumns(): Column<PurchaseOrder>[] {
       header: "Order",
       rowHeader: true,
       cell: (p) => (
-        <Link to={`/purchase-orders/${encodeURIComponent(p.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+        <Link to={`/purchase-orders/${encodeURIComponent(p.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
           {p.id}
         </Link>
       ),
     },
-    { id: "vendor", header: "Vendor", cell: (p) => <span className="t-callout">{p.supplierName}</span> },
+    { id: "vendor", header: "Vendor", cell: (p) => <span className="t-body">{p.supplierName}</span> },
     { id: "status", header: "Status", cell: (p) => <StatusBadge po={p} /> },
-    { id: "expected", header: "Expected", cell: (p) => <span className="t-callout">{p.expectedOn ? formatDate(p.expectedOn) : "—"}</span> },
-    { id: "items", header: "Parts", align: "right", cell: (p) => <span className="tabular t-callout">{p.lines.length}</span> },
+    { id: "expected", header: "Expected", cell: (p) => <span className="t-body">{p.expectedOn ? formatDate(p.expectedOn) : "—"}</span> },
+    { id: "items", header: "Parts", align: "right", cell: (p) => <span className="tabular t-body">{p.lines.length}</span> },
     {
       id: "total",
       header: "Total",
       align: "right",
-      cell: (p) => <span className="tabular t-callout">{p.totals.total > 0 ? formatRupees(p.totals.total) : "—"}</span>,
+      cell: (p) => <span className="tabular t-body">{p.totals.total > 0 ? formatRupees(p.totals.total) : "—"}</span>,
     },
   ];
 }

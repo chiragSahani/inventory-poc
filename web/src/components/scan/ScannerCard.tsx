@@ -32,7 +32,7 @@ export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: S
       <button
         type="button"
         onClick={() => fieldRef.current?.focus()}
-        className="flex min-h-(--control-md) w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-[inherit] t-callout"
+        className="flex min-h-(--control-md) w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-[inherit] t-body"
       >
         <span aria-hidden="true" className={`size-2.5 rounded-full ${listening ? "pulse-dot bg-(--success-fg)" : "bg-(--text-secondary)"}`} />
         <span className={listening ? "font-semibold text-(--success-fg)" : "text-(--text-secondary)"}>
@@ -72,7 +72,7 @@ export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: S
         />
       ) : null}
 
-      <p className="m-0 mt-4 t-footnote text-(--text-secondary)">Tip: scan the same part again to add 1 more.</p>
+      <p className="m-0 mt-4 t-caption text-(--text-secondary)">Tip: scan the same part again to add 1 more.</p>
     </Card>
   );
 }

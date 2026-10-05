@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Dashboard } from "../../lib/insights";
 import { REORDERS_KEY, requestReorder } from "../../lib/reorders";
 import { formatNumber } from "../../lib/format";
-import { formatInr } from "../charts/format";
+import { formatINR } from "../../lib/format";
 import { Sparkline } from "../charts/lazy";
 import { useToast } from "../Toast";
 import { Button } from "../ui/Button";
@@ -40,13 +40,13 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
       rowHeader: true,
       cell: (r) => (
         <>
-          <span className="block t-body font-semibold text-(--text-primary)">{r.name}</span>
-          <span className="t-mono t-footnote text-(--text-secondary)">{r.sku}</span>
+          <span className="block t-body-medium text-(--text-primary)">{r.name}</span>
+          <span className="t-mono t-caption text-(--text-secondary)">{r.sku}</span>
         </>
       ),
     },
     { id: "units", header: "Units issued", align: "right", cell: (r) => <span className="tabular">{formatNumber(r.units)}</span> },
-    { id: "value", header: "Value", align: "right", cell: (r) => <span className="whitespace-nowrap tabular">{formatInr(r.value)}</span> },
+    { id: "value", header: "Value", align: "right", cell: (r) => <span className="whitespace-nowrap tabular">{formatINR(r.value)}</span> },
     {
       id: "trend",
       header: "8-week trend",
@@ -79,9 +79,9 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
   ];
   return (
     <Card as="section" aria-labelledby="most-used" aria-busy={!rows} className="overflow-hidden">
-      <h2 id="most-used" className="m-0 px-5 pt-4 pb-2 t-panel text-(--text-primary)">
+      <h2 id="most-used" className="m-0 px-4 pt-4 pb-2 t-h3 text-(--text-primary)">
         Most used parts
-        <span className="ml-2 t-footnote font-normal text-(--text-secondary)">{label}</span>
+        <span className="ml-2 t-caption font-normal text-(--text-secondary)">{label}</span>
       </h2>
       {!rows ? (
         <ul className="m-0 list-none p-0" aria-hidden="true">
@@ -93,7 +93,7 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
       {rows && rows.length === 0 ? <EmptyState icon="parts" title="No parts issued yet" text="The parts used most show here, ranked by the value issued." /> : null}
       {rows && rows.length > 0 ? <DataTable cards caption={`Most used parts, ${label}`} columns={columns} rows={rows.slice(0, SHOWN)} rowKey={(r) => r.sku} /> : null}
       {rows && rows.length > SHOWN ? (
-        <div className="border-t border-(--border-subtle) px-5 py-2">
+        <div className="border-t border-(--border-subtle) px-4 py-2">
           <Button variant="tertiary" size="sm" onClick={() => setAll(true)}>{`View all ${rows.length}`}</Button>
           <Dialog open={all} onClose={() => setAll(false)} title={`Most used parts, ${label}`} wide>
             {all ? (

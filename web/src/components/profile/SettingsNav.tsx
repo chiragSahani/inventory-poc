@@ -39,7 +39,7 @@ export function SettingsNav({ sections, active, onGo, wide }: SettingsNavProps):
                   e.preventDefault();
                   onGo(s.id);
                 }}
-                className={`flex min-h-(--control-sm) items-center gap-3 rounded-(--radius-lg) px-3 t-callout no-underline hover:bg-(--bg-hover) ${current ? "bg-(--bg-selected) font-semibold text-(--text-primary)" : "text-(--text-secondary)"}`}
+                className={`flex min-h-(--control-sm) items-center gap-3 rounded-(--radius-lg) px-3 t-body no-underline hover:bg-(--bg-hover) ${current ? "bg-(--bg-selected) font-semibold text-(--text-primary)" : "text-(--text-secondary)"}`}
               >
                 <Icon name={s.icon} size={18} filled={current} />
                 {s.label}

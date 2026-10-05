@@ -76,7 +76,7 @@ function Badge({ count, tone, collapsed }: { count: number; tone: "red" | "amber
   const color = tone === "red" ? "bg-(--bg-selected) text-(--text-brand)" : "bg-(--warning-bg) text-(--warning-fg)";
   const shape = collapsed ? "absolute -top-1.5 -right-2 h-4 min-w-4 px-1" : "ml-auto h-5 px-2";
   return (
-    <span aria-hidden="true" className={`inline-flex items-center justify-center rounded-full t-footnote font-medium tabular ${shape} ${color}`}>
+    <span aria-hidden="true" className={`inline-flex items-center justify-center rounded-full t-caption font-medium tabular ${shape} ${color}`}>
       {collapsed && count > 99 ? "99+" : count}
     </span>
   );
@@ -95,7 +95,7 @@ function Item({ item, count, collapsed, touch, fade, onNavigate }: { item: NavIt
           aria-label={count > 0 ? `${item.label}, ${count} ${word}` : undefined}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `relative flex items-center rounded-(--radius-md) t-callout font-medium no-underline transition-colors duration-(--motion-fast) ease-(--ease-ui) ${size} ${
+            `relative flex items-center rounded-(--radius-md) t-body font-medium no-underline transition-colors duration-(--motion-fast) ease-(--ease-ui) ${size} ${
               isActive
                 ? "bg-(--bg-subtle) font-semibold text-(--text-primary) before:absolute before:top-1/2 before:left-0 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-sm before:bg-(--action-primary)"
                 : "text-(--text-secondary) hover:bg-(--bg-hover) hover:text-(--text-primary)"

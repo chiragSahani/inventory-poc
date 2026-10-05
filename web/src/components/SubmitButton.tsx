@@ -14,7 +14,7 @@ export function SubmitButton({ label, pendingLabel, pending, disabled }: Props):
       type="submit"
       disabled={disabled || pending}
       aria-busy={pending}
-      className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border-0 bg-action font-[inherit] text-[15px] font-semibold text-on-action transition-colors duration-150 hover:bg-action-hover active:scale-[0.98] disabled:cursor-default disabled:opacity-45 disabled:hover:bg-action"
+      className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border-0 bg-action font-[inherit] t-body-medium text-on-action transition-colors duration-150 hover:bg-action-hover active:scale-[0.98] disabled:cursor-default disabled:opacity-45 disabled:hover:bg-action"
     >
       {pending ? (
         <span

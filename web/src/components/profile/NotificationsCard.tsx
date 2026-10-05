@@ -22,7 +22,7 @@ const SUMMARY: { value: DailySummary; label: string }[] = [
   { value: "18:00", label: "6:00 pm" },
 ];
 
-const head = "px-3 py-2 text-left t-subhead font-medium text-(--text-secondary)";
+const head = "px-3 py-2 text-left t-small-medium font-medium text-(--text-secondary)";
 
 export function NotificationsCard({ role, value }: NotificationsCardProps): ReactElement {
   const client = useQueryClient();
@@ -77,8 +77,8 @@ export function NotificationsCard({ role, value }: NotificationsCardProps): Reac
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-(--border-subtle) last:border-b-0">
                 <th scope="row" className="px-3 py-3 text-left font-normal">
-                  <span className="block t-callout font-semibold text-(--text-primary)">{r.label}</span>
-                  <span className="block t-footnote text-(--text-secondary)">{r.note}</span>
+                  <span className="block t-body-medium text-(--text-primary)">{r.label}</span>
+                  <span className="block t-caption text-(--text-secondary)">{r.note}</span>
                 </th>
                 <td className="px-3 py-3 text-center">
                   <span className="inline-flex items-center gap-2">
@@ -100,7 +100,7 @@ export function NotificationsCard({ role, value }: NotificationsCardProps): Reac
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns} className="px-3 py-6 t-callout text-(--text-secondary)">
+                <td colSpan={columns} className="px-3 py-6 t-body text-(--text-secondary)">
                   Nothing to choose for your role yet.
                 </td>
               </tr>

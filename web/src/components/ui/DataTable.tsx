@@ -38,7 +38,7 @@ function HeaderCell<T>({ column }: { column: Column<T> }): ReactElement {
     <button
       type="button"
       onClick={column.onSort}
-      className={`inline-flex min-h-(--control-sm) cursor-pointer items-center gap-1 rounded-(--radius-md) border-0 bg-transparent px-1 font-[inherit] t-subhead font-medium text-(--text-secondary) hover:text-(--text-primary) ${column.align === "right" ? "-mr-1 flex-row-reverse" : "-ml-1"}`}
+      className={`inline-flex min-h-(--control-sm) cursor-pointer items-center gap-1 rounded-(--radius-md) border-0 bg-transparent px-1 font-[inherit] t-caption-medium text-(--text-secondary) hover:text-(--text-primary) ${column.align === "right" ? "-mr-1 flex-row-reverse" : "-ml-1"}`}
     >
       {column.header}
       <Icon name={icon} size={14} className={column.sort ? "" : "opacity-0"} />
@@ -69,8 +69,8 @@ function Cards<T>({ caption, columns, rows, rowKey, rowClass }: DataTableProps<T
             <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
               {labelled.map((c) => (
                 <div key={c.id} className="min-w-0">
-                  <dt className="t-footnote text-(--text-secondary)">{c.header}</dt>
-                  <dd className="m-0 mt-1 t-callout text-(--text-primary)">{c.cell(row)}</dd>
+                  <dt className="t-caption text-(--text-secondary)">{c.header}</dt>
+                  <dd className="m-0 mt-1 t-body text-(--text-primary)">{c.cell(row)}</dd>
                 </div>
               ))}
             </dl>
@@ -101,7 +101,7 @@ export function DataTable<T>(props: DataTableProps<T>): ReactElement {
                 key={c.id}
                 scope="col"
                 aria-sort={c.sort}
-                className={`whitespace-nowrap border-b border-(--border-subtle) bg-(--bg-canvas) px-4 py-3 t-subhead font-medium text-(--text-secondary) ${align(c.align)}`}
+                className={`whitespace-nowrap border-b border-(--border-subtle) bg-(--bg-canvas) h-9 px-4 t-caption-medium text-(--text-secondary) ${align(c.align)}`}
               >
                 {c.srHeader ? <span className="sr-only">{c.srHeader}</span> : <HeaderCell column={c} />}
               </th>
@@ -121,7 +121,7 @@ export function DataTable<T>(props: DataTableProps<T>): ReactElement {
                   <Cell
                     key={c.id}
                     scope={c.rowHeader ? "row" : undefined}
-                    className={`h-(--row-min) px-4 py-3 align-middle font-normal ${align(c.align)}`}
+                    className={`h-11 px-4 py-1.5 align-middle font-normal ${align(c.align)}`}
                   >
                     {c.cell(row)}
                   </Cell>

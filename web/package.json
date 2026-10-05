@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src && node scripts/check-type.mjs",
     "test": "vitest run",
     "format": "prettier --write src",
     "format:check": "prettier --check src",

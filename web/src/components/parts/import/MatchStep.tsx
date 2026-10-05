@@ -31,10 +31,10 @@ export function MatchStep({ sheet, mapping, onChange, onBack, onNext }: MatchSte
 
   return (
     <div className="mt-6">
-      <h3 ref={heading} tabIndex={-1} className="m-0 t-callout font-semibold">
+      <h3 ref={heading} tabIndex={-1} className="m-0 t-body-medium">
         Match your columns to the fields
       </h3>
-      <p className="m-0 mt-1 t-subhead text-(--text-secondary)">We matched what we could from the column names. Check each one.</p>
+      <p className="m-0 mt-1 t-small-medium text-(--text-secondary)">We matched what we could from the column names. Check each one.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {FIELDS.map((f, i) => (
           <Select
@@ -51,11 +51,11 @@ export function MatchStep({ sheet, mapping, onChange, onBack, onNext }: MatchSte
       {shown.length > 0 ? (
         <div className="mt-6 overflow-x-auto rounded-(--radius-lg) border border-(--border-subtle)">
           <table className="w-full border-collapse">
-            <caption className="px-4 py-2 text-left t-subhead font-medium text-(--text-secondary)">First {PREVIEW_ROWS} rows of your sheet</caption>
+            <caption className="px-4 py-2 text-left t-small-medium font-medium text-(--text-secondary)">First {PREVIEW_ROWS} rows of your sheet</caption>
             <thead>
               <tr>
                 {shown.map((f) => (
-                  <th key={f.key} scope="col" className="border-y border-(--border-subtle) bg-(--bg-canvas) px-4 py-2 text-left t-subhead font-medium text-(--text-secondary)">
+                  <th key={f.key} scope="col" className="border-y border-(--border-subtle) bg-(--bg-canvas) px-4 py-2 text-left t-small-medium font-medium text-(--text-secondary)">
                     {f.label}
                   </th>
                 ))}
@@ -65,7 +65,7 @@ export function MatchStep({ sheet, mapping, onChange, onBack, onNext }: MatchSte
               {sheet.rows.slice(0, PREVIEW_ROWS).map((r) => (
                 <tr key={r.row} className="border-b border-(--border-subtle) last:border-b-0">
                   {shown.map((f) => (
-                    <td key={f.key} className="px-4 py-2 t-callout">
+                    <td key={f.key} className="px-4 py-2 t-body">
                       {String(r.cells[mapping[f.key] ?? 0] ?? "")}
                     </td>
                   ))}

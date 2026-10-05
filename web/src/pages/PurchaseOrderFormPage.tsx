@@ -53,11 +53,11 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
 
   return (
     <main id="main" tabIndex={-1} className={MAIN}>
-      <Link to={back} className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+      <Link to={back} className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
         <Icon name="arrowLeft" size={16} />
         {po ? po.id : "Purchase orders"}
       </Link>
-      <h1 className="m-0 mt-2 t-title text-(--text-primary)">{po ? `Edit ${po.id}` : "New purchase order"}</h1>
+      <h1 className="m-0 mt-2 t-h1 text-(--text-primary)">{po ? `Edit ${po.id}` : "New purchase order"}</h1>
       <p className="m-0 mt-1 t-body text-(--text-secondary)">It is saved as a draft. Mark it as sent after you have sent it to the vendor.</p>
 
       <form noValidate onSubmit={submit} className="mt-6 grid max-w-4xl gap-4">
@@ -78,7 +78,7 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
             <TextField label="Expected delivery date" type="date" value={values.expectedOn} onChange={(e) => setValues((v) => ({ ...v, expectedOn: e.target.value }))} hint="Optional. The vendor's usual lead time is used when it is sent." />
           </div>
           <div className="mt-4">
-            <label htmlFor="po-notes" className="block t-subhead text-(--text-secondary)">
+            <label htmlFor="po-notes" className="block t-small-medium text-(--text-secondary)">
               Notes for the vendor
             </label>
             <textarea
@@ -138,11 +138,11 @@ export function PurchaseOrderFormPage({ mode }: { mode: "add" | "edit" }): React
   if (query.data || query.isError)
     return (
       <main id="main" tabIndex={-1} className={MAIN}>
-        <h1 className="m-0 t-title">{query.data ? "This order can't be edited" : "Couldn't load this order"}</h1>
+        <h1 className="m-0 t-h1">{query.data ? "This order can't be edited" : "Couldn't load this order"}</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.data ? "Only a draft can be changed. This one has been sent." : (query.error?.message ?? "")} />
         </div>
-        <Link to={`/purchase-orders/${encodeURIComponent(id)}`} className="mt-4 inline-flex min-h-(--control-md) items-center t-callout font-semibold text-(--text-brand) no-underline">
+        <Link to={`/purchase-orders/${encodeURIComponent(id)}`} className="mt-4 inline-flex min-h-(--control-md) items-center t-body-medium text-(--text-brand) no-underline">
           Back to the order
         </Link>
       </main>

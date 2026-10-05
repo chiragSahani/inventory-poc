@@ -5,4 +5,3 @@ export const BarSeriesChart = lazy(() => import("./BarSeriesChart").then((m) => 
 export const LineSeriesChart = lazy(() => import("./LineSeriesChart").then((m) => ({ default: m.LineSeriesChart })));
 export const DonutChart = lazy(() => import("./DonutChart").then((m) => ({ default: m.DonutChart })));
 export const Sparkline = lazy(() => import("./Sparkline").then((m) => ({ default: m.Sparkline })));
-export const MiniBars = lazy(() => import("./MiniBars").then((m) => ({ default: m.MiniBars })));

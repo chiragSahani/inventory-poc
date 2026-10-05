@@ -69,7 +69,7 @@ export function TextField({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[14px] font-semibold leading-5 text-ink">
+        <label htmlFor={id} className="t-body-medium text-ink">
           {label}
         </label>
         {labelAside}
@@ -82,7 +82,7 @@ export function TextField({
           type={isPassword && shown ? "text" : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="min-w-0 flex-1 border-0 bg-transparent py-3 font-[inherit] text-[16px] text-ink outline-none placeholder:text-ink-muted disabled:cursor-not-allowed"
+          className="min-w-0 flex-1 border-0 bg-transparent py-3 font-[inherit] t-body text-ink outline-none placeholder:text-ink-muted disabled:cursor-not-allowed"
         />
         <span
           aria-hidden="true"
@@ -105,7 +105,7 @@ export function TextField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="m-0 mt-2 flex gap-1.5 text-[13px] leading-[18px] text-danger-text"
+          className="m-0 mt-2 flex gap-1.5 t-small text-danger-text"
         >
           <AlertIcon />
           {error}

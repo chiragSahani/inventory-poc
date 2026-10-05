@@ -32,17 +32,17 @@ export function Panel({ title, count, link, emptyText, busy, alert, content, foo
   const rows = Children.toArray(children);
   const capped = limit !== undefined && rows.length > limit;
   const list = <ul className={listClass}>{capped ? rows.slice(0, limit) : children}</ul>;
-  const message = <p className="m-0 px-5 pt-1 pb-6 t-callout text-(--text-secondary)">{emptyText}</p>;
+  const message = <p className="m-0 px-4 pt-1 pb-6 t-body text-(--text-secondary)">{emptyText}</p>;
   const body = alert ?? content ?? (emptyText ? message : list);
   return (
     <Card as="section" aria-labelledby={id} aria-busy={busy} className="flex h-full flex-col">
-      <header className="flex min-h-(--control-md) items-center justify-between gap-3 px-5 pt-3">
+      <header className="flex min-h-(--control-md) items-center justify-between gap-3 px-4 pt-4">
         <div className="flex items-center gap-2">
-          <h2 id={id} className="m-0 t-panel text-(--text-primary)">
+          <h2 id={id} className="m-0 t-h3 text-(--text-primary)">
             {title}
           </h2>
           {count === undefined ? null : (
-            <span className="rounded-full bg-(--bg-muted) px-2 t-footnote font-semibold tabular text-(--text-primary)">
+            <span className="rounded-full bg-(--bg-muted) px-2 t-caption font-semibold tabular text-(--text-primary)">
               {formatNumber(count)}
             </span>
           )}
@@ -50,7 +50,7 @@ export function Panel({ title, count, link, emptyText, busy, alert, content, foo
         {link ? (
           <Link
             to={link.to}
-            className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline"
+            className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline"
           >
             {link.label}
             <Icon name="arrowRight" size={16} />
@@ -59,7 +59,7 @@ export function Panel({ title, count, link, emptyText, busy, alert, content, foo
       </header>
       <div className="flex-1">{body}</div>
       {capped && body === list ? (
-        <div className="border-t border-(--border-subtle) px-5 py-2">
+        <div className="border-t border-(--border-subtle) px-4 py-2">
           <Button variant="tertiary" size="sm" onClick={() => setAll(true)}>
             {`View all ${rows.length}`}
           </Button>
@@ -69,10 +69,10 @@ export function Panel({ title, count, link, emptyText, busy, alert, content, foo
         </div>
       ) : null}
       {footer ? (
-        <div className="border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">{footer}</div>
+        <div className="border-t border-(--border-subtle) px-4 py-3 t-caption text-(--text-tertiary)">{footer}</div>
       ) : null}
     </Card>
   );
 }
 
-export const rowClass = "flex min-h-(--row-min) flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3";
+export const rowClass = "flex min-h-(--row-min) flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3";

@@ -78,12 +78,12 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
       ))}
       {invoice.orders.length > 0 ? (
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="t-subhead text-(--text-secondary)">Purchase orders</legend>
-          <p className="m-0 mt-0.5 t-footnote text-(--text-secondary)">
+          <legend className="t-small-medium text-(--text-secondary)">Purchase orders</legend>
+          <p className="m-0 mt-0.5 t-caption text-(--text-secondary)">
             {tax ? "Tick every order this invoice covers. Stock already scanned in for them is confirmed, not added twice." : "The quote is linked to the orders you tick. It never changes stock."}
           </p>
           {invoice.orders.map((o) => (
-            <label key={o.id} className="flex min-h-(--control-md) cursor-pointer items-center gap-3 t-callout">
+            <label key={o.id} className="flex min-h-(--control-md) cursor-pointer items-center gap-3 t-body">
               <input
                 type="checkbox"
                 checked={poIds.includes(o.id)}
@@ -132,12 +132,12 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
             ["GST", totals.gst],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="flex justify-between t-callout">
+          <div key={k} className="flex justify-between t-body">
             <dt className="text-(--text-secondary)">{k}</dt>
             <dd className="tabular m-0">{formatRupees(v)}</dd>
           </div>
         ))}
-        <div className="flex justify-between t-panel">
+        <div className="flex justify-between t-h3">
           <dt>Invoice total</dt>
           <dd className="tabular m-0">{formatRupees(totals.total)}</dd>
         </div>

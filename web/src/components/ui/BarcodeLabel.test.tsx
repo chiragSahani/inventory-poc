@@ -24,7 +24,7 @@ describe("BarcodeLabel", () => {
     const name = label.querySelector("figcaption");
     expect(name).toHaveTextContent("Ball bearing 6205");
     expect(name?.className).toContain("uppercase");
-    expect(name?.className).toContain("font-bold");
+    expect(name?.className).toContain("font-semibold");
     expect(label.firstElementChild?.querySelector("svg")).not.toBeNull();
   });
 });

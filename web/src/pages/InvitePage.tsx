@@ -29,13 +29,13 @@ export function InvitePage(): ReactElement {
   if (accept.isSuccess) {
     return (
       <AuthLayout>
-        <h1 className="m-0 t-title text-(--text-primary)">Password set</h1>
+        <h1 className="m-0 t-h1 text-(--text-primary)">Password set</h1>
         <p className="m-0 mt-2 t-body text-(--text-secondary)">
           Sign in{accept.data.email ? ` with ${accept.data.email}` : ""} and your new password.
         </p>
         <Link
           to="/login"
-          className="mt-6 inline-flex min-h-(--control-lg) items-center justify-center rounded-(--radius-lg) bg-(--action-primary) px-6 t-callout font-semibold text-(--text-inverse) no-underline"
+          className="mt-6 inline-flex min-h-(--control-lg) items-center justify-center rounded-(--radius-lg) bg-(--action-primary) px-6 t-body-medium text-(--text-inverse) no-underline"
         >
           Sign in
         </Link>
@@ -44,7 +44,7 @@ export function InvitePage(): ReactElement {
   }
   return (
     <AuthLayout>
-      <h1 className="m-0 t-title text-(--text-primary)">Set your password</h1>
+      <h1 className="m-0 t-h1 text-(--text-primary)">Set your password</h1>
       <p className="m-0 mt-2 t-body text-(--text-secondary)">Choose a password for the spare parts app.</p>
       <form noValidate onSubmit={submit} className="mt-6 grid gap-5">
         {accept.isError ? <Alert bare message={accept.error.message} /> : null}

@@ -8,8 +8,8 @@ import { StatusBadge, TypeBadge } from "./badges";
 function SupplierCell({ row }: { row: InvoiceRow }): ReactElement {
   return (
     <>
-      <span className="block t-body font-semibold text-(--text-primary)">{row.supplier}</span>
-      <span className="t-mono t-footnote text-(--text-secondary)">{row.number}</span>
+      <span className="block t-body-medium text-(--text-primary)">{row.supplier}</span>
+      <span className="t-mono t-caption text-(--text-secondary)">{row.number}</span>
     </>
   );
 }
@@ -21,7 +21,7 @@ export function invoiceColumns(canApply: boolean, open: (row: InvoiceRow) => voi
     {
       id: "received",
       header: "Received",
-      cell: (r) => <span className="whitespace-nowrap t-callout text-(--text-secondary)">{formatDate(r.receivedAt)}</span>,
+      cell: (r) => <span className="whitespace-nowrap t-body text-(--text-secondary)">{formatDate(r.receivedAt)}</span>,
     },
     { id: "items", header: "Items", align: "right", cell: (r) => <span className="t-body tabular">{formatNumber(r.items)}</span> },
     {

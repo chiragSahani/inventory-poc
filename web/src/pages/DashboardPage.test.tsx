@@ -35,7 +35,7 @@ describe("dashboard", () => {
     expect(waiting).toHaveAttribute("href", "/requests");
     expect(waiting).toHaveTextContent("Oldest is 3 hours old");
     const use = screen.getByRole("link", { name: /Consumption this month/ });
-    expect(use).toHaveTextContent("₹1.2L");
+    expect(use).toHaveTextContent("₹1.25L");
     expect(use).toHaveTextContent("up 24.8% on last month");
     for (const name of ["Consumption by category", "Stock health", "Runs out soonest", "Needs your approval", "Most used parts"]) {
       expect(screen.getByRole("heading", { level: 2, name: new RegExp(name) })).toBeInTheDocument();

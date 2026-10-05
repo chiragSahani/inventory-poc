@@ -15,10 +15,10 @@ export function RoleDialog({ user, saving, onCancel, onSave }: RoleDialogProps):
   const [role, setRole] = useState<StaffRole>(user.role === "manager" ? "manager" : "store");
   return (
     <Dialog open onClose={onCancel} title={`Change role for ${user.name}`}>
-      <p className="m-0 mt-2 t-callout text-(--text-secondary)">
+      <p className="m-0 mt-2 t-body text-(--text-secondary)">
         Managers approve requests with the owner. Storekeepers scan, issue and receive parts.
       </p>
-      <p className="m-0 mt-5 mb-1 t-subhead text-(--text-secondary)" aria-hidden="true">
+      <p className="m-0 mt-5 mb-1 t-small-medium text-(--text-secondary)" aria-hidden="true">
         Role
       </p>
       <SegmentedControl

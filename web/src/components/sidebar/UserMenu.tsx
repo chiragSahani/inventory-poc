@@ -38,7 +38,7 @@ interface Spot {
 }
 
 const itemClass =
-  "flex min-h-(--control-md) w-full items-center gap-3 rounded-(--radius-md) border-0 bg-transparent px-3 text-left font-[inherit] t-callout hover:bg-(--bg-hover) focus-visible:bg-(--bg-hover)";
+  "flex min-h-(--control-md) w-full items-center gap-3 rounded-(--radius-md) border-0 bg-transparent px-3 text-left font-[inherit] t-body hover:bg-(--bg-hover) focus-visible:bg-(--bg-hover)";
 
 // The whole user block is one button. The list opens above it, or to the right of the avatar when collapsed.
 export function UserMenu({ user, collapsed, fade = false, onSignOut }: UserMenuProps): ReactElement {
@@ -114,10 +114,10 @@ export function UserMenu({ user, collapsed, fade = false, onSignOut }: UserMenuP
       {collapsed ? null : (
         <>
           <span className={`${fade ? "fade-in " : ""}min-w-0 flex-1`}>
-            <span title={user.name} className="block truncate text-[13px] leading-5 font-medium text-(--text-primary)">
+            <span title={user.name} className="block truncate t-small font-medium text-(--text-primary)">
               {user.name}
             </span>
-            <span className="block t-footnote text-(--text-tertiary)">{role}</span>
+            <span className="block t-caption text-(--text-tertiary)">{role}</span>
           </span>
           <Icon name="more" size={18} className="text-(--text-secondary)" />
         </>
@@ -185,8 +185,8 @@ export function UserMenu({ user, collapsed, fade = false, onSignOut }: UserMenuP
         <dl className="m-0 mt-4 grid gap-3">
           {SHORTCUTS.map((s) => (
             <div key={s.keys} className="flex items-center justify-between gap-4">
-              <dt className="t-callout text-(--text-secondary)">{s.does}</dt>
-              <dd className="t-mono t-footnote m-0 rounded-(--radius-sm) bg-(--bg-muted) px-2 py-1 whitespace-nowrap text-(--text-primary)">{s.keys}</dd>
+              <dt className="t-body text-(--text-secondary)">{s.does}</dt>
+              <dd className="t-mono t-caption m-0 rounded-(--radius-sm) bg-(--bg-muted) px-2 py-1 whitespace-nowrap text-(--text-primary)">{s.keys}</dd>
             </div>
           ))}
         </dl>

@@ -49,7 +49,7 @@ function Original({ invoice }: { invoice: InvoiceDetail }): ReactElement {
   let body: ReactElement;
   if (!invoice.file)
     body = (
-      <p className="m-0 t-callout text-(--text-secondary)">
+      <p className="m-0 t-body text-(--text-secondary)">
         The original file isn't available for this invoice.
       </p>
     );
@@ -67,7 +67,7 @@ function ReadOnlyLines({
   invoice: InvoiceDetail;
   names: Map<string, string>;
 }): ReactElement {
-  const num = (v: number): ReactElement => <span className="tabular t-callout">{formatRupees(v)}</span>;
+  const num = (v: number): ReactElement => <span className="tabular t-body">{formatRupees(v)}</span>;
   return (
     <Panel
       title="Lines"
@@ -77,7 +77,7 @@ function ReadOnlyLines({
           {invoice.flags.length > 0 ? (
             <ul aria-label="Things to check" className="m-0 mx-5 mb-3 grid list-none gap-1 p-0">
               {invoice.flags.map((f) => (
-                <li key={f.message} className="t-callout text-(--warning-fg)">
+                <li key={f.message} className="t-body text-(--warning-fg)">
                   {f.message}
                 </li>
               ))}
@@ -96,7 +96,7 @@ function ReadOnlyLines({
                 cell: (l) => (
                   <>
                     <span className="t-body">{l.description}</span>
-                    {l.hsn ? <span className="block t-footnote text-(--text-secondary)">{`HSN ${l.hsn}`}</span> : null}
+                    {l.hsn ? <span className="block t-caption text-(--text-secondary)">{`HSN ${l.hsn}`}</span> : null}
                   </>
                 ),
               },
@@ -104,15 +104,15 @@ function ReadOnlyLines({
                 id: "part",
                 header: "Part",
                 cell: (l) => (
-                  <span className="t-callout">
+                  <span className="t-body">
                     {l.partId ? (names.get(l.partId) ?? l.partId) : "—"}
-                    {l.partId && l.confidence != null ? <span className="block t-footnote text-(--text-secondary)">{`Matched ${l.confidence}%`}</span> : null}
+                    {l.partId && l.confidence != null ? <span className="block t-caption text-(--text-secondary)">{`Matched ${l.confidence}%`}</span> : null}
                   </span>
                 ),
               },
               { id: "qty", header: "Qty", align: "right", cell: (l) => <span className="tabular">{formatNumber(l.qty)}</span> },
               { id: "rate", header: "Rate", align: "right", cell: (l) => <span className="tabular">{l.rate == null ? "—" : formatRupees(l.rate)}</span> },
-              { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-callout">{l.gstRate == null ? "—" : `${l.gstRate}%`}</span> },
+              { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-body">{l.gstRate == null ? "—" : `${l.gstRate}%`}</span> },
               {
                 id: "total",
                 header: "Total",
@@ -120,18 +120,18 @@ function ReadOnlyLines({
                 cell: (l) => (
                   <>
                     {num(l.total)}
-                    <span className="block t-footnote text-(--text-secondary)">{`${formatRupees(l.taxable)} before GST`}</span>
+                    <span className="block t-caption text-(--text-secondary)">{`${formatRupees(l.taxable)} before GST`}</span>
                   </>
                 ),
               },
             ]}
           />
           <dl className="m-0 ml-auto grid max-w-xs gap-1 border-t border-(--border-subtle) p-5">
-            <div className="flex justify-between t-callout">
+            <div className="flex justify-between t-body">
               <dt className="text-(--text-secondary)">GST</dt>
               <dd className="tabular m-0">{formatRupees(invoice.totals.gst)}</dd>
             </div>
-            <div className="flex justify-between t-panel">
+            <div className="flex justify-between t-h3">
               <dt>Invoice total</dt>
               <dd className="tabular m-0">{formatRupees(invoice.totals.total)}</dd>
             </div>
@@ -171,13 +171,13 @@ export function InvoiceReviewPage(): ReactElement {
     >
       <Link
         to="/invoices"
-        className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline"
+        className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline"
       >
         <Icon name="arrowLeft" size={16} />
         Invoices
       </Link>
       <header className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="m-0 t-title text-(--text-primary)">
+        <h1 className="m-0 t-h1 text-(--text-primary)">
           {invoice ? `Invoice ${invoice.number}` : "Invoice"}
         </h1>
         {invoice ? <StatusBadge status={invoice.status} /> : null}
@@ -210,7 +210,7 @@ export function InvoiceReviewPage(): ReactElement {
             actions={
               <Link
                 to={`/invoices/${encodeURIComponent(invoice.replacedBy.id)}`}
-                className="t-callout font-semibold text-(--info-fg)"
+                className="t-body-medium text-(--info-fg)"
               >
                 View tax invoice
               </Link>

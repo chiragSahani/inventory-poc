@@ -40,7 +40,7 @@ export function Dialog({ open, onClose, title, placement = "center", wide = fals
       className={`${position} rounded-(--radius-2xl) border-0 bg-(--bg-surface) p-0 text-(--text-primary) shadow-e2 backdrop:bg-(--bg-inverse)/40`}
     >
       <div className="p-6">
-        <h2 id={titleId} className="m-0 t-panel">
+        <h2 id={titleId} className="m-0 t-h3">
           {title}
         </h2>
         {children}

@@ -90,7 +90,7 @@ export function UsersPage(): ReactElement {
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="m-0 t-title text-(--text-primary)">Users</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Users</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
             People who can sign in. Managers approve requests with the owner; storekeepers scan, issue and receive parts.
           </p>

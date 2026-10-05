@@ -14,7 +14,7 @@ export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-6 pt-8 pb-12">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="m-0 t-title text-(--text-primary)">Scan</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Scan</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">Scan with the handheld scanner, the camera, or type a code.</p>
         </div>
         {allowed.length > 1 && mode ? (

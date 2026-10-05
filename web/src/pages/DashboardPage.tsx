@@ -5,11 +5,9 @@ import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
 import { pendingRequestsOptions, summaryOptions, type PendingRequest } from "../lib/dashboard";
 import { PERIOD_OPTIONS, dashboardOptions, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
-import { ageOf, countOf, timeAgo } from "../lib/format";
+import { ageOf, countOf, formatDeltaPct, formatINR, formatRelative } from "../lib/format";
 import { useDecisions, type LocalStatus } from "../hooks/useDecisions";
-import { formatCompactInr } from "../components/charts/format";
-import { DonutChart, MiniBars, Sparkline } from "../components/charts/lazy";
-import type { Slice } from "../components/charts/DonutChart";
+import { Sparkline } from "../components/charts/lazy";
 import { ConsumptionCard } from "../components/dashboard/ConsumptionCard";
 import { DeclineDialog } from "../components/dashboard/DeclineDialog";
 import { StockCountTile } from "../components/dashboard/StockCountTile";
@@ -20,7 +18,6 @@ import { RunsOutSoonest } from "../components/dashboard/RunsOutSoonest";
 import { StockHealthCard } from "../components/dashboard/StockHealthCard";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { DeltaPill } from "../components/ui/DeltaPill";
 import { EmptyState } from "../components/ui/EmptyState";
 import { RequestRow, type RequestStatus } from "../components/ui/RequestRow";
 import { Select } from "../components/ui/Select";
@@ -49,62 +46,52 @@ function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number 
   }
   const { kpis, period } = data;
   const reorder = kpis.toReorder;
-  const ring: Slice[] = [
-    { name: "Out of stock", value: reorder.out, tone: "danger" },
-    { name: "Low", value: reorder.low, tone: "warning" },
-    { name: "Nothing to reorder", value: reorder.out + reorder.low === 0 ? 1 : 0, tone: "neutral" },
-  ];  return (
+  const spark = (values: number[]): ReactElement => (
+    <Suspense fallback={null}>
+      <Sparkline values={values} />
+    </Suspense>
+  );
+  return (
     <>
       <KpiCard
         label="Stock value"
         icon="parts"
         href="/parts"
-        value={formatCompactInr(kpis.stockValue.value)}
-        note={<DeltaPill pct={kpis.stockValue.deltaPct} against={period.previousLabel} />}
-        chart={
-          <Suspense fallback={null}>
-            <Sparkline values={kpis.stockValue.spark} />
-          </Suspense>
-        }
+        info={`What the parts on the shelves are worth at cost. Exactly ${formatINR(kpis.stockValue.value)}.`}
+        value={formatINR(kpis.stockValue.value, { compact: true })}
+        delta={{ change: formatDeltaPct(kpis.stockValue.deltaPct, "up"), against: period.previousLabel }}
+        spark={spark(kpis.stockValue.spark)}
       />
       <KpiCard
         label="Parts to reorder"
         icon="lowStock"
         href="/low-stock"
+        info="Parts that are out of stock or at or below their reorder level."
         value={String(reorder.count)}
-        note={<span className="t-subhead text-(--text-secondary)">{`${reorder.out} out of stock · ${reorder.low} low`}</span>}
-        chart={
-          <Suspense fallback={null}>
-            <DonutChart
-              size={56}
-              tooltip={false}
-              slices={ring.filter((r) => r.value > 0)}
-            />
-          </Suspense>
+        context={
+          <>
+            <span className="font-medium text-(--danger-fg)">{`${reorder.out} out of stock`}</span>
+            {" · "}
+            <span className="font-medium text-(--warning-fg)">{`${reorder.low} low`}</span>
+          </>
         }
       />
       <KpiCard
         label="Requests waiting"
         icon="requests"
         href="/requests"
+        info="Issue requests that still need an approval."
         value={String(waiting)}
-        note={
-          <span className="t-subhead text-(--text-secondary)">
-            {waiting > 0 && kpis.requests.oldestAt ? `Oldest is ${ageOf(kpis.requests.oldestAt)} old` : "Nothing to approve"}
-          </span>
-        }
+        context={waiting > 0 && kpis.requests.oldestAt ? `Oldest is ${ageOf(kpis.requests.oldestAt)} old` : "Nothing to approve"}
       />
       <KpiCard
         label={`Consumption ${period.label.toLowerCase()}`}
         icon="chart"
         href="/parts"
-        value={formatCompactInr(kpis.consumption.value)}
-        note={<DeltaPill pct={kpis.consumption.deltaPct} against={period.previousLabel} />}
-        chart={
-          <Suspense fallback={null}>
-            <MiniBars values={kpis.consumption.bars.map((b) => b.value)} />
-          </Suspense>
-        }
+        info={`The value of parts issued ${period.label.toLowerCase()}. Exactly ${formatINR(kpis.consumption.value)}.`}
+        value={formatINR(kpis.consumption.value, { compact: true })}
+        delta={{ change: formatDeltaPct(kpis.consumption.deltaPct, "down"), against: period.previousLabel }}
+        spark={spark(kpis.consumption.bars.map((b) => b.value))}
       />
     </>
   );
@@ -113,13 +100,13 @@ function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number 
 function HowItWorks(): ReactElement {
   return (
     <section aria-labelledby="how" className="mx-auto mt-8 max-w-md">
-      <h2 id="how" className="m-0 t-panel text-(--text-primary)">
+      <h2 id="how" className="m-0 t-h3 text-(--text-primary)">
         How it works
       </h2>
       <ol className="m-0 mt-3 list-none space-y-3 p-0">
         {STEPS.map((step, i) => (
           <li key={step} className="flex items-center gap-3 t-body text-(--text-primary)">
-            <span className="grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead tabular">{i + 1}</span>
+            <span className="grid size-(--control-sm) shrink-0 place-items-center rounded-full bg-(--bg-muted) t-small-medium tabular">{i + 1}</span>
             {step}
           </li>
         ))}
@@ -157,19 +144,20 @@ export function DashboardPage(): ReactElement {
   const data = dash.data;
 
   return (
-    <main id="main" tabIndex={-1} aria-busy={dash.isPending} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main id="main" tabIndex={-1} aria-busy={dash.isPending} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="m-0 t-title text-(--text-primary)">Dashboard</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Dashboard</h1>
           {summary.data ? (
-            <p className="m-0 mt-1 t-body text-(--text-secondary)">{subtitle(user.name.split(" ")[0] ?? user.name, waiting)}</p>
+            <p className="m-0 mt-1 t-small text-(--text-secondary)">{subtitle(user.name.split(" ")[0] ?? user.name, waiting)}</p>
           ) : (
-            <Skeleton className="mt-2 h-5 w-72 max-w-full" />
+            <Skeleton className="mt-1 h-4.5 w-72 max-w-full" />
           )}
         </div>
         <Select
           label="Period"
-          className="[&>label]:sr-only min-w-40"
+          size="sm"
+          className="[&>label]:sr-only [&>div]:mt-0 min-w-40"
           value={params.period}
           options={PERIOD_OPTIONS}
           onChange={(p) => change({ period: p === "month" ? null : p })}
@@ -209,7 +197,7 @@ export function DashboardPage(): ReactElement {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4">
+          <div className="mt-6 grid gap-6">
             <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
               <Kpis data={data} waiting={waiting} />
             </div>
@@ -236,7 +224,7 @@ export function DashboardPage(): ReactElement {
                     key={r.id}
                     partName={r.partName}
                     mechanic={r.mechanic}
-                    when={timeAgo(r.createdAt)}
+                    when={formatRelative(r.createdAt)}
                     qty={r.qty}
                     status={statusOf(r)}
                     onApprove={() => decisions.approve(r.id)}

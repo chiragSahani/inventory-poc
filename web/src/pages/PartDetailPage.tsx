@@ -38,7 +38,7 @@ function BackLink(): ReactElement {
   return (
     <Link
       to="/parts"
-      className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline"
+      className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline"
     >
       <Icon name="arrowLeft" size={16} />
       Back to parts
@@ -97,7 +97,7 @@ export function PartDetailPage(): ReactElement {
         className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
       >
         <BackLink />
-        <h1 className="m-0 mt-2 t-title">{missing ? "Part not found" : "Couldn't load this part"}</h1>
+        <h1 className="m-0 mt-2 t-h1">{missing ? "Part not found" : "Couldn't load this part"}</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert
             bare
@@ -136,7 +136,7 @@ export function PartDetailPage(): ReactElement {
 
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 t-title text-(--text-primary)">{part.name}</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">{part.name}</h1>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-2 t-body text-(--text-secondary)">
             <span className="t-mono">{part.sku}</span>
             {part.partNo ? <span>· Part no. {part.partNo}</span> : null}

@@ -4,7 +4,7 @@ export const CHART = {
   current: "var(--action-primary)",
   previous: "var(--chart-previous)",
   grid: "var(--chart-grid)",
-  axis: "var(--text-secondary)",
+  axis: "var(--text-tertiary)",
   success: "var(--success-fg)",
   warning: "var(--warning-fg)",
   danger: "var(--danger-fg)",

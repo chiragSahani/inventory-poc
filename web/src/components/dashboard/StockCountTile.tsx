@@ -12,23 +12,23 @@ export function StockCountTile(): ReactElement | null {
   const s = query.data;
   if (query.isError) return null;
   return (
-    <Card as="section" aria-labelledby="count-tile" className="h-full p-5">
-      <h2 id="count-tile" className="m-0 flex items-center gap-2 t-panel">
+    <Card as="section" aria-labelledby="count-tile" className="h-full p-4">
+      <h2 id="count-tile" className="m-0 flex items-center gap-2 t-h3">
         <Icon name="count" size={20} />
         Stock count
       </h2>
       {s ? (
         <>
-          <p className="m-0 mt-3 t-stat text-(--text-primary)">{s.accuracyPct === null ? "—" : `${s.accuracyPct}% accurate`}</p>
-          <p className="m-0 mt-1 t-subhead text-(--text-secondary)">
+          <p className="m-0 mt-3 t-display text-(--text-primary)">{s.accuracyPct === null ? "—" : `${s.accuracyPct}% accurate`}</p>
+          <p className="m-0 mt-1 t-small-medium text-(--text-secondary)">
             {s.lastCountAt ? `Last counted ${formatDate(s.lastCountAt)}` : "No count has been approved yet"}
             {s.open > 0 ? ` · ${s.open} in progress` : ""}
           </p>
         </>
       ) : (
-        <p className="m-0 mt-3 t-subhead text-(--text-secondary)">Loading…</p>
+        <p className="m-0 mt-3 t-small-medium text-(--text-secondary)">Loading…</p>
       )}
-      <Link to="/stock-counts" className="mt-3 inline-flex min-h-(--control-md) items-center t-callout font-semibold text-(--text-brand) no-underline">
+      <Link to="/stock-counts" className="mt-3 inline-flex min-h-(--control-md) items-center t-body-medium text-(--text-brand) no-underline">
         Open stock counts
       </Link>
     </Card>

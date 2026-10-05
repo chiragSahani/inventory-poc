@@ -42,7 +42,7 @@ export function PartsEmpty({ canManage, desktop, onUpload, onAdd }: PartsEmptyPr
             </Button>
           }
         />
-        {desktop ? null : <p className="m-0 px-6 pb-6 text-center t-callout text-(--text-secondary)">Upload from a computer</p>}
+        {desktop ? null : <p className="m-0 px-6 pb-6 text-center t-body text-(--text-secondary)">Upload from a computer</p>}
       </Card>
       {desktop ? <SheetNeeds /> : null}
     </>
@@ -53,7 +53,7 @@ function SheetNeeds(): ReactElement {
   return (
     <Card as="section" aria-labelledby="needs-title" className="mt-6 overflow-hidden">
       <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <h2 id="needs-title" className="m-0 t-panel">
+        <h2 id="needs-title" className="m-0 t-h3">
           What the Excel sheet needs
         </h2>
         <Button variant="tertiary" size="sm" icon="download" onClick={() => void downloadTemplate()}>
@@ -65,7 +65,7 @@ function SheetNeeds(): ReactElement {
         <thead>
           <tr>
             {["Column", "Rule", "Example"].map((h) => (
-              <th key={h} scope="col" className="border-y border-(--border-subtle) bg-(--bg-canvas) px-5 py-2 text-left t-subhead font-medium text-(--text-secondary)">
+              <th key={h} scope="col" className="border-y border-(--border-subtle) bg-(--bg-canvas) px-5 py-2 text-left t-small-medium font-medium text-(--text-secondary)">
                 {h}
               </th>
             ))}
@@ -74,18 +74,18 @@ function SheetNeeds(): ReactElement {
         <tbody>
           {FIELDS.map((f) => (
             <tr key={f.key} className="border-b border-(--border-subtle) last:border-b-0">
-              <th scope="row" className="px-5 py-3 text-left t-callout font-semibold">
+              <th scope="row" className="px-5 py-3 text-left t-body-medium">
                 {f.label}
               </th>
-              <td className="px-5 py-3 t-callout">
+              <td className="px-5 py-3 t-body">
                 {f.required ? <Badge tone="brand">{f.rule}</Badge> : <span className="text-(--text-secondary)">{f.rule}</span>}
               </td>
-              <td className="px-5 py-3 t-footnote t-mono text-(--text-secondary)">{f.example}</td>
+              <td className="px-5 py-3 t-caption t-mono text-(--text-secondary)">{f.example}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="m-0 border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">
+      <p className="m-0 border-t border-(--border-subtle) px-5 py-3 t-small-medium text-(--text-secondary)">
         Column names can differ: you match them to these fields after uploading. .xlsx, .xls and .csv up to 10 MB.
       </p>
     </Card>

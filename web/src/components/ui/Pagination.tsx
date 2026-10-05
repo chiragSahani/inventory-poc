@@ -16,7 +16,7 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
   const to = Math.min(total, page * pageSize);
   return (
     <nav aria-label="Pagination" className="flex items-center gap-3">
-      <p className="m-0 t-subhead tabular text-(--text-secondary)">
+      <p className="m-0 t-small-medium tabular text-(--text-secondary)">
         {formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}
       </p>
       <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>

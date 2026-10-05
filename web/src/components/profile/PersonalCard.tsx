@@ -76,7 +76,7 @@ export function PersonalCard({ profile, onSaved }: PersonalCardProps): ReactElem
         description="How your name appears on requests, approvals, stock movements and messages sent to suppliers."
         footer={
           <>
-            <span aria-live="polite" className="mr-auto t-footnote text-(--text-secondary)">
+            <span aria-live="polite" className="mr-auto t-caption text-(--text-secondary)">
               {dirty ? "You have unsaved changes" : ""}
             </span>
             <Button variant="secondary" disabled={!dirty || saving} onClick={cancel}>

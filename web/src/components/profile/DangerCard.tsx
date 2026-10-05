@@ -27,8 +27,8 @@ export function DangerCard(): ReactElement {
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 basis-64 flex-1">
-            <p className="m-0 t-callout font-semibold text-(--text-primary)">Transfer the owner role</p>
-            <p className="m-0 t-footnote text-(--text-secondary)">Hand the store to an active manager. You become a manager and everyone is signed out.</p>
+            <p className="m-0 t-body-medium text-(--text-primary)">Transfer the owner role</p>
+            <p className="m-0 t-caption text-(--text-secondary)">Hand the store to an active manager. You become a manager and everyone is signed out.</p>
           </div>
           <Button variant="secondary" disabled={managers.length === 0} onClick={() => setOpen("transfer")}>
             Transfer owner role
@@ -36,8 +36,8 @@ export function DangerCard(): ReactElement {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) pt-4">
           <div className="min-w-0 basis-64 flex-1">
-            <p className="m-0 t-callout font-semibold text-(--text-primary)">Delete my account</p>
-            <p id="delete-note" className="m-0 t-footnote text-(--text-secondary)">
+            <p className="m-0 t-body-medium text-(--text-primary)">Delete my account</p>
+            <p id="delete-note" className="m-0 t-caption text-(--text-secondary)">
               {onlyOwner ? "You are the only owner, so you can't delete your account. Transfer the owner role first." : "Ends your access to the app."}
             </p>
           </div>

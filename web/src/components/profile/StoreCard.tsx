@@ -60,7 +60,7 @@ export function StoreCard({ store, onSaved }: StoreCardProps): ReactElement {
         description="The business details used on purchase orders and reports. Only the owner can change them."
         footer={
           <>
-            <span aria-live="polite" className="mr-auto t-footnote text-(--text-secondary)">
+            <span aria-live="polite" className="mr-auto t-caption text-(--text-secondary)">
               {dirty ? "You have unsaved changes" : ""}
             </span>
             <Button variant="secondary" disabled={!dirty || saving} onClick={() => setValues(base)}>
@@ -86,10 +86,10 @@ export function StoreCard({ store, onSaved }: StoreCardProps): ReactElement {
             hint="How sure you want to be of not running out when reorder levels are suggested."
           />
           <div className="min-[600px]:col-span-2">
-            <p className="m-0 t-subhead text-(--text-secondary)">Logo</p>
+            <p className="m-0 t-small-medium text-(--text-secondary)">Logo</p>
             <div className="mt-1 flex items-center gap-4 rounded-(--radius-lg) border border-(--border-subtle) bg-(--bg-subtle) p-4">
               <BrandLogo className="h-8 w-auto" />
-              <p className="m-0 t-footnote text-(--text-secondary)">The Accretion logo is used on the sign-in page and the menu. Changing it is not available yet.</p>
+              <p className="m-0 t-caption text-(--text-secondary)">The Accretion logo is used on the sign-in page and the menu. Changing it is not available yet.</p>
             </div>
           </div>
         </div>

@@ -86,7 +86,7 @@ function Cropper({ file, onCancel, onSaved }: { file: File; onCancel: () => void
 
   return (
     <>
-      <p className="m-0 mt-2 t-callout text-(--text-secondary)">Drag the photo, or use the arrow keys, to choose the part that shows.</p>
+      <p className="m-0 mt-2 t-body text-(--text-secondary)">Drag the photo, or use the arrow keys, to choose the part that shows.</p>
       {problem ? <Alert bare message={problem} /> : null}
       <div className="mt-4 grid justify-center">
         <canvas
@@ -103,7 +103,7 @@ function Cropper({ file, onCancel, onSaved }: { file: File; onCancel: () => void
           className="size-64 cursor-grab touch-none rounded-full bg-(--bg-sunken) active:cursor-grabbing"
         />
       </div>
-      <label className="mt-4 block t-subhead text-(--text-secondary)">
+      <label className="mt-4 block t-small-medium text-(--text-secondary)">
         Zoom
         <input
           type="range"

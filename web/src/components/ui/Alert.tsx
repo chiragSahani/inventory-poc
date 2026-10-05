@@ -24,7 +24,7 @@ export function Alert({ message, tone = "danger", onRetry, actions, bare = false
   return (
     <div
       role={tone === "info" ? "status" : "alert"}
-      className={`flex flex-wrap items-center gap-3 rounded-(--radius-lg) px-4 py-3 t-callout ${bare ? "" : "m-4"} ${tones[tone]}`}
+      className={`flex flex-wrap items-center gap-3 rounded-(--radius-lg) px-4 py-3 t-body ${bare ? "" : "m-4"} ${tones[tone]}`}
     >
       <Icon name="alert" size={18} />
       <span className="min-w-0 flex-1">{message}</span>

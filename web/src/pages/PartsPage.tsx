@@ -187,7 +187,7 @@ export function PartsPage(): ReactElement {
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="m-0 t-title text-(--text-primary)">Parts</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Parts</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
             {headline}
           </p>
@@ -314,7 +314,7 @@ export function PartsPage(): ReactElement {
           {data && rows.length > 0 ? (
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) px-4 py-3">
               {data.total <= PAGE_SIZE ? (
-                <p className="m-0 t-subhead tabular text-(--text-secondary)">
+                <p className="m-0 t-small-medium tabular text-(--text-secondary)">
                   1–{formatNumber(data.total)} of {formatNumber(data.total)}
                 </p>
               ) : null}
@@ -331,7 +331,7 @@ export function PartsPage(): ReactElement {
 
       {!desktop && manage ? (
         <>
-          <p className="m-0 mt-4 text-center t-callout text-(--text-secondary)">Upload from a computer</p>
+          <p className="m-0 mt-4 text-center t-body text-(--text-secondary)">Upload from a computer</p>
           <div className="fixed inset-x-4 bottom-[calc(var(--control-lg)+env(safe-area-inset-bottom)+0.75rem)] z-30">
             <Button size="lg" icon="plus" className="w-full" onClick={addPart}>
               Add part

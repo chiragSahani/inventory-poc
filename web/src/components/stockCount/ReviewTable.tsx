@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 import { DataTable, type Column } from "../ui/DataTable";
 
 const columns: Column<CountLine>[] = [
-  { id: "part", header: "Part", rowHeader: true, cell: (l) => (<><span className="t-callout font-semibold">{l.name}</span><span className="block t-footnote text-(--text-secondary) t-mono">{l.sku}</span></>) },
+  { id: "part", header: "Part", rowHeader: true, cell: (l) => (<><span className="t-body-medium">{l.name}</span><span className="block t-caption text-(--text-secondary) t-mono">{l.sku}</span></>) },
   { id: "expected", header: "System had", align: "right", cell: (l) => <span className="tabular">{formatNumber(l.expected ?? 0)}</span> },
   { id: "counted", header: "Counted", align: "right", cell: (l) => <span className="tabular">{formatNumber(l.counted ?? 0)}</span> },
   {
@@ -18,15 +18,15 @@ const columns: Column<CountLine>[] = [
       return v === 0 ? <Badge tone="success" icon="check">Matches</Badge> : <Badge tone="warning" icon="alert">{v < 0 ? `Short ${-v}` : `Over ${v}`}</Badge>;
     },
   },
-  { id: "value", header: "Value", align: "right", cell: (l) => <span className="tabular t-callout">{formatRupees(l.valueDelta ?? 0)}</span> },
+  { id: "value", header: "Value", align: "right", cell: (l) => <span className="tabular t-body">{formatRupees(l.valueDelta ?? 0)}</span> },
 ];
 
 function Tile({ label, value, hint }: { label: string; value: string; hint: string }): ReactElement {
   return (
     <Card className="p-5">
-      <p className="m-0 t-subhead text-(--text-secondary)">{label}</p>
-      <p className="m-0 mt-1 t-stat text-(--text-primary)">{value}</p>
-      <p className="m-0 mt-1 t-subhead text-(--text-secondary)">{hint}</p>
+      <p className="m-0 t-small-medium text-(--text-secondary)">{label}</p>
+      <p className="m-0 mt-1 t-display text-(--text-primary)">{value}</p>
+      <p className="m-0 mt-1 t-small-medium text-(--text-secondary)">{hint}</p>
     </Card>
   );
 }
@@ -46,12 +46,12 @@ export function ReviewTable({ count }: { count: CountDetail }): ReactElement {
         <Tile label="All differences" value={formatRupees(gross)} hint={skipped > 0 ? `${skipped} not counted, left as they are` : "Every part was counted"} />
       </div>
       <Card as="section" aria-labelledby="variances" className="overflow-hidden">
-        <h2 id="variances" className="m-0 px-5 pt-5 t-panel">
+        <h2 id="variances" className="m-0 px-5 pt-5 t-h3">
           Counted parts
         </h2>
         <div className="mt-2">
           {counted.length === 0 ? (
-            <p className="m-0 px-5 pb-5 t-callout text-(--text-secondary)">Nothing has been counted yet.</p>
+            <p className="m-0 px-5 pb-5 t-body text-(--text-secondary)">Nothing has been counted yet.</p>
           ) : (
             <DataTable cards caption="Counted parts" columns={columns} rows={[...off, ...counted.filter((l) => (l.variance ?? 0) === 0)]} rowKey={(l) => l.sku} />
           )}

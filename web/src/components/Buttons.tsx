@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactElement } from "react";
 
 const base =
-  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[12px] border-0 px-4 font-[inherit] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40";
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[12px] border-0 px-4 font-[inherit] t-body-medium disabled:cursor-default disabled:opacity-40";
 
 export function PrimaryButton({
   className = "",
@@ -28,7 +28,7 @@ export function Spinner(): ReactElement {
 
 export function Banner({ text }: { text: string }): ReactElement {
   return (
-    <p role="alert" className="m-0 rounded-[12px] bg-well px-3.5 py-3 text-[14px] text-danger">
+    <p role="alert" className="m-0 rounded-[12px] bg-well px-3.5 py-3 t-body text-danger">
       {text}
     </p>
   );

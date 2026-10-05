@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from "react";
 
 const well =
-  "h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] text-[15px] text-label caret-accent outline-none placeholder:text-label-3 focus-visible:shadow-field-focus";
+  "h-11 w-full rounded-[12px] border-0 bg-well px-3.5 font-[inherit] t-body text-label caret-accent outline-none placeholder:text-label-3 focus-visible:shadow-field-focus";
 
 function describedBy(id: string, error?: string, hint?: string): string | undefined {
   if (error) return `${id}-err`;
@@ -20,7 +20,7 @@ export function Field({ id, label, error, hint, className = "", ...input }: Fiel
   const note = describedBy(id, error, hint);
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block px-0.5 text-[13px] font-medium text-label-2">
+      <label htmlFor={id} className="mb-1.5 block px-0.5 t-small font-medium text-label-2">
         {label}
       </label>
       <input
@@ -31,12 +31,12 @@ export function Field({ id, label, error, hint, className = "", ...input }: Fiel
         className={`${well} ${error ? "shadow-field-error" : ""}`}
       />
       {error ? (
-        <p id={`${id}-err`} role="alert" className="m-0 mt-1.5 px-0.5 text-[12px] text-danger">
+        <p id={`${id}-err`} role="alert" className="m-0 mt-1.5 px-0.5 t-caption text-danger">
           {error}
         </p>
       ) : null}
       {!error && hint ? (
-        <p id={`${id}-hint`} className="m-0 mt-1.5 px-0.5 text-[12px] text-label-3">
+        <p id={`${id}-hint`} className="m-0 mt-1.5 px-0.5 t-caption text-label-3">
           {hint}
         </p>
       ) : null}
@@ -53,7 +53,7 @@ interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"
 export function Select({ id, label, children, className = "", ...select }: SelectProps): ReactElement {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block px-0.5 text-[13px] font-medium text-label-2">
+      <label htmlFor={id} className="mb-1.5 block px-0.5 t-small font-medium text-label-2">
         {label}
       </label>
       <select {...select} id={id} className={`${well} cursor-pointer pr-8`}>
@@ -80,7 +80,7 @@ export function Segmented<T extends string>({
 }: SegmentedProps<T>): ReactElement {
   return (
     <div>
-      <span id={`seg-${label}`} className="mb-1.5 block px-0.5 text-[13px] font-medium text-label-2">
+      <span id={`seg-${label}`} className="mb-1.5 block px-0.5 t-small font-medium text-label-2">
         {label}
       </span>
       <div
@@ -95,13 +95,13 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={value === o.value}
             onClick={() => onChange(o.value)}
-            className="min-h-[36px] flex-1 cursor-pointer rounded-[9px] border-0 bg-transparent px-2 font-[inherit] text-[13px] font-medium text-label-2 aria-checked:bg-fill aria-checked:font-semibold aria-checked:text-label aria-checked:shadow-thumb"
+            className="min-h-[36px] flex-1 cursor-pointer rounded-[9px] border-0 bg-transparent px-2 font-[inherit] t-small font-medium text-label-2 aria-checked:bg-fill aria-checked:font-semibold aria-checked:text-label aria-checked:shadow-thumb"
           >
             {o.label}
           </button>
         ))}
       </div>
-      {hint ? <p className="m-0 mt-1.5 px-0.5 text-[12px] text-label-3">{hint}</p> : null}
+      {hint ? <p className="m-0 mt-1.5 px-0.5 t-caption text-label-3">{hint}</p> : null}
     </div>
   );
 }

@@ -35,11 +35,11 @@ export function Toast({ message, detail, actionLabel, onAction, onClose, duratio
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="flex items-center gap-3 rounded-(--radius-xl) bg-(--bg-inverse) py-2 pr-2 pl-5 t-callout text-(--text-inverse) shadow-e2"
+      className="flex items-center gap-3 rounded-(--radius-xl) bg-(--bg-inverse) py-2 pr-2 pl-5 t-body text-(--text-inverse) shadow-e2"
     >
       <span>
         {message}
-        {detail ? <span className="block t-footnote opacity-80">{detail}</span> : null}
+        {detail ? <span className="block t-caption opacity-80">{detail}</span> : null}
       </span>
       {actionLabel ? (
         <Button

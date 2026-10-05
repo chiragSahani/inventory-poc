@@ -17,9 +17,9 @@ export function PartCards({ parts }: { parts: Part[] }): ReactElement {
             className="flex min-h-(--row-min) items-center gap-3 px-4 py-3 text-(--text-primary) no-underline"
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate t-callout font-semibold">{p.name}</span>
-              {p.partNo ? <span className="block truncate t-footnote t-mono text-(--text-secondary)">{p.partNo}</span> : null}
-              <span className="mt-1 block t-footnote t-mono text-(--text-secondary)">
+              <span className="block truncate t-body-medium">{p.name}</span>
+              {p.partNo ? <span className="block truncate t-caption t-mono text-(--text-secondary)">{p.partNo}</span> : null}
+              <span className="mt-1 block t-caption t-mono text-(--text-secondary)">
                 {p.sku}
                 {p.rack ? ` · ${p.rack}` : ""}
               </span>
@@ -29,8 +29,8 @@ export function PartCards({ parts }: { parts: Part[] }): ReactElement {
               </span>
             </span>
             <span className="text-right">
-              <span className="block t-numeral">{formatNumber(p.onHand)}</span>
-              <span className="block t-footnote text-(--text-secondary)">on hand</span>
+              <span className="block t-display">{formatNumber(p.onHand)}</span>
+              <span className="block t-caption text-(--text-secondary)">on hand</span>
             </span>
             <Icon name="chevronRight" size={20} className="text-(--text-secondary)" />
           </Link>

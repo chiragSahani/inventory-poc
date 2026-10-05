@@ -35,7 +35,7 @@ const DRAFT_DELAY_MS = 600;
 
 function Back({ to, children }: { to: string; children: string }): ReactElement {
   return (
-    <Link to={to} className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+    <Link to={to} className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
       <Icon name="arrowLeft" size={16} />
       {children}
     </Link>
@@ -157,7 +157,7 @@ function PartForm({ part, code }: ViewProps): ReactElement {
   return (
     <main id="main" tabIndex={-1} className={MAIN}>
       <Back to={back}>{part ? part.name : "Back to parts"}</Back>
-      <h1 className="m-0 mt-2 t-title text-(--text-primary)">{part ? "Edit part" : "Add new part"}</h1>
+      <h1 className="m-0 mt-2 t-h1 text-(--text-primary)">{part ? "Edit part" : "Add new part"}</h1>
       <p className="m-0 mt-1 t-body text-(--text-secondary)">
         {part ? "Change the details. The stock count changes when you receive, issue or count." : "Fill in what you know. You can add the rest later."}
       </p>
@@ -250,7 +250,7 @@ export function PartFormPage({ mode }: { mode: "add" | "edit" }): ReactElement {
     return (
       <main id="main" tabIndex={-1} className={MAIN}>
         <Back to="/parts">Back to parts</Back>
-        <h1 className="m-0 mt-2 t-title">Couldn't load this part</h1>
+        <h1 className="m-0 mt-2 t-h1">Couldn't load this part</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.error.message} onRetry={() => void query.refetch()} />
         </div>

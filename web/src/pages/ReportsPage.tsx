@@ -15,7 +15,7 @@ export function ReportsPage(): ReactElement {
   return (
     <main id="main" tabIndex={-1} aria-busy={query.isPending} className={MAIN}>
       <header className="max-w-2xl">
-        <h1 className="m-0 t-title text-(--text-primary)">Reports</h1>
+        <h1 className="m-0 t-h1 text-(--text-primary)">Reports</h1>
         <p className="m-0 mt-1 t-body text-(--text-secondary)">Pick a report, choose the dates, then read it here or download it as Excel or PDF.</p>
       </header>
       {query.isError ? (
@@ -29,7 +29,7 @@ export function ReportsPage(): ReactElement {
         if (list.length === 0) return null;
         return (
           <section key={group} aria-labelledby={`g-${group}`} className="mt-8">
-            <h2 id={`g-${group}`} className="m-0 t-panel text-(--text-primary)">
+            <h2 id={`g-${group}`} className="m-0 t-h3 text-(--text-primary)">
               {GROUP_TEXT[group]}
             </h2>
             <ul className="m-0 mt-3 grid list-none gap-3 p-0 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3">
@@ -43,7 +43,7 @@ export function ReportsPage(): ReactElement {
                         </span>
                         <span className="t-headline">{r.title}</span>
                       </span>
-                      <span className="t-callout text-(--text-secondary)">{r.about}</span>
+                      <span className="t-body text-(--text-secondary)">{r.about}</span>
                     </Link>
                   </Card>
                 </li>

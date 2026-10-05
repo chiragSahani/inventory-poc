@@ -23,15 +23,15 @@ const columns: Column<CountRow>[] = [
     header: "Count",
     rowHeader: true,
     cell: (c) => (
-      <Link to={`/stock-counts/${encodeURIComponent(c.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+      <Link to={`/stock-counts/${encodeURIComponent(c.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
         {c.name}
       </Link>
     ),
   },
   { id: "status", header: "Status", cell: (c) => <Badge tone={TONE[c.status]}>{STATUS_LABEL[c.status]}</Badge> },
-  { id: "progress", header: "Counted", align: "right", cell: (c) => <span className="tabular t-callout">{`${c.countedCount} of ${c.lineCount}`}</span> },
-  { id: "accuracy", header: "Accuracy", align: "right", cell: (c) => <span className="tabular t-callout">{c.accuracyPct === null ? "—" : `${c.accuracyPct}%`}</span> },
-  { id: "when", header: "Started", cell: (c) => <span className="t-callout">{formatDate(c.createdAt)}</span> },
+  { id: "progress", header: "Counted", align: "right", cell: (c) => <span className="tabular t-body">{`${c.countedCount} of ${c.lineCount}`}</span> },
+  { id: "accuracy", header: "Accuracy", align: "right", cell: (c) => <span className="tabular t-body">{c.accuracyPct === null ? "—" : `${c.accuracyPct}%`}</span> },
+  { id: "when", header: "Started", cell: (c) => <span className="t-body">{formatDate(c.createdAt)}</span> },
 ];
 
 export function StockCountsPage(): ReactElement {
@@ -50,7 +50,7 @@ export function StockCountsPage(): ReactElement {
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="m-0 t-title text-(--text-primary)">Stock count</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Stock count</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">Count what is on the shelf and fix the system where it differs.</p>
         </div>
         {manage ? (
@@ -70,7 +70,7 @@ export function StockCountsPage(): ReactElement {
         <section aria-label="Counts that are due" className="mt-6 grid gap-2">
           {due.map((d) => (
             <div key={d.abc} className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-xl) border border-(--border-subtle) bg-(--bg-surface) px-5 py-3">
-              <p className="m-0 t-callout">
+              <p className="m-0 t-body">
                 <span className="font-semibold">{`Class ${d.abc} parts are due for a count.`}</span>{" "}
                 <span className="text-(--text-secondary)">{`They are counted ${CADENCE_WORDS[d.abc]}. ${d.lastCountAt ? `Last counted ${formatDate(d.lastCountAt)}.` : "They have not been counted yet."}`}</span>
               </p>

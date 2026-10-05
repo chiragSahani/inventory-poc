@@ -53,7 +53,7 @@ export function VendorsPage(): ReactElement {
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="m-0 t-title text-(--text-primary)">Vendors</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Vendors</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
             {query.data
               ? `${formatNumber(all.length)} ${all.length === 1 ? "vendor" : "vendors"}${blacklisted > 0 ? ` · ${formatNumber(blacklisted)} blacklisted` : ""}`

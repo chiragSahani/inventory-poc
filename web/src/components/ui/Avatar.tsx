@@ -13,7 +13,7 @@ export function Avatar({ name, small = false }: { name: string; small?: boolean 
     <span
       role="img"
       aria-label={name}
-      className={`inline-grid ${small ? "size-8" : "size-(--control-sm)"} shrink-0 place-items-center rounded-full bg-(--bg-muted) t-subhead text-(--text-primary)`}
+      className={`inline-grid ${small ? "size-8" : "size-(--control-sm)"} shrink-0 place-items-center rounded-full bg-(--bg-muted) t-small-medium text-(--text-primary)`}
     >
       <span aria-hidden="true">{initials(name)}</span>
     </span>

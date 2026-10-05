@@ -92,7 +92,7 @@ function MessagePanel({
       title="Message to the owner"
       content={
         <div className="px-5 pt-2 pb-5">
-          <pre className="m-0 whitespace-pre-wrap rounded-(--radius-md) bg-(--bg-sunken) p-4 font-[inherit] t-callout text-(--text-primary)">
+          <pre className="m-0 whitespace-pre-wrap rounded-(--radius-md) bg-(--bg-sunken) p-4 font-[inherit] t-body text-(--text-primary)">
             {empty ? "Pick parts in the list to build the message." : text}
           </pre>
           <Button variant={onCreatePo ? "secondary" : "primary"} icon="copy" className="mt-4 w-full" onClick={onCopy}>
@@ -103,7 +103,7 @@ function MessagePanel({
               Create purchase order
             </Button>
           ) : null}
-          <p className="m-0 mt-3 t-footnote text-(--text-secondary)">
+          <p className="m-0 mt-3 t-caption text-(--text-secondary)">
             Paste it in WhatsApp or an email to the owner, then mark the parts as ordered.
           </p>
         </div>
@@ -192,7 +192,7 @@ export function LowStockPage(): ReactElement {
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="m-0 t-title text-(--text-primary)">Low stock</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">Low stock</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
             Parts at or below their reorder level. Pick what to order and send the list to the owner.
           </p>

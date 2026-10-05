@@ -21,10 +21,10 @@ export function SectionCard({ id, title, description, children, footer, tone = "
       className={`scroll-mt-6 overflow-hidden rounded-(--radius-xl) border ${border} bg-(--bg-surface) shadow-e1`}
     >
       <header className={`border-b ${border} bg-(--bg-subtle) p-5`}>
-        <h2 id={`${id}-title`} tabIndex={-1} className="m-0 flex items-center gap-2 t-body font-semibold text-(--text-primary)">
+        <h2 id={`${id}-title`} tabIndex={-1} className="m-0 flex items-center gap-2 t-body-medium text-(--text-primary)">
           {title}
         </h2>
-        {description ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{description}</p> : null}
+        {description ? <p className="m-0 mt-1 t-caption text-(--text-secondary)">{description}</p> : null}
       </header>
       <div className="p-5">{children}</div>
       {footer ? <footer className={`flex flex-wrap items-center justify-end gap-3 border-t ${border} px-5 py-4`}>{footer}</footer> : null}

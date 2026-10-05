@@ -27,7 +27,7 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
   const set = (n: number): void => onChange(clampQty(n, min, max));
   return (
     <div role="group" aria-labelledby={id}>
-      <span id={id} className="block t-subhead text-(--text-secondary)">
+      <span id={id} className="block t-small-medium text-(--text-secondary)">
         {label}
       </span>
       <div className="mt-1 flex items-center gap-2">
@@ -45,12 +45,12 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
             else return;
             e.preventDefault();
           }}
-          className={`${large ? "min-h-(--control-lg) w-24 t-numeral" : "min-h-(--control-md) w-20 t-panel"} rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) ${FIELD_FOCUS} text-center font-bold tabular text-(--text-primary)`}
+          className={`${large ? "min-h-(--control-lg) w-24 t-display" : "min-h-(--control-md) w-20 t-h3"} rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) ${FIELD_FOCUS} text-center font-semibold tabular text-(--text-primary)`}
         />
         <IconButton label={`Increase ${label.toLowerCase()}`} icon="plus" disabled={value >= max} onClick={() => set(value + 1)} className={`${box} border border-(--border-strong)`} />
       </div>
-      {hint ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{hint}</p> : null}
-      {maxHint && value >= max ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{maxHint}</p> : null}
+      {hint ? <p className="m-0 mt-1 t-caption text-(--text-secondary)">{hint}</p> : null}
+      {maxHint && value >= max ? <p className="m-0 mt-1 t-caption text-(--text-secondary)">{maxHint}</p> : null}
     </div>
   );
 }

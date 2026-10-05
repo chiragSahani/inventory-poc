@@ -42,7 +42,7 @@ export function LinesEditor({ lines, parts, errors, onChange, onAdd }: Props): R
           );
         })}
       </ul>
-      {errors.lines ? <p className="m-0 t-footnote text-(--danger-fg)">{errors.lines}</p> : null}
+      {errors.lines ? <p className="m-0 t-caption text-(--danger-fg)">{errors.lines}</p> : null}
       <div>
         <Button variant="secondary" icon="plus" onClick={onAdd}>
           Add a part

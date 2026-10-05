@@ -19,7 +19,7 @@ export function DeclineDialog({ open, onCancel, onConfirm }: DeclineDialogProps)
           setReason("");
         }}
       >
-        <label className="mt-4 block t-subhead text-(--text-secondary)" htmlFor="decline-reason">
+        <label className="mt-4 block t-small-medium text-(--text-secondary)" htmlFor="decline-reason">
           Reason (optional)
         </label>
         <textarea

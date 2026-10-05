@@ -63,7 +63,7 @@ function Body({ items, onClose }: Props): ReactElement {
       {problem ? <Alert bare message={problem} /> : null}
       {missing.length > 0 ? (
         <section aria-label="Parts that need a vendor" className="grid gap-3 rounded-(--radius-lg) bg-(--warning-bg) p-4">
-          <p className="m-0 t-callout font-semibold text-(--warning-fg)">These parts have no vendor yet. Pick one for each.</p>
+          <p className="m-0 t-body-medium text-(--warning-fg)">These parts have no vendor yet. Pick one for each.</p>
           {missing.map((i) => (
             <Select
               key={i.partId}
@@ -78,8 +78,8 @@ function Body({ items, onClose }: Props): ReactElement {
       ) : null}
       {[...groups].map(([id, lines]) => (
         <section key={id} aria-label={`Order to ${name(id)}`} className="rounded-(--radius-lg) border border-(--border-subtle) p-4">
-          <h3 className="m-0 t-callout font-semibold">{name(id)}</h3>
-          <ul className="m-0 mt-2 list-none p-0 t-callout text-(--text-secondary)">
+          <h3 className="m-0 t-body-medium">{name(id)}</h3>
+          <ul className="m-0 mt-2 list-none p-0 t-body text-(--text-secondary)">
             {lines.map((l) => (
               <li key={l.partId}>{`${l.name} × ${formatNumber(l.qty)}`}</li>
             ))}

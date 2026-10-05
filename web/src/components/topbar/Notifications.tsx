@@ -67,14 +67,14 @@ export function Notifications({ counts, role }: { counts: NotificationCounts; ro
       {items.length > 0 ? <span aria-hidden="true" className="pointer-events-none absolute top-2 right-2 size-2 rounded-full bg-(--action-primary) ring-2 ring-(--bg-surface)" /> : null}
       {open ? (
         <section id={id} aria-label="Notifications" className="absolute top-full right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-(--radius-xl) border border-(--border-subtle) bg-(--bg-surface) p-2 shadow-e2">
-          <h2 className="m-0 px-2 pt-1 pb-2 t-panel">Notifications</h2>
+          <h2 className="m-0 px-2 pt-1 pb-2 t-h3">Notifications</h2>
           {items.length === 0 ? (
-            <p className="m-0 px-2 pb-3 t-callout text-(--text-secondary)">You're all caught up.</p>
+            <p className="m-0 px-2 pb-3 t-body text-(--text-secondary)">You're all caught up.</p>
           ) : (
             <ul className="m-0 list-none p-0">
               {items.map((n) => (
                 <li key={n.text}>
-                  <Link to={n.to} onClick={() => setOpen(false)} className="flex min-h-(--control-md) items-center gap-3 rounded-(--radius-md) px-2 py-1 t-callout text-(--text-primary) no-underline hover:bg-(--bg-hover)">
+                  <Link to={n.to} onClick={() => setOpen(false)} className="flex min-h-(--control-md) items-center gap-3 rounded-(--radius-md) px-2 py-1 t-body text-(--text-primary) no-underline hover:bg-(--bg-hover)">
                     <Icon name={n.icon} size={18} className="text-(--text-secondary)" />
                     {n.text}
                   </Link>

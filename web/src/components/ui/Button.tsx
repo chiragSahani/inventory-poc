@@ -27,7 +27,7 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-(--control-sm) px-3",
+  sm: "min-h-9 px-3 min-[900px]:min-h-7",
   md: "min-h-(--control-md) px-4",
   lg: "min-h-(--control-lg) px-6",
 };
@@ -52,7 +52,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-(--radius-lg) font-[inherit] t-callout font-semibold transition-[background-color,transform] duration-(--motion-fast) ease-(--ease-ui) active:scale-[0.98] aria-busy:cursor-progress ${variants[variant]} ${sizes[size]} ${loading ? "" : disabledStyle} ${className}`}
+      className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-(--radius-lg) font-[inherit] t-body-medium transition-[background-color,transform] duration-(--motion-fast) ease-(--ease-ui) active:scale-[0.98] aria-busy:cursor-progress ${variants[variant]} ${sizes[size]} ${loading ? "" : disabledStyle} ${className}`}
     >
       <span className={`inline-flex items-center gap-2 ${loading ? "invisible" : ""}`}>
         {icon ? <Icon name={icon} size={18} /> : null}

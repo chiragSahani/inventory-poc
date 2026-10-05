@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartTooltip } from "./ChartTooltip";
-import { formatCount } from "./format";
+import { formatNumber } from "../../lib/format";
 import { AXIS_PROPS, CHART } from "./theme";
 
 interface LineSeriesChartProps {
@@ -13,7 +13,7 @@ interface LineSeriesChartProps {
   height?: number;
 }
 
-export function LineSeriesChart({ data, seriesLabel, reference, format = formatCount, height = 240 }: LineSeriesChartProps): ReactElement {
+export function LineSeriesChart({ data, seriesLabel, reference, format = formatNumber, height = 240 }: LineSeriesChartProps): ReactElement {
   return (
     <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 600, height }}>
       <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>

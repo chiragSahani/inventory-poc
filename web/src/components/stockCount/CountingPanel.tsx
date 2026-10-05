@@ -47,7 +47,7 @@ export function CountingPanel({ selected, bin, waiting, error, saving, onScan, o
 
   return (
     <Card as="section" aria-labelledby="counting-title" className="p-5">
-      <h2 id="counting-title" className="m-0 t-panel">
+      <h2 id="counting-title" className="m-0 t-h3">
         Count a part
       </h2>
       <form onSubmit={scan} className="mt-3 flex items-end gap-2">
@@ -63,14 +63,14 @@ export function CountingPanel({ selected, bin, waiting, error, saving, onScan, o
       ) : null}
       {camera ? <CameraView onCode={find} onStop={() => setCamera(false)} /> : null}
       {bin ? (
-        <p className="m-0 mt-2 flex items-center gap-2 t-callout">
+        <p className="m-0 mt-2 flex items-center gap-2 t-body">
           <Badge tone="info">{`Bin ${bin}`}</Badge>
           <Button variant="tertiary" size="sm" onClick={onClearBin}>
             Show all parts
           </Button>
         </p>
       ) : null}
-      <p aria-live="polite" className="m-0 mt-2 min-h-5 t-footnote text-(--text-secondary)">
+      <p aria-live="polite" className="m-0 mt-2 min-h-5 t-caption text-(--text-secondary)">
         {note}
       </p>
       {error ? <Alert bare message={error} /> : null}
@@ -78,11 +78,11 @@ export function CountingPanel({ selected, bin, waiting, error, saving, onScan, o
       {selected ? (
         <Entry key={`${selected.sku}:${selected.counted}`} selected={selected} saving={saving} waiting={waiting.has(selected.sku)} onSave={onSave} />
       ) : (
-        <p className="m-0 mt-4 t-callout text-(--text-secondary)">Scan a part, or pick one from the list below.</p>
+        <p className="m-0 mt-4 t-body text-(--text-secondary)">Scan a part, or pick one from the list below.</p>
       )}
 
       {revealed?.expected !== undefined ? (
-        <p role="status" className={`m-0 mt-4 rounded-(--radius-md) px-4 py-3 t-callout ${revealed.variance === 0 ? "bg-(--success-bg) text-(--success-fg)" : "bg-(--warning-bg) text-(--warning-fg)"}`}>
+        <p role="status" className={`m-0 mt-4 rounded-(--radius-md) px-4 py-3 t-body ${revealed.variance === 0 ? "bg-(--success-bg) text-(--success-fg)" : "bg-(--warning-bg) text-(--warning-fg)"}`}>
           {`${revealed.name}: counted ${revealed.counted}, the system had ${revealed.expected}. ${variancePhrase(revealed.variance ?? 0)}.`}
         </p>
       ) : null}
@@ -97,7 +97,7 @@ function Entry({ selected, saving, waiting, onSave }: { selected: CountLine; sav
     <div className="mt-4 grid gap-4 rounded-(--radius-lg) bg-(--bg-sunken) p-4">
       <div>
         <p className="m-0 t-headline text-(--text-primary)">{selected.name}</p>
-        <p className="m-0 mt-0.5 t-footnote text-(--text-secondary) t-mono">{[selected.sku, selected.rack, selected.bin].filter(Boolean).join(" · ")}</p>
+        <p className="m-0 mt-0.5 t-caption text-(--text-secondary) t-mono">{[selected.sku, selected.rack, selected.bin].filter(Boolean).join(" · ")}</p>
       </div>
       <Stepper label="How many are there?" size="lg" min={0} max={1_000_000} value={qty} onChange={setQty} hint="Count what you can see, not what you think should be there." />
       <Button size="lg" loading={saving} className="w-full" onClick={() => void onSave(qty)}>

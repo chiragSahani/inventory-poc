@@ -1,6 +1,6 @@
 import { Suspense, type ReactElement } from "react";
 import { ChartCard, ChartSkeleton } from "../components/charts/ChartCard";
-import { formatCompactInr, formatInr } from "../components/charts/format";
+import { formatINR } from "../lib/format";
 import { BarSeriesChart, DonutChart, LineSeriesChart, Sparkline } from "../components/charts/lazy";
 import type { Slice } from "../components/charts/DonutChart";
 import { Card } from "../components/ui/Card";
@@ -26,35 +26,35 @@ export function DevChartsPage(): ReactElement {
   const total = SLICES.reduce((s, x) => s + x.value, 0);
   return (
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
-      <h1 className="m-0 t-title text-(--text-primary)">Chart preview</h1>
+      <h1 className="m-0 t-h1 text-(--text-primary)">Chart preview</h1>
       <p className="m-0 mt-1 t-body text-(--text-secondary)">Development only. Sample numbers for the chart wrappers.</p>
       <div className="mt-6 grid gap-4 min-[900px]:grid-cols-[1fr_340px]">
         <ChartCard
           title="Consumption by category"
           summary="Brakes lead with ₹1,82,000 issued, up 21% on last month."
-          table={{ columns: ["Category", "This month", "Last month"], rows: BARS.map((b) => [b.label, formatInr(b.current), formatInr(b.previous)]) }}
+          table={{ columns: ["Category", "This month", "Last month"], rows: BARS.map((b) => [b.label, formatINR(b.current), formatINR(b.previous)]) }}
           footer="Issued value of parts, by category"
         >
           <Suspense fallback={<ChartSkeleton />}>
             <BarSeriesChart data={BARS} currentLabel="This month" previousLabel="Last month" />
           </Suspense>
-          <ul className="m-0 mt-3 flex list-none gap-4 p-0 t-footnote text-(--text-secondary)">
+          <ul className="m-0 mt-3 flex list-none gap-4 p-0 t-caption text-(--text-secondary)">
             <li className="flex items-center gap-2"><span aria-hidden="true" className="size-2 rounded-full bg-(--action-primary)" />This month</li>
             <li className="flex items-center gap-2"><span aria-hidden="true" className="size-2 rounded-full bg-(--chart-previous)" />Last month</li>
           </ul>
         </ChartCard>
         <Card as="section" aria-labelledby="health" className="p-5">
-          <h2 id="health" className="m-0 t-panel">Stock health</h2>
+          <h2 id="health" className="m-0 t-h3">Stock health</h2>
           <div className="mt-4 flex justify-center">
             <Suspense fallback={<ChartSkeleton height={176} />}>
-              <DonutChart slices={SLICES} centre={<span><span className="t-numeral block">{formatCompactInr(total)}</span><span className="t-footnote text-(--text-secondary)">in stock</span></span>} />
+              <DonutChart slices={SLICES} centre={<span><span className="t-display block">{formatINR(total, { compact: true })}</span><span className="t-caption text-(--text-secondary)">in stock</span></span>} />
             </Suspense>
           </div>
           <ul className="m-0 mt-4 list-none p-0">
             {SLICES.map((s) => (
-              <li key={s.name} className="flex items-center justify-between border-t border-(--border-subtle) py-2 t-callout">
+              <li key={s.name} className="flex items-center justify-between border-t border-(--border-subtle) py-2 t-body">
                 <span>{s.name}</span>
-                <span className="tabular text-(--text-secondary)">{formatInr(s.value)}</span>
+                <span className="tabular text-(--text-secondary)">{formatINR(s.value)}</span>
               </li>
             ))}
           </ul>
@@ -73,9 +73,9 @@ export function DevChartsPage(): ReactElement {
         </ChartCard>
         <Card className="flex items-center justify-between gap-4 p-5">
           <div>
-            <p className="m-0 t-subhead text-(--text-secondary)">Stock value</p>
-            <p className="m-0 mt-1 t-stat">₹17.4L</p>
-            <p className="m-0 mt-1 t-subhead text-(--success-fg)">↑ 12% vs last month</p>
+            <p className="m-0 t-small-medium text-(--text-secondary)">Stock value</p>
+            <p className="m-0 mt-1 t-display">₹17.4L</p>
+            <p className="m-0 mt-1 t-small-medium text-(--success-fg)">↑ 12% vs last month</p>
           </div>
           <Suspense fallback={null}>
             <Sparkline values={[12, 14, 13, 15, 17, 16, 19, 21]} width={120} height={48} />

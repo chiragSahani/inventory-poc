@@ -30,7 +30,7 @@ function Match({ draft, index, onAcceptGuess }: Pick<Props, "draft" | "index" | 
   if (draft.partId) return <Badge tone="neutral">Matched by you</Badge>;
   if (!draft.suggestion) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-(--radius-md) bg-(--info-bg) px-3 py-2 t-callout text-(--info-fg)">
+    <div className="flex flex-wrap items-center gap-2 rounded-(--radius-md) bg-(--info-bg) px-3 py-2 t-body text-(--info-fg)">
       <span>{`Looks like ${draft.suggestion.name} · ${draft.suggestion.confidence}% sure`}</span>
       <Button variant="tertiary" size="sm" aria-label={`Use ${draft.suggestion.name} for line ${index + 1}`} onClick={onAcceptGuess}>
         Use it
@@ -44,7 +44,7 @@ export function LineCard(p: Props): ReactElement {
   const a = draftAmounts(d);
   return (
     <fieldset className="m-0 grid gap-4 rounded-(--radius-lg) border border-(--border-subtle) p-4">
-      <legend className="px-1 t-subhead font-semibold text-(--text-primary)">Line {i + 1}</legend>
+      <legend className="px-1 t-small-medium font-semibold text-(--text-primary)">Line {i + 1}</legend>
       <TextField label="Description" value={d.description} error={errors.description} onChange={(e) => p.onEdit("description", e.target.value)} onBlur={p.onDescriptionBlur} />
       <Select label="Part" value={d.partId} placeholder={p.tax ? "Pick a part" : "No part yet"} options={p.options} error={errors.partId} onChange={p.onPick} />
       <Match draft={d} index={i} onAcceptGuess={p.onAcceptGuess} />
@@ -63,13 +63,13 @@ export function LineCard(p: Props): ReactElement {
           ] as const
         ).map(([k, v]) => (
           <div key={k}>
-            <dt className="t-footnote text-(--text-secondary)">{k}</dt>
-            <dd className="tabular m-0 t-callout font-semibold">{formatRupees(v)}</dd>
+            <dt className="t-caption text-(--text-secondary)">{k}</dt>
+            <dd className="tabular m-0 t-body-medium">{formatRupees(v)}</dd>
           </div>
         ))}
       </dl>
       {p.flags.map((f) => (
-        <p key={f.message} className="m-0 flex items-start gap-2 t-callout text-(--warning-fg)">
+        <p key={f.message} className="m-0 flex items-start gap-2 t-body text-(--warning-fg)">
           <Badge tone="warning" icon="alert">
             Check
           </Badge>

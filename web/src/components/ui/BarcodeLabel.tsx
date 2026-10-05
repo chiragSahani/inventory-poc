@@ -34,7 +34,7 @@ export function BarcodeLabel({ code, name, size = "50x25" }: BarcodeLabelProps):
       className={`label m-0 box-border flex ${fit.paper} flex-col items-center justify-between overflow-hidden bg-(--bg-surface) px-[2mm] py-[1.5mm] text-(--text-primary)`}
     >
       {svg ? <div aria-hidden="true" className={`[&>svg]:block ${fit.qr}`} dangerouslySetInnerHTML={{ __html: svg }} /> : null}
-      <figcaption className={`line-clamp-2 w-full text-center ${fit.name} leading-tight font-bold uppercase`}>{name}</figcaption>
+      <figcaption className={`line-clamp-2 w-full text-center ${fit.name} leading-tight font-semibold uppercase`}>{name}</figcaption>
     </figure>
   );
 }

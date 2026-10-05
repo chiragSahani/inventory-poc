@@ -58,11 +58,11 @@ export function SegmentedControl<T extends string>({
               else return;
               e.preventDefault();
             }}
-            className={`${height} inline-flex flex-1 shrink-0 cursor-pointer whitespace-nowrap items-center justify-center gap-2 rounded-(--radius-md) border-0 px-5 font-[inherit] t-body font-semibold transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-ui) ${selected ? "bg-(--bg-surface) text-(--text-primary) shadow-e1" : "bg-transparent text-(--text-secondary) hover:bg-(--bg-hover)"}`}
+            className={`${height} inline-flex flex-1 shrink-0 cursor-pointer whitespace-nowrap items-center justify-center gap-2 rounded-(--radius-md) border-0 px-5 font-[inherit] t-body-medium transition-[background-color,box-shadow] duration-(--motion-fast) ease-(--ease-ui) ${selected ? "bg-(--bg-surface) text-(--text-primary) shadow-e1" : "bg-transparent text-(--text-secondary) hover:bg-(--bg-hover)"}`}
           >
             {o.icon ? <Icon name={o.icon} size={20} /> : null}
             {o.label}
-            {o.count === undefined ? null : <span className="tabular t-footnote font-medium text-(--text-secondary)">{formatNumber(o.count)}</span>}
+            {o.count === undefined ? null : <span className="tabular t-caption font-medium text-(--text-secondary)">{formatNumber(o.count)}</span>}
           </button>
         );
       })}

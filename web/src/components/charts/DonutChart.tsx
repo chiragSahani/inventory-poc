@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { ChartTooltip } from "./ChartTooltip";
-import { formatInr } from "./format";
+import { formatINR } from "../../lib/format";
 import { CHART, type SliceTone } from "./theme";
 
 export interface Slice {
@@ -20,7 +20,7 @@ interface DonutChartProps {
   tooltip?: boolean;
 }
 
-export function DonutChart({ slices, format = formatInr, size = 176, centre, tooltip = true }: DonutChartProps): ReactElement {
+export function DonutChart({ slices, format = formatINR, size = 176, centre, tooltip = true }: DonutChartProps): ReactElement {
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: size, height: size }}>

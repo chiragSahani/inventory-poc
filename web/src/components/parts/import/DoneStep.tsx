@@ -20,7 +20,7 @@ export function DoneStep({ totals, printNew, onPrint, onClose }: DoneStepProps):
       <span className="grid size-(--well-lg) place-items-center rounded-(--radius-xl) bg-(--success-bg) text-(--success-fg)">
         <Icon name="check" />
       </span>
-      <h3 ref={heading} tabIndex={-1} className="m-0 mt-4 t-empty">
+      <h3 ref={heading} tabIndex={-1} className="m-0 mt-4 t-h2">
         {`${formatNumber(totals.added)} parts added, ${formatNumber(totals.updated)} updated, ${formatNumber(totals.skipped)} skipped`}
       </h3>
       <div className="mt-6 flex flex-wrap justify-center gap-3">

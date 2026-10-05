@@ -41,14 +41,14 @@ export function ActivityRow({ kind, part, who, when, qty, pending = false, sync,
         <Icon name={issued ? "arrowUp" : "arrowDown"} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="m-0 t-body font-semibold text-(--text-primary)">{part}</p>
-        <p className="m-0 t-subhead text-(--text-secondary)">
+        <p className="m-0 t-body-medium text-(--text-primary)">{part}</p>
+        <p className="m-0 t-small-medium text-(--text-secondary)">
           {rowVerb(kind, pending, sync)} {who} · {when}
         </p>
       </div>
       {badge}
       {action}
-      <span className="min-w-10 text-right t-panel font-bold tabular text-(--text-primary)">
+      <span className="min-w-10 text-right t-h3 font-semibold tabular text-(--text-primary)">
         <span aria-hidden="true">
           {issued ? "−" : "+"}
           {qty}

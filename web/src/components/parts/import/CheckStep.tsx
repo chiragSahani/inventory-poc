@@ -37,7 +37,7 @@ function ProblemTable({ problems }: { problems: Problem[] }): ReactElement {
         <thead>
           <tr>
             {["Row", "Problem", "How to fix"].map((h) => (
-              <th key={h} scope="col" className="sticky top-0 border-b border-(--border-subtle) bg-(--bg-canvas) px-4 py-2 text-left t-subhead font-medium text-(--text-secondary)">
+              <th key={h} scope="col" className="sticky top-0 border-b border-(--border-subtle) bg-(--bg-canvas) px-4 py-2 text-left t-small-medium font-medium text-(--text-secondary)">
                 {h}
               </th>
             ))}
@@ -46,17 +46,17 @@ function ProblemTable({ problems }: { problems: Problem[] }): ReactElement {
         <tbody>
           {shown.map((p) => (
             <tr key={`${p.row}-${p.field}`} className="border-b border-(--border-subtle) align-top last:border-b-0">
-              <th scope="row" className="px-4 py-2 text-left t-callout font-semibold tabular">
+              <th scope="row" className="px-4 py-2 text-left t-body-medium tabular">
                 {p.row}
               </th>
-              <td className="px-4 py-2 t-callout">{p.message}</td>
-              <td className="px-4 py-2 t-callout text-(--text-secondary)">{p.fix}</td>
+              <td className="px-4 py-2 t-body">{p.message}</td>
+              <td className="px-4 py-2 t-body text-(--text-secondary)">{p.fix}</td>
             </tr>
           ))}
         </tbody>
       </table>
       {problems.length > SHOWN ? (
-        <p className="m-0 px-4 py-2 t-subhead text-(--text-secondary)">
+        <p className="m-0 px-4 py-2 t-small-medium text-(--text-secondary)">
           And {formatNumber(problems.length - SHOWN)} more. Download the problem rows to see them all.
         </p>
       ) : null}
@@ -80,8 +80,8 @@ export function CheckStep(p: CheckStepProps): ReactElement {
       <div className="flex flex-wrap items-center gap-3 rounded-(--radius-lg) bg-(--bg-canvas) px-4 py-3">
         <Icon name="file" size={24} className="text-(--text-secondary)" />
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate t-callout font-semibold">{p.sheet.fileName}</p>
-          <p className="m-0 t-footnote text-(--text-secondary)">
+          <p className="m-0 truncate t-body-medium">{p.sheet.fileName}</p>
+          <p className="m-0 t-caption text-(--text-secondary)">
             {p.sheet.sheetName} · {plural(p.sheet.rows.length, "row")} · {plural(p.columns, "column")} matched
           </p>
         </div>
@@ -119,13 +119,13 @@ export function CheckStep(p: CheckStepProps): ReactElement {
               ]}
               onChange={(value) => p.onExistingChange(value === "skip" ? "skip" : "update")}
             />
-            <label className="flex min-h-(--control-md) cursor-pointer items-center gap-3 self-end t-callout">
+            <label className="flex min-h-(--control-md) cursor-pointer items-center gap-3 self-end t-body">
               <input type="checkbox" checked={p.printNew} disabled={busy} onChange={(e) => p.onPrintNewChange(e.target.checked)} className="size-5 cursor-pointer accent-(--action-primary)" />
               Print labels for new parts after import
             </label>
           </div>
           {bad > 0 ? (
-            <p className="m-0 mt-4 t-subhead text-(--text-secondary)">
+            <p className="m-0 mt-4 t-small-medium text-(--text-secondary)">
               The {plural(bad, "row")} with problems {bad === 1 ? "is" : "are"} skipped. Fix {bad === 1 ? "it" : "them"} in Excel and upload again, or add them by hand later.
             </p>
           ) : null}
@@ -139,7 +139,7 @@ export function CheckStep(p: CheckStepProps): ReactElement {
 
       {p.progress ? (
         <div className="mt-4" role="status">
-          <label className="block t-subhead text-(--text-secondary)">
+          <label className="block t-small-medium text-(--text-secondary)">
             Importing {formatNumber(p.progress.done)} of {formatNumber(p.progress.total)} rows
             <progress value={p.progress.done} max={p.progress.total} className="mt-1 block h-2 w-full accent-(--action-primary)" />
           </label>

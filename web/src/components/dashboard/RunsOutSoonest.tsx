@@ -39,12 +39,12 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
         ? rows.map((r) => (
             <li key={r.sku} className={rowClass}>
               <div className="min-w-0 flex-1">
-                <p className="m-0 truncate t-body font-semibold text-(--text-primary)">{r.name}</p>
-                <p className="m-0 t-footnote text-(--text-secondary)">
+                <p className="m-0 truncate t-body-medium text-(--text-primary)">{r.name}</p>
+                <p className="m-0 t-caption text-(--text-secondary)">
                   <span className="t-mono">{r.sku}</span> · {r.onHand} on hand
                 </p>
               </div>
-              <div className="flex items-center gap-2 t-callout">
+              <div className="flex items-center gap-2 t-body">
                 {r.daysOfCover <= r.leadTimeDays ? <Badge tone="warning" icon="alert">Before a delivery</Badge> : null}
                 <span>
                   Runs out in <CoverNote days={r.daysOfCover} reason={r.reason} />

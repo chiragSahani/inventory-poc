@@ -34,11 +34,11 @@ export function ChartSkeleton({ height = 280 }: { height?: number }): ReactEleme
 function DataTable({ table, visible }: { table: ChartTable; visible: boolean }): ReactElement {
   return (
     <div className={visible ? "overflow-x-auto" : "sr-only"}>
-      <table className="w-full border-collapse t-callout">
+      <table className="w-full border-collapse t-body">
         <thead>
           <tr>
             {table.columns.map((c, i) => (
-              <th key={c} scope="col" className={`border-b border-(--border-subtle) px-3 py-2 font-medium text-(--text-secondary) ${i === 0 ? "text-left" : "text-right"}`}>
+              <th key={c} scope="col" className={`border-b border-(--border-subtle) px-3 py-2 t-caption-medium text-(--text-secondary) ${i === 0 ? "text-left" : "text-right"}`}>
                 {c}
               </th>
             ))}
@@ -73,8 +73,8 @@ export function ChartCard({ title, summary, table, actions, loading = false, hei
   const id = useId();
   return (
     <Card as="section" aria-labelledby={id} aria-busy={loading} className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
-        <h2 id={id} className="m-0 t-panel text-(--text-primary)">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+        <h2 id={id} className="m-0 t-h3 text-(--text-primary)">
           {title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -84,16 +84,16 @@ export function ChartCard({ title, summary, table, actions, loading = false, hei
           </Button>
         </div>
       </header>
-      <div className="flex-1 px-5 py-4">
+      <div className="flex flex-1 flex-col px-4 py-4">
         {loading ? <ChartSkeleton height={height} /> : null}
         {!loading && !asTable ? (
-          <div role="group" aria-label={`${title}. ${summary}`}>
+          <div role="group" aria-label={`${title}. ${summary}`} className="flex flex-1 flex-col">
             {children}
           </div>
         ) : null}
         {!loading ? <DataTable table={table} visible={asTable} /> : null}
       </div>
-      {footer ? <div className="mt-auto border-t border-(--border-subtle) px-5 py-3 t-subhead text-(--text-secondary)">{footer}</div> : null}
+      {footer ? <div className="mt-auto border-t border-(--border-subtle) px-4 py-3 t-caption text-(--text-tertiary)">{footer}</div> : null}
     </Card>
   );
 }

@@ -48,11 +48,11 @@ export function Tabs<T extends string>({ label, value, onChange, tabs, id }: Tab
               else return;
               e.preventDefault();
             }}
-            className={`inline-flex min-h-(--control-md) cursor-pointer items-center gap-2 whitespace-nowrap rounded-(--radius-lg) border-0 px-4 font-[inherit] t-body font-semibold transition-colors duration-(--motion-fast) ease-(--ease-ui) ${selected ? "bg-(--bg-surface) text-(--text-brand) shadow-e1" : "bg-transparent text-(--text-secondary) hover:bg-(--bg-hover)"}`}
+            className={`inline-flex min-h-(--control-md) cursor-pointer items-center gap-2 whitespace-nowrap rounded-(--radius-lg) border-0 px-4 font-[inherit] t-body-medium transition-colors duration-(--motion-fast) ease-(--ease-ui) ${selected ? "bg-(--bg-surface) text-(--text-brand) shadow-e1" : "bg-transparent text-(--text-secondary) hover:bg-(--bg-hover)"}`}
           >
             {t.label}
             {t.count === undefined ? null : (
-              <span className={`rounded-full px-2 t-footnote font-semibold tabular ${selected ? "bg-(--bg-selected) text-(--text-brand)" : "bg-(--bg-muted) text-(--text-primary)"}`}>
+              <span className={`rounded-full px-2 t-caption font-semibold tabular ${selected ? "bg-(--bg-selected) text-(--text-brand)" : "bg-(--bg-muted) text-(--text-primary)"}`}>
                 {formatNumber(t.count)}
               </span>
             )}

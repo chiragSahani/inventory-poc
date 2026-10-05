@@ -23,7 +23,7 @@ const tabs: { to: string; label: string; icon: IconName; manage?: boolean }[] = 
 ];
 
 const tabClass = ({ isActive }: { isActive: boolean }): string =>
-  `flex min-h-(--control-lg) flex-1 flex-col items-center justify-center gap-0.5 t-footnote font-medium no-underline ${isActive ? "text-(--text-brand)" : "text-(--text-secondary)"}`;
+  `flex min-h-(--control-lg) flex-1 flex-col items-center justify-center gap-0.5 t-caption font-medium no-underline ${isActive ? "text-(--text-brand)" : "text-(--text-secondary)"}`;
 
 export function AppShell(): ReactElement {
   const auth = useAuth();
@@ -55,7 +55,7 @@ export function AppShell(): ReactElement {
     <div className="min-h-dvh min-[900px]:flex">
       <a
         href="#main"
-        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-(--radius-lg) focus-visible:bg-(--bg-surface) focus-visible:px-4 focus-visible:py-3 focus-visible:t-callout focus-visible:font-semibold focus-visible:text-(--text-primary) focus-visible:shadow-e2"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-(--radius-lg) focus-visible:bg-(--bg-surface) focus-visible:px-4 focus-visible:py-3 focus-visible:t-body focus-visible:font-semibold focus-visible:text-(--text-primary) focus-visible:shadow-e2"
       >
         Skip to main content
       </a>
@@ -90,7 +90,7 @@ export function AppShell(): ReactElement {
             <span className="relative">
               <Icon name={t.icon} />
               {t.to === "/requests" && waiting > 0 ? (
-                <span className="absolute -top-1 -right-3 rounded-full bg-(--action-primary) px-1.5 t-footnote font-semibold tabular text-(--text-inverse)">
+                <span className="absolute -top-1 -right-3 rounded-full bg-(--action-primary) px-1.5 t-caption font-semibold tabular text-(--text-inverse)">
                   <span aria-hidden="true">{waiting}</span>
                   <span className="sr-only">{waiting} waiting</span>
                 </span>
@@ -102,7 +102,7 @@ export function AppShell(): ReactElement {
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
-          className="flex min-h-(--control-lg) flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent font-[inherit] t-footnote font-medium text-(--text-secondary)"
+          className="flex min-h-(--control-lg) flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 bg-transparent font-[inherit] t-caption font-medium text-(--text-secondary)"
         >
           <Icon name="account" />
           Account
@@ -113,8 +113,8 @@ export function AppShell(): ReactElement {
         <div className="mt-4 flex items-center gap-3">
           <Avatar name={user.name} />
           <div>
-            <p className="m-0 t-callout font-semibold text-(--text-primary)">{user.name}</p>
-            <p className="m-0 t-footnote text-(--text-secondary) capitalize">{user.role}</p>
+            <p className="m-0 t-body-medium text-(--text-primary)">{user.name}</p>
+            <p className="m-0 t-caption text-(--text-secondary) capitalize">{user.role}</p>
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-3">

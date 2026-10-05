@@ -15,6 +15,7 @@
   /* Text */
   --text-primary: #111827;
   --text-secondary: #4b5563;
+  --text-tertiary: #6b7280; /* 4.8:1 on white */
   --text-disabled: #6b7280;
   --text-brand: #c8102e;
   --text-inverse: #ffffff;
@@ -38,13 +39,13 @@
   --danger-fg: #b91c1c;
   --focus-ring: #2563eb;
   /* Charts: one neutral series, the current one in the brand red */
-  --chart-previous: #9ca3af;
-  --chart-grid: #eceef1;
+  --chart-previous: #d1d5db;
+  --chart-grid: #f0f1f3;
   /* Radius */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-xl: 10px; /* cards */
   --radius-2xl: 16px;
   --radius-pill: 999px;
   /* Shadows */
@@ -63,14 +64,22 @@
   /* Type */
   --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
-  --text-title: 700 34px/40px var(--font-ui);
-  --text-stat: 700 40px/44px var(--font-ui);
-  --text-panel: 600 17px/24px var(--font-ui);
-  --text-body: 400 15px/22px var(--font-ui);
-  --text-callout: 400 14px/20px var(--font-ui);
-  --text-subhead: 500 13px/18px var(--font-ui);
-  --text-footnote: 400 12px/16px var(--font-ui);
-  --tracking-title: -0.02em;
+  /* The only type sizes. Weights are 400, 500 and 600; Plex at 700 looks heavy. */
+  --text-display: 600 28px/34px var(--font-ui);
+  --text-h1: 600 24px/32px var(--font-ui);
+  --text-h2: 600 16px/24px var(--font-ui);
+  --text-h3: 600 14px/20px var(--font-ui);
+  --text-body: 400 14px/20px var(--font-ui);
+  --text-body-medium: 500 14px/20px var(--font-ui);
+  --text-small: 400 13px/18px var(--font-ui);
+  --text-small-medium: 500 13px/18px var(--font-ui);
+  --text-caption: 400 12px/16px var(--font-ui);
+  --text-caption-medium: 500 12px/16px var(--font-ui);
+  --text-overline: 600 11px/16px var(--font-ui);
+  --tracking-display: -0.02em;
+  --tracking-h1: -0.015em;
+  --tracking-h2: -0.01em;
+  --tracking-overline: 0.06em;
   /* Control heights: 44 is the default and the minimum touch target */
   --control-sm: 36px;
   --control-md: 44px; /* 36px beside a mouse, see the media query at the bottom */
@@ -81,12 +90,9 @@
   --ease-ui: cubic-bezier(0.2, 0, 0.2, 1);
   --sidebar-width: 240px;
   --sidebar-width-collapsed: 72px;
-  /* Page content width: 1200px beside the open sidebar, plus the 168px the collapsed one gives back. */
-  --content-max: 1200px;
+  /* Page content width. */
+  --content-max: 1280px;
   --bg-subtle: var(--bg-sunken);
-  --text-tertiary: var(--text-secondary);
-  --text-empty: 600 22px/28px var(--font-ui);
-  --text-numeral: 700 32px/36px var(--font-ui);
   --icon-size: 24px;
   --well-sm: 40px;
   --well-lg: 56px;
@@ -117,8 +123,12 @@
   --shadow-card: var(--elevation-1);
 }
 
+html {
+  font-size: 16px;
+}
+
 html[data-sidebar="collapsed"] {
-  --content-max: 1368px;
+  --content-max: 1448px; /* the 168px the collapsed sidebar gives back, so the gap beside it stays small */
 }
 
 /* Inputs and buttons are 36px with a mouse and 44px on touch screens. Scan uses --control-lg. */

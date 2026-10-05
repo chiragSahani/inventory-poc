@@ -19,7 +19,7 @@ export function BulkBar({ count, canPrint, onPrint, onExport, onClear }: BulkBar
       </p>
       {count > 0 ? (
         <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) bg-(--bg-selected) px-4 py-2">
-          <span aria-hidden="true" className="t-callout font-semibold tabular text-(--text-primary)">
+          <span aria-hidden="true" className="t-body-medium tabular text-(--text-primary)">
             {formatNumber(count)} selected
           </span>
           {canPrint ? (

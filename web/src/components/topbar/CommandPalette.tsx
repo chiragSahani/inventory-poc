@@ -139,7 +139,7 @@ export function CommandPalette({ open, onClose, role }: CommandPaletteProps): Re
           onKeyDown={onKey}
           className="min-h-14 w-full border-0 bg-transparent font-[inherit] t-body text-(--text-primary) placeholder:text-(--text-secondary) focus-visible:outline-none"
         />
-        <kbd className="t-footnote rounded-(--radius-sm) bg-(--bg-muted) px-1.5 py-0.5 text-(--text-secondary)">Esc</kbd>
+        <kbd className="t-caption rounded-(--radius-sm) bg-(--bg-muted) px-1.5 py-0.5 text-(--text-secondary)">Esc</kbd>
       </div>
       <ul id={listId} role="listbox" aria-label="Results" className="m-0 max-h-[50vh] list-none overflow-y-auto p-2">
         {results.map((r, i) => {
@@ -153,17 +153,17 @@ export function CommandPalette({ open, onClose, role }: CommandPaletteProps): Re
                 aria-selected={i === current}
                 onPointerMove={() => setActive(i)}
                 onClick={() => go(r)}
-                className={`flex min-h-(--control-md) items-center gap-3 rounded-(--radius-md) px-2 t-callout ${i === current ? "bg-(--bg-selected)" : ""}`}
+                className={`flex min-h-(--control-md) items-center gap-3 rounded-(--radius-md) px-2 t-body ${i === current ? "bg-(--bg-selected)" : ""}`}
               >
                 <Icon name={r.icon} size={18} className="text-(--text-secondary)" />
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                {r.hint ? <span className="t-mono t-footnote truncate text-(--text-secondary)">{r.hint}</span> : null}
+                {r.hint ? <span className="t-mono t-caption truncate text-(--text-secondary)">{r.hint}</span> : null}
               </div>
             </li>
           );
         })}
       </ul>
-      {results.length === 0 && !loading ? <p className="m-0 px-4 pb-6 t-callout text-(--text-secondary)">Nothing found for "{text.trim()}". Try a part name, code or part number.</p> : null}
+      {results.length === 0 && !loading ? <p className="m-0 px-4 pb-6 t-body text-(--text-secondary)">Nothing found for "{text.trim()}". Try a part name, code or part number.</p> : null}
       <p aria-live="polite" className="sr-only">
         {loading ? "Searching" : `${results.length} ${results.length === 1 ? "result" : "results"}`}
       </p>

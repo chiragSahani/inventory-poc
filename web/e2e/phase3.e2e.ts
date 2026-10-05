@@ -77,7 +77,7 @@ for (const [name, size] of [["1440", { width: 1440, height: 900 }], ["390", { wi
       await page.goto("/parts/SP-0003");
       await expect(page.getByRole("heading", { level: 1, name: "Oil filter" })).toBeVisible();
       await expect(page.getByRole("group", { name: /Stock level, last 90 days/ })).toBeVisible();
-      await page.waitForSelector(".recharts-line");
+      await page.waitForSelector("svg circle", { state: "attached" });
       await page.screenshot({ path: `${SHOTS}-part-${name}.png`, fullPage: true });
       expect((await audit(page)).violations).toEqual([]);
     });

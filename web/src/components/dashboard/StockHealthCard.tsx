@@ -2,7 +2,7 @@ import { Suspense, type ReactElement } from "react";
 import { Link } from "react-router-dom";
 import type { Dashboard, HealthKey } from "../../lib/insights";
 import { ChartSkeleton } from "../charts/ChartCard";
-import { formatCompactInr, formatInr, formatPercent } from "../charts/format";
+import { formatINR, formatPercent } from "../../lib/format";
 import { DonutChart } from "../charts/lazy";
 import type { Slice } from "../charts/DonutChart";
 import { Card } from "../ui/Card";
@@ -21,18 +21,18 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
   const slices: Slice[] = data ? ROWS.map((r) => ({ name: r.label, value: data.health[r.key].value, tone: r.tone })) : [];
   return (
     <Card as="section" aria-labelledby="health-title" aria-busy={!data} className="flex h-full flex-col">
-      <h2 id="health-title" className="m-0 px-5 pt-4 t-panel text-(--text-primary)">
+      <h2 id="health-title" className="m-0 px-4 pt-4 t-h3 text-(--text-primary)">
         Stock health
       </h2>
-      <div className="flex justify-center px-5 pt-4">
+      <div className="flex justify-center px-4 pt-4">
         {data ? (
           <Suspense fallback={<ChartSkeleton height={176} />}>
             <DonutChart
               slices={slices.filter((s) => s.value > 0)}
               centre={
                 <span>
-                  <span className="t-numeral block">{formatCompactInr(total)}</span>
-                  <span className="t-footnote text-(--text-secondary)">stock value</span>
+                  <span className="t-h1 block">{formatINR(total, { compact: true })}</span>
+                  <span className="t-caption text-(--text-secondary)">stock value</span>
                 </span>
               }
             />
@@ -41,17 +41,17 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
           <Skeleton className="size-44 rounded-full" />
         )}
       </div>
-      <ul className="m-0 mt-4 list-none px-5 p-0">
+      <ul className="m-0 mt-4 list-none px-4 p-0">
         {ROWS.map((r) => {
           const h = data?.health[r.key];
           return (
-            <li key={r.key} className="flex items-center justify-between gap-3 border-t border-(--border-subtle) py-2 t-callout first:border-t-0">
+            <li key={r.key} className="flex items-center justify-between gap-3 border-t border-(--border-subtle) py-2 t-body first:border-t-0">
               <span className="flex items-center gap-2">
                 <span aria-hidden="true" className={`size-2 rounded-full ${r.dot}`} />
                 {r.label}
               </span>
               <span className="text-right tabular text-(--text-secondary)">
-                {h ? `${h.parts} ${h.parts === 1 ? "part" : "parts"} · ${formatInr(h.value)}${total > 0 && h.value > 0 ? ` · ${formatPercent((h.value / total) * 100)}` : ""}` : ""}
+                {h ? `${h.parts} ${h.parts === 1 ? "part" : "parts"} · ${formatINR(h.value)}${total > 0 && h.value > 0 ? ` · ${formatPercent((h.value / total) * 100)}` : ""}` : ""}
               </span>
             </li>
           );
@@ -59,7 +59,7 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
       </ul>
       <Link
         to="/low-stock"
-        className="mt-auto flex min-h-(--control-md) items-center justify-between border-t border-(--border-subtle) px-5 t-callout font-semibold text-(--text-brand) no-underline"
+        className="mt-auto flex min-h-(--control-md) items-center justify-between border-t border-(--border-subtle) px-4 t-body-medium text-(--text-brand) no-underline"
       >
         See details
         <Icon name="chevronRight" size={16} />

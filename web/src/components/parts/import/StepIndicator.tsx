@@ -26,10 +26,10 @@ export function StepIndicator({ current }: { current: Step }): ReactElement {
         const dot = DOT[stateOf(i, at)];
         return (
           <li key={step} aria-current={active ? "step" : undefined} className="flex items-center gap-2">
-            <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full t-footnote font-semibold tabular ${dot}`}>
+            <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full t-caption font-semibold tabular ${dot}`}>
               {done ? <Icon name="check" size={14} /> : i + 1}
             </span>
-            <span className={`t-callout ${active ? "font-semibold text-(--text-primary)" : "text-(--text-secondary)"}`}>
+            <span className={`t-body ${active ? "font-semibold text-(--text-primary)" : "text-(--text-secondary)"}`}>
               {step}
               {done ? <span className="sr-only"> (done)</span> : null}
             </span>

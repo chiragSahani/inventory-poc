@@ -22,7 +22,7 @@ interface Row {
 
 function Back(): ReactElement {
   return (
-    <Link to="/reports" className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+    <Link to="/reports" className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
       <Icon name="arrowLeft" size={16} />
       Reports
     </Link>
@@ -75,7 +75,7 @@ export function ReportPage(): ReactElement {
       <Back />
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
-          <h1 className="m-0 t-title text-(--text-primary)">{table?.title ?? info?.title ?? "Report"}</h1>
+          <h1 className="m-0 t-h1 text-(--text-primary)">{table?.title ?? info?.title ?? "Report"}</h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">{table?.period ? `${table.period.label}. ` : ""}{info?.about}</p>
         </div>
         <div role="group" aria-label="Download this report" className="flex flex-wrap gap-2">
@@ -94,7 +94,7 @@ export function ReportPage(): ReactElement {
       ) : null}
 
       {problem ? <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)"><Alert bare message={problem} /></div> : null}
-      {custom && !ready ? <p className="m-0 mt-4 t-callout text-(--text-secondary)">Pick the first and last date. The first can't come after the last.</p> : null}
+      {custom && !ready ? <p className="m-0 mt-4 t-body text-(--text-secondary)">Pick the first and last date. The first can't come after the last.</p> : null}
       {report.isError ? (
         <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={unknown ? "We can't find that report." : report.error.message} onRetry={unknown ? undefined : () => void report.refetch()} />
@@ -107,8 +107,8 @@ export function ReportPage(): ReactElement {
             {table
               ? table.facts.map((f) => (
                   <Card key={f.label} className="p-4">
-                    <p className="m-0 t-subhead text-(--text-secondary)">{f.label}</p>
-                    <p className="m-0 mt-1 t-stat tabular">{formatCell(f.value, f.type)}</p>
+                    <p className="m-0 t-small-medium text-(--text-secondary)">{f.label}</p>
+                    <p className="m-0 mt-1 t-display tabular">{formatCell(f.value, f.type)}</p>
                   </Card>
                 ))
               : [0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
@@ -123,7 +123,7 @@ export function ReportPage(): ReactElement {
             {table && table.rows.length === 0 ? <EmptyState icon="chart" title="Nothing to show" text="Nothing matches these dates and filters. Try a wider period." /> : null}
             {table && table.rows.length > 0 ? <DataTable cards caption={table.title} columns={columnsOf(table)} rows={rows} rowKey={(r) => String(rows.indexOf(r))} rowClass={(r) => (r.total ? "bg-(--bg-sunken)" : "")} /> : null}
             {table && table.total > showing ? (
-              <p className="m-0 border-t border-(--border-subtle) px-4 py-3 t-footnote text-(--text-secondary)">{`Showing the first ${showing} of ${table.total} rows. The downloaded file has all of them.`}</p>
+              <p className="m-0 border-t border-(--border-subtle) px-4 py-3 t-caption text-(--text-secondary)">{`Showing the first ${showing} of ${table.total} rows. The downloaded file has all of them.`}</p>
             ) : null}
           </Card>
         </>

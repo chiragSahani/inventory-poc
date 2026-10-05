@@ -145,7 +145,7 @@ export function CameraView({ onCode, onStop, variant = "card" }: CameraViewProps
           </div>
         ) : null}
         {viewfinder}
-        <p className="absolute inset-x-0 bottom-4 m-0 text-center t-callout font-semibold text-(--text-inverse)">
+        <p className="absolute inset-x-0 bottom-4 m-0 text-center t-body-medium text-(--text-inverse)">
           Point at a part label
         </p>
       </div>
@@ -192,7 +192,7 @@ function problemAlert(status: Status, onStop?: () => void): ReactElement | null 
         message="Camera is blocked. Allow it in your browser settings, or use the handheld scanner."
         actions={
           <>
-            <a href={HELP_URL} target="_blank" rel="noopener noreferrer" className="t-callout font-semibold text-(--warning-fg)">
+            <a href={HELP_URL} target="_blank" rel="noopener noreferrer" className="t-body-medium text-(--warning-fg)">
               How to allow
             </a>
             {close}

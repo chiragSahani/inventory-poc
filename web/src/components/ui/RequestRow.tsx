@@ -70,12 +70,12 @@ export function RequestRow({
     <li className={rowClass}>
       <Avatar name={mechanic} />
       <div className="min-w-0 flex-1">
-        <p className="m-0 t-body font-semibold text-(--text-primary)">{partName}</p>
-        <p className="m-0 t-subhead text-(--text-secondary)">
+        <p className="m-0 t-body-medium text-(--text-primary)">{partName}</p>
+        <p className="m-0 t-small-medium text-(--text-secondary)">
           {mechanic} · {when}
         </p>
       </div>
-      <span className="t-panel font-bold tabular text-(--text-primary)">
+      <span className="t-h3 font-semibold tabular text-(--text-primary)">
         <span aria-hidden="true">×{qty}</span>
         <span className="sr-only">quantity {qty}</span>
       </span>

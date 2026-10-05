@@ -32,20 +32,20 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
       rowHeader: true,
       cell: (v) => (
         <>
-          <Link to={`/vendors/${encodeURIComponent(v.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+          <Link to={`/vendors/${encodeURIComponent(v.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
             {v.name}
           </Link>
-          {v.blacklisted && v.blacklistReason ? <span className="block t-footnote text-(--text-secondary)">{v.blacklistReason}</span> : null}
+          {v.blacklisted && v.blacklistReason ? <span className="block t-caption text-(--text-secondary)">{v.blacklistReason}</span> : null}
         </>
       ),
     },
-    { id: "contact", header: "Contact", cell: (v) => <span className="t-callout">{v.contactName ?? v.waPhone ?? "—"}</span> },
+    { id: "contact", header: "Contact", cell: (v) => <span className="t-body">{v.contactName ?? v.waPhone ?? "—"}</span> },
     {
       id: "parts",
       header: "Parts",
       align: "right",
       cell: (v) => (
-        <Link to={`/parts?vendor=${v.id}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline" aria-label={`${formatNumber(v.partCount ?? 0)} parts from ${v.name}`}>
+        <Link to={`/parts?vendor=${v.id}`} className="t-body-medium text-(--text-brand) no-underline hover:underline" aria-label={`${formatNumber(v.partCount ?? 0)} parts from ${v.name}`}>
           {formatNumber(v.partCount ?? 0)}
         </Link>
       ),
@@ -54,20 +54,20 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
       id: "open",
       header: "Open orders",
       align: "right",
-      cell: (v) => <span className="tabular t-callout">{formatNumber(v.stats?.openOrders ?? 0)}</span>,
+      cell: (v) => <span className="tabular t-body">{formatNumber(v.stats?.openOrders ?? 0)}</span>,
     },
     {
       id: "lead",
       header: "Lead time",
       align: "right",
-      cell: (v) => <span className="tabular t-callout">{v.stats?.avgLeadDays != null ? `${v.stats.avgLeadDays} days` : `${v.leadDays} days (usual)`}</span>,
+      cell: (v) => <span className="tabular t-body">{v.stats?.avgLeadDays != null ? `${v.stats.avgLeadDays} days` : `${v.leadDays} days (usual)`}</span>,
     },
-    { id: "ontime", header: "On time", align: "right", cell: (v) => <span className="tabular t-callout">{v.stats?.onTimePct != null ? `${v.stats.onTimePct}%` : "—"}</span> },
+    { id: "ontime", header: "On time", align: "right", cell: (v) => <span className="tabular t-body">{v.stats?.onTimePct != null ? `${v.stats.onTimePct}%` : "—"}</span> },
     {
       id: "spend",
       header: "Spend this year",
       align: "right",
-      cell: (v) => <span className="tabular t-callout">{v.stats && v.stats.spendThisYear > 0 ? formatRupees(v.stats.spendThisYear) : "—"}</span>,
+      cell: (v) => <span className="tabular t-body">{v.stats && v.stats.spendThisYear > 0 ? formatRupees(v.stats.spendThisYear) : "—"}</span>,
     },
     {
       id: "status",

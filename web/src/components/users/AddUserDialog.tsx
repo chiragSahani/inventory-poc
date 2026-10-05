@@ -58,7 +58,7 @@ export function AddUserDialog({ onClose }: { onClose: () => void }): ReactElemen
   return (
     <Dialog open onClose={onClose} title="Add user">
       <form ref={form} noValidate onSubmit={submit} className="mt-2 grid gap-5">
-        <p className="m-0 t-callout text-(--text-secondary)">They get an email with a link to set their password.</p>
+        <p className="m-0 t-body text-(--text-secondary)">They get an email with a link to set their password.</p>
         {failed ? <Alert bare message={invite.error.message} /> : null}
         <TextField
           label="Full name"
@@ -80,7 +80,7 @@ export function AddUserDialog({ onClose }: { onClose: () => void }): ReactElemen
           onChange={(e) => setEmail(e.target.value)}
         />
         <div>
-          <p className="m-0 mb-1 t-subhead text-(--text-secondary)" aria-hidden="true">
+          <p className="m-0 mb-1 t-small-medium text-(--text-secondary)" aria-hidden="true">
             Role
           </p>
           <SegmentedControl

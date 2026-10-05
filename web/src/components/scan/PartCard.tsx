@@ -182,7 +182,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
       <Button size="lg" className="w-full" loading={saving} disabled={!ready} onClick={onConfirm}>
         {confirmLabel(mode ?? "receive", qty, name)}
       </Button>
-      <p className="m-0 t-footnote text-(--text-secondary)">Press Ctrl+Enter or Cmd+Enter to confirm.</p>
+      <p className="m-0 t-caption text-(--text-secondary)">Press Ctrl+Enter or Cmd+Enter to confirm.</p>
     </div>
   );
   const action = notice ?? form;
@@ -191,8 +191,8 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="m-0 t-empty text-(--text-primary)">{part.name}</h2>
-          <p className="m-0 mt-1 t-callout text-(--text-secondary)">
+          <h2 className="m-0 t-h2 text-(--text-primary)">{part.name}</h2>
+          <p className="m-0 mt-1 t-body text-(--text-secondary)">
             <span className="t-mono">{part.sku}</span>
             {part.rack ? ` · Rack ${part.rack}` : ""}
           </p>
@@ -202,11 +202,11 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
 
       <div className="mt-6 flex items-end justify-between gap-4">
         <div>
-          <p className="m-0 t-subhead text-(--text-secondary)">On hand</p>
-          <p className="m-0 t-numeral text-(--text-primary)">{formatNumber(part.onHand)}</p>
+          <p className="m-0 t-small-medium text-(--text-secondary)">On hand</p>
+          <p className="m-0 t-display text-(--text-primary)">{formatNumber(part.onHand)}</p>
         </div>
         {reorderAt === null ? null : (
-          <p className="m-0 t-subhead text-(--text-secondary)">Reorder at {formatNumber(reorderAt)}</p>
+          <p className="m-0 t-small-medium text-(--text-secondary)">Reorder at {formatNumber(reorderAt)}</p>
         )}
       </div>
       {reorderAt === null ? null : (

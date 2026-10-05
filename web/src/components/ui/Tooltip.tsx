@@ -6,6 +6,8 @@ interface TooltipProps {
   /** When false the tooltip never shows, e.g. a label that is already visible. */
   enabled?: boolean;
   className?: string;
+  /** Beside the trigger by default; "below" sits under it with its right edge on the trigger's, for the last card in a row. */
+  side?: "right" | "below";
   children: ReactNode;
 }
 
@@ -14,7 +16,7 @@ const LEAVE_MS = 120;
 
 // To the right of its trigger. Hover shows it after 300ms, keyboard focus at once; Escape closes it,
 // and it stays open while the pointer is on it (WCAG 1.4.13).
-export function Tooltip({ label, enabled = true, className = "", children }: TooltipProps): ReactElement {
+export function Tooltip({ label, enabled = true, className = "", side = "right", children }: TooltipProps): ReactElement {
   const trigger = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const [spot, setSpot] = useState<{ top: number; left: number } | null>(null);
@@ -23,7 +25,8 @@ export function Tooltip({ label, enabled = true, className = "", children }: Too
   const show = (): void => {
     clear();
     const box = trigger.current?.getBoundingClientRect();
-    if (box) setSpot({ top: box.top + box.height / 2, left: box.right + 8 });
+    if (!box) return;
+    setSpot(side === "below" ? { top: box.bottom + 8, left: box.right } : { top: box.top + box.height / 2, left: box.right + 8 });
   };
   const hide = (): void => {
     clear();
@@ -66,7 +69,7 @@ export function Tooltip({ label, enabled = true, className = "", children }: Too
               onPointerEnter={clear}
               onPointerLeave={hideSoon}
               style={{ top: spot.top, left: spot.left }}
-              className="fixed z-[60] -translate-y-1/2 whitespace-nowrap rounded-(--radius-lg) bg-(--bg-inverse) px-3 py-1.5 t-subhead text-(--text-inverse) shadow-e2"
+              className={`fixed z-[60] rounded-(--radius-lg) bg-(--bg-inverse) px-3 py-1.5 t-small-medium text-(--text-inverse) shadow-e2 ${side === "below" ? "w-max max-w-64 -translate-x-full" : "-translate-y-1/2 whitespace-nowrap"}`}
             >
               {label}
             </div>,

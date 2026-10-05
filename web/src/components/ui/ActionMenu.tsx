@@ -138,7 +138,7 @@ export function ActionMenu({ label, items, button, icon = "more", iconClassName 
                       close(false);
                       item.onSelect();
                     }}
-                    className={`flex min-h-(--control-md) w-full cursor-pointer items-center gap-3 rounded-(--radius-md) border-0 bg-transparent px-3 text-left font-[inherit] t-callout hover:bg-(--bg-hover) focus-visible:bg-(--bg-hover) ${item.danger ? "text-(--danger-fg)" : "text-(--text-primary)"}`}
+                    className={`flex min-h-(--control-md) w-full cursor-pointer items-center gap-3 rounded-(--radius-md) border-0 bg-transparent px-3 text-left font-[inherit] t-body hover:bg-(--bg-hover) focus-visible:bg-(--bg-hover) ${item.danger ? "text-(--danger-fg)" : "text-(--text-primary)"}`}
                   >
                     <Icon name={item.icon} size={18} />
                     {item.label}

@@ -69,7 +69,7 @@ export function ProfileHeader({ profile, onPhotoChanged }: ProfileHeaderProps): 
           <span
             role="img"
             aria-label={profile.name}
-            className="grid size-18 place-items-center overflow-hidden rounded-full bg-(--bg-subtle) text-[24px] font-semibold text-(--text-primary) shadow-e1 ring-4 ring-(--bg-surface) min-[900px]:size-24 min-[900px]:text-[32px]"
+            className="grid size-18 place-items-center overflow-hidden rounded-full bg-(--bg-subtle) t-h1 text-(--text-primary) shadow-e1 ring-4 ring-(--bg-surface) min-[900px]:size-24"
           >
             {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <span aria-hidden="true">{initials(profile.name)}</span>}
           </span>
@@ -84,11 +84,11 @@ export function ProfileHeader({ profile, onPhotoChanged }: ProfileHeaderProps): 
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={choose} />
         </div>
         <div className="min-w-0 flex-1 pt-3">
-          <h2 className="m-0 truncate text-[20px] leading-7 font-semibold text-(--text-primary)">{profile.name}</h2>
-          <p className="m-0 t-callout text-(--text-secondary)">{profile.email ?? "No email"}</p>
+          <h2 className="m-0 truncate t-h2 text-(--text-primary)">{profile.name}</h2>
+          <p className="m-0 t-body text-(--text-secondary)">{profile.email ?? "No email"}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <Badge tone={profile.role === "admin" ? "brand" : "neutral"}>{ROLE_LABEL[profile.role]}</Badge>
-            <span className="t-footnote text-(--text-secondary)">Member since {memberSince(profile.joinedAt)}</span>
+            <span className="t-caption text-(--text-secondary)">Member since {memberSince(profile.joinedAt)}</span>
           </div>
         </div>
       </div>

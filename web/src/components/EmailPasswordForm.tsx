@@ -69,21 +69,21 @@ export function EmailPasswordForm({ onSignedIn }: { onSignedIn: (s: Session) => 
     <section aria-labelledby="signin-title">
       <h1
         id="signin-title"
-        className="m-0 text-center text-[28px] font-semibold leading-[1.1] tracking-[-0.026em] text-ink"
+        className="m-0 text-center t-display text-ink"
       >
         Welcome back
       </h1>
-      <p className="m-0 mt-2 text-center text-[14px] font-semibold text-brand-text">
+      <p className="m-0 mt-2 text-center t-body-medium text-brand-text">
         Spare Parts Inventory Management
       </p>
-      <p className="m-0 mt-2 text-center text-[14px] leading-[1.5] text-ink-muted">
+      <p className="m-0 mt-2 text-center t-body text-ink-muted">
         Sign in to securely manage stock, inventory transactions, and warehouse operations.
       </p>
       <form noValidate onSubmit={submit} className="mt-8">
         {showBanner ? (
           <p
             role="alert"
-            className="m-0 mb-6 flex gap-2 rounded-[12px] bg-danger-bg px-4 py-3 text-[14px] leading-5 text-danger-text"
+            className="m-0 mb-6 flex gap-2 rounded-[12px] bg-danger-bg px-4 py-3 t-body text-danger-text"
           >
             <AlertIcon />
             {bannerText(failure)}
@@ -130,7 +130,7 @@ export function EmailPasswordForm({ onSignedIn }: { onSignedIn: (s: Session) => 
               <button
                 type="button"
                 onClick={() => setForgot(true)}
-                className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[13px] font-medium text-ink-muted hover:text-brand-text hover:underline"
+                className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] t-small font-medium text-ink-muted hover:text-brand-text hover:underline"
               >
                 Forgot password?
               </button>
@@ -140,7 +140,7 @@ export function EmailPasswordForm({ onSignedIn }: { onSignedIn: (s: Session) => 
         {forgot ? (
           <p
             role="status"
-            className="m-0 mt-5 rounded-[12px] bg-sidebar px-4 py-3 text-center text-[14px] leading-5 text-ink"
+            className="m-0 mt-5 rounded-[12px] bg-sidebar px-4 py-3 text-center t-body text-ink"
           >
             Ask your admin to reset your password.
           </p>

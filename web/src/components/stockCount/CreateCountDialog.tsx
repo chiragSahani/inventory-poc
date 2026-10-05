@@ -86,7 +86,7 @@ function Form({ abc, onClose, onQueue }: Props): ReactElement {
           onChange={setValue}
         />
       ) : null}
-      {type === "random" ? <p className="m-0 t-callout text-(--text-secondary)">Twenty parts are picked at random. Good for a quick spot check.</p> : null}
+      {type === "random" ? <p className="m-0 t-body text-(--text-secondary)">Twenty parts are picked at random. Good for a quick spot check.</p> : null}
       {problem ? <Alert bare message={problem} /> : null}
       <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>

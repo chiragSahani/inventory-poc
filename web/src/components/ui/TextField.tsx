@@ -33,7 +33,7 @@ export function TextField({
   const note = error ?? hint;
   return (
     <div className={className}>
-      <label htmlFor={id} className="block t-subhead text-(--text-secondary)">
+      <label htmlFor={id} className="block t-small-medium text-(--text-secondary)">
         {label}
         {requiredMark ? (
           <span aria-hidden="true" className="text-(--text-brand)">
@@ -48,12 +48,12 @@ export function TextField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? noteId : undefined}
-          className={`block w-full rounded-(--radius-lg) border bg-(--bg-surface) ${FIELD_FOCUS} text-(--text-primary) placeholder:text-(--text-secondary) disabled:bg-(--bg-muted) disabled:text-(--text-disabled) read-only:bg-(--bg-sunken) ${adornStart ? "pl-12" : "pl-3"} ${adornEnd ? "pr-12" : "pr-3"} ${size === "lg" ? "min-h-(--control-lg) t-panel" : "min-h-(--control-md) t-body"} ${mono ? "t-mono" : "font-[inherit]"} ${error ? "border-(--danger-fg)" : "border-(--border-strong)"}`}
+          className={`block w-full rounded-(--radius-lg) border bg-(--bg-surface) ${FIELD_FOCUS} text-(--text-primary) placeholder:text-(--text-secondary) disabled:bg-(--bg-muted) disabled:text-(--text-disabled) read-only:bg-(--bg-sunken) ${adornStart ? "pl-12" : "pl-3"} ${adornEnd ? "pr-12" : "pr-3"} ${size === "lg" ? "min-h-(--control-lg) t-h3" : "min-h-(--control-md) t-body"} ${mono ? "t-mono" : "font-[inherit]"} ${error ? "border-(--danger-fg)" : "border-(--border-strong)"}`}
         />
         {adornEnd ? <span className="absolute inset-y-0 right-0 grid place-items-center">{adornEnd}</span> : null}
       </div>
       {note ? (
-        <p id={noteId} className={`m-0 mt-1 t-footnote ${error ? "text-(--danger-fg)" : "text-(--text-secondary)"}`}>
+        <p id={noteId} className={`m-0 mt-1 t-caption ${error ? "text-(--danger-fg)" : "text-(--text-secondary)"}`}>
           {note}
         </p>
       ) : null}

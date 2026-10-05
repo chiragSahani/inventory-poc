@@ -16,13 +16,13 @@ function Activity({ session, now }: { session: Session; now: number }): ReactEle
   const active = session.current || now - new Date(session.lastActiveAt).getTime() < ACTIVE_MS;
   if (active) {
     return (
-      <span className="inline-flex items-center gap-1 t-footnote text-(--success-fg)">
+      <span className="inline-flex items-center gap-1 t-caption text-(--success-fg)">
         <span aria-hidden="true" className="size-2 rounded-full bg-(--success-fg)" />
         Active now
       </span>
     );
   }
-  return <span className="t-footnote text-(--text-secondary)">Last active {whenOf(session.lastActiveAt)}</span>;
+  return <span className="t-caption text-(--text-secondary)">Last active {whenOf(session.lastActiveAt)}</span>;
 }
 
 export function SessionsCard({ sessions }: { sessions: Session[] }): ReactElement {
@@ -72,13 +72,13 @@ export function SessionsCard({ sessions }: { sessions: Session[] }): ReactElemen
               <Icon name={s.kind === "mobile" ? "phone" : "desktop"} size={22} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="m-0 flex flex-wrap items-center gap-2 t-callout font-semibold text-(--text-primary)">
+              <p className="m-0 flex flex-wrap items-center gap-2 t-body-medium text-(--text-primary)">
                 {s.device}
                 {s.current ? <Badge tone="info">This device</Badge> : null}
               </p>
               <p className="m-0 flex flex-wrap items-center gap-x-2">
                 <Activity session={s} now={now} />
-                {s.ip ? <span className="t-footnote t-mono text-(--text-secondary)">{s.ip}</span> : null}
+                {s.ip ? <span className="t-caption t-mono text-(--text-secondary)">{s.ip}</span> : null}
               </p>
             </div>
             {s.current ? null : (
@@ -88,7 +88,7 @@ export function SessionsCard({ sessions }: { sessions: Session[] }): ReactElemen
             )}
           </li>
         ))}
-        {sessions.length === 0 ? <li className="py-3 t-callout text-(--text-secondary)">No devices are signed in.</li> : null}
+        {sessions.length === 0 ? <li className="py-3 t-body text-(--text-secondary)">No devices are signed in.</li> : null}
       </ul>
     </SectionCard>
   );

@@ -33,7 +33,7 @@ const TONES: Record<ReturnType<typeof stockLevel>, MeterTone> = { ok: "success",
 export function LabelStatus({ part }: { part: Part }): ReactElement {
   if (part.printedAt) {
     return (
-      <span className="inline-flex items-center gap-1 t-subhead text-(--text-secondary)">
+      <span className="inline-flex items-center gap-1 t-small-medium text-(--text-secondary)">
         <Icon name="check" size={16} className="text-(--success-fg)" />
         Printed
       </span>
@@ -55,7 +55,7 @@ export function OnHand({ part }: { part: Part }): ReactElement {
       <span className="w-16">
         <Meter value={part.onHand} max={max} tone={TONES[level]} label={`Stock level for ${part.name}`} />
       </span>
-      <span className="min-w-10 text-right t-callout font-semibold tabular">{formatNumber(part.onHand)}</span>
+      <span className="min-w-10 text-right t-body-medium tabular">{formatNumber(part.onHand)}</span>
     </span>
   );
 }
@@ -86,16 +86,16 @@ export function columnsFor(ctx: PartsContext): Column<Part>[] {
       ...sortable("name"),
       cell: (p) => (
         <>
-          <Link to={`/parts/${encodeURIComponent(p.sku)}`} className="t-callout font-semibold text-(--text-primary) no-underline hover:underline">
+          <Link to={`/parts/${encodeURIComponent(p.sku)}`} className="t-body-medium text-(--text-primary) no-underline hover:underline">
             {p.name}
           </Link>
-          {p.partNo ? <span className="block t-footnote t-mono text-(--text-secondary)">{p.partNo}</span> : null}
+          {p.partNo ? <span className="block t-caption t-mono text-(--text-secondary)">{p.partNo}</span> : null}
         </>
       ),
     },
-    { id: "code", header: "Code", ...sortable("code"), cell: (p) => <span className="t-footnote t-mono">{p.sku}</span> },
-    { id: "category", header: "Category", ...sortable("category"), cell: (p) => <span className="t-callout">{p.category ?? "—"}</span> },
-    { id: "rack", header: "Rack", cell: (p) => <span className="t-footnote t-mono">{p.rack ?? "—"}</span> },
+    { id: "code", header: "Code", ...sortable("code"), cell: (p) => <span className="t-caption t-mono">{p.sku}</span> },
+    { id: "category", header: "Category", ...sortable("category"), cell: (p) => <span className="t-body">{p.category ?? "—"}</span> },
+    { id: "rack", header: "Rack", cell: (p) => <span className="t-caption t-mono">{p.rack ?? "—"}</span> },
     { id: "onHand", header: "On hand", align: "right", ...sortable("onHand"), cell: (p) => <OnHand part={p} /> },
     { id: "stock", header: "Stock", ...sortable("stock"), cell: (p) => <StockBadge onHand={p.onHand} reorderAt={reorderAt(p)} /> },
     { id: "label", header: "Label", ...sortable("label"), cell: (p) => <LabelStatus part={p} /> },

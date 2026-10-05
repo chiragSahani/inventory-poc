@@ -21,7 +21,7 @@ interface BadgeProps {
 export function Badge({ tone = "neutral", icon, children }: BadgeProps): ReactElement {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-(--radius-md) px-2 t-subhead ${tones[tone]}`}
+      className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-(--radius-md) px-2 t-small-medium ${tones[tone]}`}
     >
       {icon ? <Icon name={icon} size={14} /> : null}
       {children}

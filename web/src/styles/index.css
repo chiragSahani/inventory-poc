@@ -75,10 +75,12 @@
     min-height: 100dvh;
   }
   body {
-    font-family: var(--font);
-    color: var(--label);
+    font: var(--text-body);
+    color: var(--text-primary);
     background: var(--stage);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv05" 0, "ss02" 0;
     font-variant-numeric: tabular-nums;
   }
   /* One place for the pointer rules. Hand cursor on whatever acts, arrow on text, a text cursor in fields.
@@ -180,16 +182,17 @@
 
 /* Type roles from tokens.css. Components use these classes, never raw sizes. */
 @layer components {
-  .t-title { font: var(--text-title); letter-spacing: var(--tracking-title); }
-  .t-stat { font: var(--text-stat); font-variant-numeric: tabular-nums; }
-  .t-panel { font: var(--text-panel); }
+  .t-display { font: var(--text-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+  .t-h1 { font: var(--text-h1); letter-spacing: var(--tracking-h1); }
+  .t-h2 { font: var(--text-h2); letter-spacing: var(--tracking-h2); }
+  .t-h3 { font: var(--text-h3); }
   .t-body { font: var(--text-body); }
-  .t-callout { font: var(--text-callout); }
-  .t-subhead { font: var(--text-subhead); }
-  .t-footnote { font: var(--text-footnote); }
-  .t-numeral { font: var(--text-numeral); font-variant-numeric: tabular-nums; }
-  .t-empty { font: var(--text-empty); }
-  .t-overline { font: 600 11px/16px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+  .t-body-medium { font: var(--text-body-medium); }
+  .t-small { font: var(--text-small); }
+  .t-small-medium { font: var(--text-small-medium); }
+  .t-caption { font: var(--text-caption); }
+  .t-caption-medium { font: var(--text-caption-medium); }
+  .t-overline { font: var(--text-overline); letter-spacing: var(--tracking-overline); text-transform: uppercase; }
   .t-mono { font-family: var(--font-mono); }
   .tabular { font-variant-numeric: tabular-nums; }
 
@@ -293,7 +296,7 @@
   }
   select option:checked {
     background: var(--bg-selected);
-    font-weight: 600;
+    font: var(--text-body-medium);
   }
   select option::checkmark {
     order: 1;

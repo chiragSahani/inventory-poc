@@ -8,7 +8,7 @@ export function FormCard({ title, hint, children }: { title: string; hint?: stri
       <h2 id={id} className="m-0 t-headline text-(--text-primary)">
         {title}
       </h2>
-      {hint ? <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{hint}</p> : null}
+      {hint ? <p className="m-0 mt-1 t-caption text-(--text-secondary)">{hint}</p> : null}
       <div className="mt-4 grid gap-4">{children}</div>
     </Card>
   );

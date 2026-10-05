@@ -58,7 +58,7 @@ export function Sheet({ title, onClose, children }: Props): ReactElement {
         className="fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col rounded-t-[20px] border-[0.5px] border-hair bg-fill shadow-soft outline-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[460px] md:rounded-l-[20px] md:rounded-tr-none"
       >
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
-          <h2 className="m-0 text-[20px] font-semibold tracking-[-0.02em]">{title}</h2>
+          <h2 className="m-0 t-h2">{title}</h2>
           <button
             type="button"
             onClick={close}

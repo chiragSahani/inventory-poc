@@ -26,12 +26,12 @@ export function ChipInput({ label, hint, value, onChange, max = 30 }: ChipInputP
   };
   return (
     <div>
-      <label htmlFor={id} className="block t-subhead text-(--text-secondary)">
+      <label htmlFor={id} className="block t-small-medium text-(--text-secondary)">
         {label}
       </label>
       <div className="mt-1 flex min-h-(--control-md) flex-wrap items-center gap-2 rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) px-2 py-1.5">
         {value.map((v) => (
-          <span key={v} className="inline-flex items-center gap-1 rounded-full bg-(--bg-muted) py-0.5 pr-1 pl-3 t-callout">
+          <span key={v} className="inline-flex items-center gap-1 rounded-full bg-(--bg-muted) py-0.5 pr-1 pl-3 t-body">
             {v}
             <button
               type="button"
@@ -54,7 +54,7 @@ export function ChipInput({ label, hint, value, onChange, max = 30 }: ChipInputP
           className="min-h-8 min-w-32 flex-1 border-0 bg-transparent px-1 font-[inherit] t-body text-(--text-primary) outline-offset-4"
         />
       </div>
-      <p id={`${id}-note`} className="m-0 mt-1 t-footnote text-(--text-secondary)">
+      <p id={`${id}-note`} className="m-0 mt-1 t-caption text-(--text-secondary)">
         {hint ?? "Press Enter after each one."}
       </p>
     </div>

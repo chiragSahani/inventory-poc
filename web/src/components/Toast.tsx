@@ -29,7 +29,7 @@ function Bubble({ text }: { text: string }): ReactElement {
       <div
         ref={ref}
         role="status"
-        className="rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-on-primary shadow-soft"
+        className="rounded-full bg-ink px-4 py-2.5 t-body font-medium text-on-primary shadow-soft"
       >
         {text}
       </div>

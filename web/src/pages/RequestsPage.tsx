@@ -156,7 +156,7 @@ export function RequestsPage(): ReactElement {
   return (
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
       <header>
-        <h1 className="m-0 t-title text-(--text-primary)">Requests</h1>
+        <h1 className="m-0 t-h1 text-(--text-primary)">Requests</h1>
         <p className="m-0 mt-1 t-body text-(--text-secondary)">{subtitle(waiting, summary?.oldestPendingAt)}</p>
       </header>
 
@@ -215,7 +215,7 @@ export function RequestsPage(): ReactElement {
           <div aria-live="polite">
             {selected.size > 0 ? (
               <div className="flex flex-wrap items-center gap-3 bg-(--bg-selected) px-4 py-2">
-                <p className="m-0 t-callout font-semibold text-(--text-primary)">{selected.size} selected</p>
+                <p className="m-0 t-body-medium text-(--text-primary)">{selected.size} selected</p>
                 <Button variant="tertiary" size="sm" onClick={() => setSelection(new Set())}>
                   Clear selection
                 </Button>
@@ -247,10 +247,10 @@ export function RequestsPage(): ReactElement {
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) px-4 py-3">
-            <p className="m-0 t-subhead text-(--text-secondary)">
+            <p className="m-0 t-small-medium text-(--text-secondary)">
               {data ? `${data.total} ${params.status === "all" ? "requests" : LABELS[params.status].toLowerCase()}` : ""}
             </p>
-            {params.status === "pending" ? <p className="m-0 t-footnote text-(--text-secondary)">{NOTE}</p> : null}
+            {params.status === "pending" ? <p className="m-0 t-caption text-(--text-secondary)">{NOTE}</p> : null}
             {data ? (
               <Pagination page={params.page} pageSize={PAGE_SIZE} total={data.total} onChange={(page) => change({ page: String(page) })} />
             ) : null}

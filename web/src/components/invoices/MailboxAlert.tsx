@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { timeAgo } from "../../lib/format";
+import { formatRelative } from "../../lib/format";
 import type { InvoiceList } from "../../lib/invoices";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -37,7 +37,7 @@ export function MailboxAlert({ mailbox, checking, onCheck }: MailboxAlertProps):
       />
     );
   }
-  const checked = mailbox.lastCheckedAt ? ` · Last checked ${timeAgo(mailbox.lastCheckedAt)}` : "";
+  const checked = mailbox.lastCheckedAt ? ` · Last checked ${formatRelative(mailbox.lastCheckedAt)}` : "";
   return (
     <Alert
       bare

@@ -104,10 +104,10 @@ export function PasswordCard({ profile, onChanged }: PasswordCardProps): ReactEl
           <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" describedBy="password-rules" />
           <div id="password-rules">
             <Meter value={next === "" ? 0 : VALUE[strength]} max={3} tone={TONE[strength]} label={`Password strength: ${next === "" ? "none yet" : strength}`} />
-            <p className="m-0 mt-1 t-footnote text-(--text-secondary)">{next === "" ? "Strength shows as you type." : `Strength: ${strength}`}</p>
+            <p className="m-0 mt-1 t-caption text-(--text-secondary)">{next === "" ? "Strength shows as you type." : `Strength: ${strength}`}</p>
             <ul className="m-0 mt-2 grid list-none gap-1 p-0">
               {checks.map((c) => (
-                <li key={c.id} className="flex items-center gap-2 t-footnote text-(--text-secondary)">
+                <li key={c.id} className="flex items-center gap-2 t-caption text-(--text-secondary)">
                   <Icon name={c.ok ? "check" : "close"} size={14} className={c.ok ? "text-(--success-fg)" : "text-(--text-disabled)"} />
                   {c.label}
                   <span className="sr-only">{c.ok ? " (done)" : " (not yet)"}</span>
@@ -120,15 +120,15 @@ export function PasswordCard({ profile, onChanged }: PasswordCardProps): ReactEl
 
         <div className="mt-6 flex items-start justify-between gap-4 border-t border-(--border-subtle) pt-4">
           <div className="min-w-0">
-            <p className="m-0 flex items-center gap-2 t-callout font-semibold text-(--text-primary)">
+            <p className="m-0 flex items-center gap-2 t-body-medium text-(--text-primary)">
               Two-step sign-in <Badge>Coming soon</Badge>
             </p>
-            <p className="m-0 mt-1 t-footnote text-(--text-secondary)">Ask for a code sent to your email when signing in on a new device. Recommended for the owner.</p>
+            <p className="m-0 mt-1 t-caption text-(--text-secondary)">Ask for a code sent to your email when signing in on a new device. Recommended for the owner.</p>
           </div>
           <Switch checked={false} disabled onChange={() => undefined} label="Ask for a code when signing in on a new device" />
         </div>
 
-        <p className="m-0 mt-4 t-footnote text-(--text-secondary)">
+        <p className="m-0 mt-4 t-caption text-(--text-secondary)">
           Last sign-in: {profile.signIn ? `${whenOf(profile.signIn.at)} · ${profile.signIn.device}` : "not available for this session"}
         </p>
       </SectionCard>

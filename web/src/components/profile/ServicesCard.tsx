@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "../../lib/http";
-import { timeAgo } from "../../lib/format";
+import { formatRelative } from "../../lib/format";
 import { checkMailbox } from "../../lib/invoices";
 import { LABEL_SIZES, getLabelSize, setLabelSize, type LabelSizeKey } from "../../lib/labelSize";
 import { SERVICES_KEY, isScannerBurst, type Services } from "../../lib/profile";
@@ -30,11 +30,11 @@ function Tile({ icon, name, note, badge, children }: TileProps): ReactElement {
           <Icon name={icon} size={22} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 flex flex-wrap items-center gap-2 t-body font-semibold text-(--text-primary)">
+          <p className="m-0 flex flex-wrap items-center gap-2 t-body-medium text-(--text-primary)">
             {name}
             {badge ? <Badge tone={badge.tone}>{badge.text}</Badge> : null}
           </p>
-          <p className="m-0 t-footnote text-(--text-secondary)">{note}</p>
+          <p className="m-0 t-caption text-(--text-secondary)">{note}</p>
         </div>
       </div>
       {children}
@@ -63,11 +63,11 @@ function MailboxTile({ services, canCheck }: { services: Services["mailbox"]; ca
   });
   return (
     <Tile icon="mail" name="Invoice mailbox" note="Reads supplier invoices and separates tax invoices from proformas." badge={mailboxBadge(services)}>
-      {services.address ? <p className="m-0 t-footnote t-mono break-all text-(--text-primary)">{services.address}</p> : null}
+      {services.address ? <p className="m-0 t-caption t-mono break-all text-(--text-primary)">{services.address}</p> : null}
       {services.configured ? (
-        <p className="m-0 t-footnote text-(--text-secondary)">{services.lastCheckedAt ? `Last checked ${timeAgo(services.lastCheckedAt)}` : "Not checked yet"}</p>
+        <p className="m-0 t-caption text-(--text-secondary)">{services.lastCheckedAt ? `Last checked ${formatRelative(services.lastCheckedAt)}` : "Not checked yet"}</p>
       ) : (
-        <p className="m-0 t-footnote text-(--text-secondary)">The mailbox is set up on the server by whoever installed the app.</p>
+        <p className="m-0 t-caption text-(--text-secondary)">The mailbox is set up on the server by whoever installed the app.</p>
       )}
       {services.error ? <Alert bare tone="warning" message={services.error} /> : null}
       {problem ? <Alert bare message={problem} /> : null}
@@ -124,7 +124,7 @@ function ScannerTile(): ReactElement {
   };
   return (
     <Tile icon="scan" name="Barcode scanner" note="Handheld USB or Bluetooth scanners work like a keyboard: they type the code and press Enter.">
-      <label className="block t-subhead text-(--text-secondary)">
+      <label className="block t-small-medium text-(--text-secondary)">
         Test scanner
         <input
           value={text}
@@ -135,7 +135,7 @@ function ScannerTile(): ReactElement {
           className={`mt-1 block min-h-(--control-md) w-full rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) ${FIELD_FOCUS} px-3 t-mono text-(--text-primary) placeholder:text-(--text-secondary)`}
         />
       </label>
-      <p role="status" className={`m-0 flex min-h-5 items-center gap-1 t-footnote ${result?.burst ? "text-(--success-fg)" : "text-(--text-secondary)"}`}>
+      <p role="status" className={`m-0 flex min-h-5 items-center gap-1 t-caption ${result?.burst ? "text-(--success-fg)" : "text-(--text-secondary)"}`}>
         {result?.burst ? (
           <>
             <Icon name="check" size={14} />
@@ -161,7 +161,7 @@ export function ServicesCard({ services, canCheck, onTestLabel }: ServicesCardPr
       <ul className="m-0 grid list-none gap-4 p-0 min-[760px]:grid-cols-2">
         {services ? <MailboxTile services={services.mailbox} canCheck={canCheck} /> : null}
         <Tile icon="phone" name="WhatsApp alerts" note="Send low-stock alerts and order lists to the owner." badge={{ tone: "neutral", text: "Coming soon" }}>
-          <p className="m-0 t-footnote text-(--text-secondary)">Needs a Meta business account.</p>
+          <p className="m-0 t-caption text-(--text-secondary)">Needs a Meta business account.</p>
         </Tile>
         <PrinterTile onTest={onTestLabel} />
         <ScannerTile />

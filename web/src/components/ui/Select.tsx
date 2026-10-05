@@ -9,8 +9,10 @@ interface SelectProps extends Omit<ComponentProps<"select">, "size" | "onChange"
   placeholder?: string;
   hint?: string;
   error?: string;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 }
+
+const SIZES = { sm: "min-h-8 t-body", md: "min-h-(--control-md) t-body", lg: "min-h-(--control-lg) t-h3" } as const;
 
 export function Select({
   label,
@@ -28,7 +30,7 @@ export function Select({
   const note = error ?? hint;
   return (
     <div className={className}>
-      <label htmlFor={id} className="block t-subhead text-(--text-secondary)">
+      <label htmlFor={id} className="block t-small-medium text-(--text-secondary)">
         {label}
       </label>
       <div className="relative mt-1">
@@ -38,7 +40,7 @@ export function Select({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? noteId : undefined}
-          className={`block w-full cursor-pointer appearance-none rounded-(--radius-lg) border bg-(--bg-surface) pr-10 pl-3 text-(--text-primary) disabled:cursor-not-allowed disabled:bg-(--bg-muted) disabled:text-(--text-disabled) ${FIELD_FOCUS} ${size === "lg" ? "min-h-(--control-lg) t-panel" : "min-h-(--control-md) t-body"} ${error ? "border-(--danger-fg)" : "border-(--border-strong)"}`}
+          className={`block w-full cursor-pointer appearance-none rounded-(--radius-lg) border bg-(--bg-surface) pr-10 pl-3 text-(--text-primary) disabled:cursor-not-allowed disabled:bg-(--bg-muted) disabled:text-(--text-disabled) ${FIELD_FOCUS} ${SIZES[size]} ${error ? "border-(--danger-fg)" : "border-(--border-strong)"}`}
         >
           {placeholder ? <option value="">{placeholder}</option> : null}
           {options.map((o) => (
@@ -50,7 +52,7 @@ export function Select({
         <Icon name="chevronDown" size={18} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-(--text-secondary)" />
       </div>
       {note ? (
-        <p id={noteId} className={`m-0 mt-1 t-footnote ${error ? "text-(--danger-fg)" : "text-(--text-secondary)"}`}>
+        <p id={noteId} className={`m-0 mt-1 t-caption ${error ? "text-(--danger-fg)" : "text-(--text-secondary)"}`}>
           {note}
         </p>
       ) : null}

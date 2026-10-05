@@ -17,10 +17,10 @@ const hintTone = { brand: "text-(--text-brand)", warning: "text-(--warning-fg)",
 export function StatCard({ label, value, hint, tone, href }: StatCardProps): ReactElement {
   const body = (
     <>
-      <p className="m-0 t-subhead text-(--text-secondary)">{label}</p>
-      <p className="m-0 mt-1 t-stat text-(--text-primary)">{formatNumber(value)}</p>
+      <p className="m-0 t-small-medium text-(--text-secondary)">{label}</p>
+      <p className="m-0 mt-1 t-display text-(--text-primary)">{formatNumber(value)}</p>
       <p
-        className={`m-0 mt-1 flex items-center gap-1 t-subhead ${tone ? hintTone[tone] : "text-(--text-secondary)"}`}
+        className={`m-0 mt-1 flex items-center gap-1 t-small-medium ${tone ? hintTone[tone] : "text-(--text-secondary)"}`}
       >
         {tone === "warning" || tone === "danger" ? <Icon name="alert" size={14} /> : null}
         {hint}

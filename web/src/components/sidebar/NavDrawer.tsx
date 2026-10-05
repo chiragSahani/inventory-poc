@@ -55,10 +55,10 @@ export function NavDrawer({ open, onClose, user, counts, onSignOut }: NavDrawerP
         <div className="flex shrink-0 items-center gap-3 border-t border-(--border-subtle) p-3">
           <Avatar name={user.name} small />
           <div className="min-w-0 flex-1">
-            <p title={user.name} className="m-0 truncate text-[13px] leading-5 font-medium">
+            <p title={user.name} className="m-0 truncate t-small font-medium">
               {user.name}
             </p>
-            <p className="m-0 t-footnote text-(--text-tertiary) capitalize">{user.role}</p>
+            <p className="m-0 t-caption text-(--text-tertiary) capitalize">{user.role}</p>
           </div>
           <Button variant="secondary" size="sm" icon="signOut" onClick={onSignOut}>
             Sign out

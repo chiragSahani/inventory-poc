@@ -40,7 +40,7 @@ export function ScanMobile({ scan }: { scan: Scan }): ReactElement {
       className="flex min-h-dvh flex-col pb-[calc(var(--control-lg)+env(safe-area-inset-bottom))]"
     >
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-(--border-subtle) bg-(--bg-surface) pt-[env(safe-area-inset-top)] pr-2 pl-4">
-        <h1 className="m-0 t-panel text-(--text-primary)">Scan</h1>
+        <h1 className="m-0 t-h3 text-(--text-primary)">Scan</h1>
         <Button variant="tertiary" icon="keyboard" onClick={() => setTyping(true)}>
           Type a code instead
         </Button>

@@ -18,7 +18,7 @@ function State({ line, waiting }: { line: CountLine; waiting: boolean }): ReactE
 
 // Each part is a button, so it is reachable by keyboard and a big target on a phone.
 export function LineList({ lines, selectedSku, waiting, onPick }: Props): ReactElement {
-  if (lines.length === 0) return <p className="m-0 p-5 t-callout text-(--text-secondary)">Nothing to show here.</p>;
+  if (lines.length === 0) return <p className="m-0 p-5 t-body text-(--text-secondary)">Nothing to show here.</p>;
   return (
     <ul aria-label="Parts in this count" className="m-0 list-none divide-y divide-(--border-subtle) p-0">
       {lines.map((l) => (
@@ -30,8 +30,8 @@ export function LineList({ lines, selectedSku, waiting, onPick }: Props): ReactE
             className={`flex min-h-(--row-min) w-full cursor-pointer flex-wrap items-center justify-between gap-2 border-0 px-5 py-3 text-left font-[inherit] ${l.sku === selectedSku ? "bg-(--bg-selected)" : "bg-transparent hover:bg-(--bg-hover)"}`}
           >
             <span className="min-w-0">
-              <span className="block t-callout font-semibold text-(--text-primary)">{l.name}</span>
-              <span className="block t-footnote text-(--text-secondary) t-mono">{[l.sku, l.rack, l.bin].filter(Boolean).join(" · ")}</span>
+              <span className="block t-body-medium text-(--text-primary)">{l.name}</span>
+              <span className="block t-caption text-(--text-secondary) t-mono">{[l.sku, l.rack, l.bin].filter(Boolean).join(" · ")}</span>
             </span>
             <State line={l} waiting={waiting.has(l.sku)} />
           </button>

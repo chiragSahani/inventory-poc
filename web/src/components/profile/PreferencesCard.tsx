@@ -18,8 +18,8 @@ function Row({ label, note, saved, children }: { label: string; note?: string; s
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--border-subtle) py-3 last:border-b-0">
       <div className="min-w-0 flex-1 basis-56">
-        <p className="m-0 t-callout font-semibold text-(--text-primary)">{label}</p>
-        {note ? <p className="m-0 t-footnote text-(--text-secondary)">{note}</p> : null}
+        <p className="m-0 t-body-medium text-(--text-primary)">{label}</p>
+        {note ? <p className="m-0 t-caption text-(--text-secondary)">{note}</p> : null}
       </div>
       <div className="flex items-center gap-2">
         {children}

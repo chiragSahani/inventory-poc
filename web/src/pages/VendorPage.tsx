@@ -19,9 +19,9 @@ const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:p
 function Tile({ label, value, hint }: { label: string; value: string; hint: string }): ReactElement {
   return (
     <Card className="p-5">
-      <p className="m-0 t-subhead text-(--text-secondary)">{label}</p>
-      <p className="m-0 mt-1 t-stat text-(--text-primary)">{value}</p>
-      <p className="m-0 mt-1 t-subhead text-(--text-secondary)">{hint}</p>
+      <p className="m-0 t-small-medium text-(--text-secondary)">{label}</p>
+      <p className="m-0 mt-1 t-display text-(--text-primary)">{value}</p>
+      <p className="m-0 mt-1 t-small-medium text-(--text-secondary)">{hint}</p>
     </Card>
   );
 }
@@ -29,7 +29,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint: stri
 function Section({ id, title, children }: { id: string; title: string; children: ReactElement }): ReactElement {
   return (
     <Card as="section" aria-labelledby={id} className="mt-6 overflow-hidden">
-      <h2 id={id} className="m-0 px-5 pt-5 t-panel">
+      <h2 id={id} className="m-0 px-5 pt-5 t-h3">
         {title}
       </h2>
       <div className="mt-2">{children}</div>
@@ -37,7 +37,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-const Empty = ({ text }: { text: string }): ReactElement => <p className="m-0 px-5 pb-5 t-callout text-(--text-secondary)">{text}</p>;
+const Empty = ({ text }: { text: string }): ReactElement => <p className="m-0 px-5 pb-5 t-body text-(--text-secondary)">{text}</p>;
 
 type PartRow = { sku: string; name: string; supplierPartNo?: string; lastCost?: number };
 const partColumns: Column<PartRow>[] = [
@@ -46,13 +46,13 @@ const partColumns: Column<PartRow>[] = [
     header: "Part",
     rowHeader: true,
     cell: (p) => (
-      <Link to={`/parts/${encodeURIComponent(p.sku)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+      <Link to={`/parts/${encodeURIComponent(p.sku)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
         {p.name}
       </Link>
     ),
   },
-  { id: "no", header: "Supplier part no.", cell: (p) => <span className="t-callout t-mono">{p.supplierPartNo ?? "—"}</span> },
-  { id: "cost", header: "Last cost", align: "right", cell: (p) => <span className="tabular t-callout">{p.lastCost === undefined ? "—" : formatRupees(p.lastCost)}</span> },
+  { id: "no", header: "Supplier part no.", cell: (p) => <span className="t-body t-mono">{p.supplierPartNo ?? "—"}</span> },
+  { id: "cost", header: "Last cost", align: "right", cell: (p) => <span className="tabular t-body">{p.lastCost === undefined ? "—" : formatRupees(p.lastCost)}</span> },
 ];
 
 export function VendorPage(): ReactElement {
@@ -62,7 +62,7 @@ export function VendorPage(): ReactElement {
   const query = useQuery(vendorOverviewOptions(id));
   const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const back = (
-    <Link to="/vendors" className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+    <Link to="/vendors" className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
       <Icon name="arrowLeft" size={16} />
       Vendors
     </Link>
@@ -73,7 +73,7 @@ export function VendorPage(): ReactElement {
     return (
       <main id="main" tabIndex={-1} className={MAIN}>
         {back}
-        <h1 className="m-0 mt-2 t-title">{missing ? "Vendor not found" : "Couldn't load this vendor"}</h1>
+        <h1 className="m-0 mt-2 t-h1">{missing ? "Vendor not found" : "Couldn't load this vendor"}</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={missing ? "We can't find that vendor." : query.error.message} onRetry={missing ? undefined : () => void query.refetch()} />
         </div>
@@ -105,7 +105,7 @@ export function VendorPage(): ReactElement {
     <main id="main" tabIndex={-1} className={MAIN}>
       {back}
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <h1 className="m-0 flex flex-wrap items-center gap-3 t-title text-(--text-primary)">
+        <h1 className="m-0 flex flex-wrap items-center gap-3 t-h1 text-(--text-primary)">
           {v.name}
           {v.blacklisted ? <Badge tone="danger" icon="alert">Blacklisted</Badge> : null}
         </h1>
@@ -125,14 +125,14 @@ export function VendorPage(): ReactElement {
       </div>
 
       <Card as="section" aria-labelledby="vendor-contact" className="mt-6 p-5">
-        <h2 id="vendor-contact" className="m-0 t-panel">
+        <h2 id="vendor-contact" className="m-0 t-h3">
           Contact
         </h2>
         <dl className="m-0 mt-3 grid grid-cols-2 gap-x-6 gap-y-3 min-[900px]:grid-cols-3">
           {contact.map(([k, val]) => (
             <div key={k}>
-              <dt className="t-subhead text-(--text-secondary)">{k}</dt>
-              <dd className="m-0 mt-0.5 t-callout font-medium text-(--text-primary)">{val ?? "—"}</dd>
+              <dt className="t-small-medium text-(--text-secondary)">{k}</dt>
+              <dd className="m-0 mt-0.5 t-body font-medium text-(--text-primary)">{val ?? "—"}</dd>
             </div>
           ))}
         </dl>
@@ -151,10 +151,10 @@ export function VendorPage(): ReactElement {
           <ul aria-label="Invoices from this vendor" className="m-0 list-none divide-y divide-(--border-subtle) p-0">
             {data.invoices.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+                <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
                   {i.number}
                 </Link>
-                <span className="t-footnote text-(--text-secondary)">{`${i.type === "proforma" ? "Proforma" : "Tax invoice"} · ${formatDate(i.receivedAt)}`}</span>
+                <span className="t-caption text-(--text-secondary)">{`${i.type === "proforma" ? "Proforma" : "Tax invoice"} · ${formatDate(i.receivedAt)}`}</span>
               </li>
             ))}
           </ul>

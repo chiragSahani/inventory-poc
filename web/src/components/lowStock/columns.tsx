@@ -18,8 +18,8 @@ export interface PickContext {
 function PartCell({ item }: { item: LowStockItem }): ReactElement {
   return (
     <>
-      <span className="block t-body font-semibold text-(--text-primary)">{item.name}</span>
-      <span className="t-mono t-footnote text-(--text-secondary)">{item.partNo ?? item.partId}</span>
+      <span className="block t-body-medium text-(--text-primary)">{item.name}</span>
+      <span className="t-mono t-caption text-(--text-secondary)">{item.partNo ?? item.partId}</span>
     </>
   );
 }
@@ -122,7 +122,7 @@ export const orderedColumns: Column<LowStockItem>[] = [
     id: "orderedAt",
     header: "Ordered",
     cell: (i) => (
-      <span className="t-callout text-(--text-secondary)">{i.orderedAt ? whenOf(i.orderedAt) : "—"}</span>
+      <span className="t-body text-(--text-secondary)">{i.orderedAt ? whenOf(i.orderedAt) : "—"}</span>
     ),
   },
   stock,

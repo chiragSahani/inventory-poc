@@ -6,7 +6,7 @@ export function SavedMark({ show }: { show: boolean }): ReactElement {
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-1 t-footnote text-(--success-fg) transition-opacity duration-300 ${show ? "opacity-100" : "opacity-0"}`}
+      className={`inline-flex items-center gap-1 t-caption text-(--success-fg) transition-opacity duration-300 ${show ? "opacity-100" : "opacity-0"}`}
     >
       {show ? (
         <>

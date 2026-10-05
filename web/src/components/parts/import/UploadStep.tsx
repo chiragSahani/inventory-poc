@@ -51,11 +51,11 @@ export function UploadStep({ onParsed }: UploadStepProps): ReactElement {
           onChange={(e) => void read(e.target.files?.[0])}
         />
         <Icon name="upload" size={32} className="text-(--text-brand)" />
-        <span className="t-panel">
+        <span className="t-h3">
           {busy ? "Reading your sheet…" : "Drop your Excel sheet here or "}
           {busy ? null : <span className="font-semibold text-(--text-brand) underline">Choose file</span>}
         </span>
-        <span className="t-subhead text-(--text-secondary)">.xlsx, .xls or .csv, up to 10 MB. Nothing is uploaded until you confirm.</span>
+        <span className="t-small-medium text-(--text-secondary)">.xlsx, .xls or .csv, up to 10 MB. Nothing is uploaded until you confirm.</span>
       </label>
       {problem ? (
         <div className="mt-4">

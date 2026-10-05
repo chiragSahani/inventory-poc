@@ -27,7 +27,7 @@ type Ask = "approve" | "cancel" | null;
 
 function Back(): ReactElement {
   return (
-    <Link to="/stock-counts" className="inline-flex min-h-(--control-md) items-center gap-1 t-callout font-semibold text-(--text-brand) no-underline">
+    <Link to="/stock-counts" className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
       <Icon name="arrowLeft" size={16} />
       Stock count
     </Link>
@@ -88,7 +88,7 @@ export function StockCountPage(): ReactElement {
     return (
       <main id="main" tabIndex={-1} className={MAIN}>
         <Back />
-        <h1 className="m-0 mt-2 t-title">{missing ? "Count not found" : "Couldn't load this count"}</h1>
+        <h1 className="m-0 mt-2 t-h1">{missing ? "Count not found" : "Couldn't load this count"}</h1>
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={missing ? "We can't find that stock count." : query.error.message} onRetry={missing ? undefined : () => void query.refetch()} />
         </div>
@@ -155,7 +155,7 @@ export function StockCountPage(): ReactElement {
       <Back />
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 flex flex-wrap items-center gap-3 t-title text-(--text-primary)">
+          <h1 className="m-0 flex flex-wrap items-center gap-3 t-h1 text-(--text-primary)">
             {count.name}
             <Badge tone={{ approved: "success", cancelled: "neutral", open: "info", review: "info" }[count.status] as "success" | "neutral" | "info"}>{STATUS_LABEL[count.status]}</Badge>
           </h1>

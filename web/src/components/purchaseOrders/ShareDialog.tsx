@@ -48,7 +48,7 @@ function ShareBody({ id, onCopied, onClose }: { id: string; onCopied: () => void
       {query.isError ? <Alert bare message={query.error.message} onRetry={() => void query.refetch()} /> : null}
       {query.isPending ? <Skeleton className="h-40 w-full" /> : null}
       {query.data ? (
-        <pre tabIndex={0} aria-label="Message to the vendor" className="m-0 max-h-72 overflow-auto whitespace-pre-wrap rounded-(--radius-md) bg-(--bg-sunken) p-4 font-[inherit] t-callout text-(--text-primary)">
+        <pre tabIndex={0} aria-label="Message to the vendor" className="m-0 max-h-72 overflow-auto whitespace-pre-wrap rounded-(--radius-md) bg-(--bg-sunken) p-4 font-[inherit] t-body text-(--text-primary)">
           {query.data.text}
         </pre>
       ) : null}

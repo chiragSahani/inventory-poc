@@ -45,7 +45,7 @@ export function BasicsCard({ form }: { form: FormApi }): ReactElement {
         <Text form={form} name="brand" label="Brand or manufacturer" />
       </div>
       <div>
-        <label htmlFor="part-description" className="block t-subhead text-(--text-secondary)">
+        <label htmlFor="part-description" className="block t-small-medium text-(--text-secondary)">
           Description
         </label>
         <textarea
@@ -59,7 +59,7 @@ export function BasicsCard({ form }: { form: FormApi }): ReactElement {
           className="mt-1 block w-full rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) px-3 py-2 font-[inherit] t-body text-(--text-primary)"
         />
         {errors.description ? (
-          <p id="part-description-note" className="m-0 mt-1 t-footnote text-(--danger-fg)">
+          <p id="part-description-note" className="m-0 mt-1 t-caption text-(--danger-fg)">
             {errors.description}
           </p>
         ) : null}

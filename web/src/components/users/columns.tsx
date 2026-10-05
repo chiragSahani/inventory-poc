@@ -30,11 +30,11 @@ function NameCell({ user, you }: { user: UserRow; you: boolean }): ReactElement 
     <span className="flex items-center gap-3">
       <Avatar name={user.name} />
       <span className="min-w-0">
-        <span className="block t-body font-semibold text-(--text-primary)">
+        <span className="block t-body-medium text-(--text-primary)">
           {user.name}
           {you ? <span className="font-normal text-(--text-secondary)"> (you)</span> : null}
         </span>
-        <span className="block truncate t-footnote text-(--text-secondary)">{user.email ?? "No email"}</span>
+        <span className="block truncate t-caption text-(--text-secondary)">{user.email ?? "No email"}</span>
       </span>
     </span>
   );
@@ -75,7 +75,7 @@ export function userColumns(ctx: UserRowContext): Column<UserRow>[] {
     {
       id: "lastActive",
       header: "Last active",
-      cell: (u) => <span className="whitespace-nowrap t-callout text-(--text-secondary)">{u.lastActiveAt ? whenOf(u.lastActiveAt) : "Never"}</span>,
+      cell: (u) => <span className="whitespace-nowrap t-body text-(--text-secondary)">{u.lastActiveAt ? whenOf(u.lastActiveAt) : "Never"}</span>,
     },
     { id: "actions", header: "Actions", srHeader: "Actions", align: "right", cell: (u) => <Actions user={u} ctx={ctx} /> },
   ];

@@ -4,7 +4,6 @@ import { INSIGHTS_KEY, acceptSuggestedReorder, partHistoryOptions, type PartInsi
 import { formatDate, formatNumber, formatRupees } from "../../lib/format";
 import { reorderAt, type Part } from "../../lib/parts";
 import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
-import { formatCount } from "../charts/format";
 import { BarSeriesChart, LineSeriesChart } from "../charts/lazy";
 import { CoverNote } from "../dashboard/CoverNote";
 import { useToast } from "../Toast";
@@ -22,10 +21,10 @@ const dateLabel = (iso: string): string => new Date(iso).toLocaleDateString("en-
 function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: string }): ReactElement {
   return (
     <div className="min-w-0">
-      <dt className="t-subhead text-(--text-secondary)">{label}</dt>
+      <dt className="t-small-medium text-(--text-secondary)">{label}</dt>
       <dd className="m-0 mt-1">
-        <span className="t-numeral block">{value}</span>
-        {hint ? <span className="block t-footnote text-(--text-secondary)">{hint}</span> : null}
+        <span className="t-display block">{value}</span>
+        {hint ? <span className="block t-caption text-(--text-secondary)">{hint}</span> : null}
       </dd>
     </div>
   );
@@ -34,7 +33,7 @@ function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: 
 export function StockCard({ part, insight }: { part: Part; insight: PartInsight | undefined }): ReactElement {
   return (
     <Card as="section" aria-labelledby="stock-title" className="p-5">
-      <h2 id="stock-title" className="m-0 t-panel">
+      <h2 id="stock-title" className="m-0 t-h3">
         Stock
       </h2>
       <dl className="m-0 mt-4 grid grid-cols-2 gap-4 min-[600px]:grid-cols-4">
@@ -44,7 +43,7 @@ export function StockCard({ part, insight }: { part: Part; insight: PartInsight 
         <Fact label="Available" value={insight ? formatNumber(insight.available) : formatNumber(part.onHand)} />
       </dl>
       {insight?.avgCost ? (
-        <p className="m-0 mt-4 border-t border-(--border-subtle) pt-3 t-callout text-(--text-secondary)">
+        <p className="m-0 mt-4 border-t border-(--border-subtle) pt-3 t-body text-(--text-secondary)">
           Worth {formatRupees(insight.stockValue)} at an average cost of {formatRupees(insight.avgCost)}.
         </p>
       ) : null}
@@ -71,11 +70,11 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
   if (!insight) {
     return (
       <Card as="section" aria-labelledby="reorder-title" className="p-5">
-        <h2 id="reorder-title" className="m-0 t-panel">
+        <h2 id="reorder-title" className="m-0 t-h3">
           Reorder
         </h2>
         {missing ? (
-          <p className="m-0 mt-3 t-callout text-(--text-secondary)">Usage figures appear after tonight's update, once this part has been issued.</p>
+          <p className="m-0 mt-3 t-body text-(--text-secondary)">Usage figures appear after tonight's update, once this part has been issued.</p>
         ) : (
           <Skeleton className="mt-4 h-24 w-full" />
         )}
@@ -86,7 +85,7 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
   const differs = rp.suggested > 0 && rp.manual !== rp.suggested;
   return (
     <Card as="section" aria-labelledby="reorder-title" className="p-5">
-      <h2 id="reorder-title" className="m-0 t-panel">
+      <h2 id="reorder-title" className="m-0 t-h3">
         Reorder
       </h2>
       {accept.isError ? <Alert bare message={accept.error.message} /> : null}
@@ -99,8 +98,8 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
           Accept suggested level
         </Button>
       ) : null}
-      {differs && !canAccept ? <p className="m-0 mt-3 t-footnote text-(--text-secondary)">Your level stays until the owner or a manager accepts the suggestion.</p> : null}
-      <dl className="m-0 mt-4 grid gap-3 border-t border-(--border-subtle) pt-4 t-callout">
+      {differs && !canAccept ? <p className="m-0 mt-3 t-caption text-(--text-secondary)">Your level stays until the owner or a manager accepts the suggestion.</p> : null}
+      <dl className="m-0 mt-4 grid gap-3 border-t border-(--border-subtle) pt-4 t-body">
         <div className="flex justify-between gap-3">
           <dt className="text-(--text-secondary)">Days of cover</dt>
           <dd className="m-0 text-right">{insight.daysOfCover === null ? "Not used lately" : <CoverNote days={insight.daysOfCover} reason={insight.reasons.cover} />}</dd>
@@ -126,7 +125,7 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
         <Badge tone={insight.abc === "A" ? "brand" : "neutral"}>{`Class ${insight.abc}`}</Badge>
         <Badge tone={insight.movementClass === "dead" ? "warning" : "neutral"}>{MOVE_BADGE[insight.movementClass]}</Badge>
       </div>
-      <p className="m-0 mt-3 t-footnote text-(--text-secondary)">
+      <p className="m-0 mt-3 t-caption text-(--text-secondary)">
         {CLASS_TEXT[insight.abc]}. {MOVE_TEXT[insight.movementClass]}.
       </p>
     </Card>
@@ -141,7 +140,7 @@ export function LevelCard({ sku, level }: { sku: string; level: number }): React
     <ChartCard
       title="Stock level, last 90 days"
       summary={levels.length ? `On hand went from ${levels[0]?.onHand} to ${levels.at(-1)?.onHand}, lowest ${low}. The reorder level is ${level}.` : "No history yet."}
-      table={{ columns: ["Day", "On hand"], rows: levels.filter((_, i) => i % 3 === 2 || i === levels.length - 1).map((l) => [dateLabel(l.date), formatCount(l.onHand)]) }}
+      table={{ columns: ["Day", "On hand"], rows: levels.filter((_, i) => i % 3 === 2 || i === levels.length - 1).map((l) => [dateLabel(l.date), formatNumber(l.onHand)]) }}
       loading={history.isPending}
       height={240}
     >
@@ -159,7 +158,7 @@ export function MechanicCard({ sku }: { sku: string }): ReactElement {
     <ChartCard
       title="Who used it, last 90 days"
       summary={rows.length ? `${rows[0]?.name} used the most, ${rows[0]?.units} units.` : "Nobody has been issued this part."}
-      table={{ columns: ["Customer", "Units"], rows: rows.map((r) => [r.name, formatCount(r.units)]) }}
+      table={{ columns: ["Customer", "Units"], rows: rows.map((r) => [r.name, formatNumber(r.units)]) }}
       loading={history.isPending}
       height={200}
     >
@@ -167,7 +166,7 @@ export function MechanicCard({ sku }: { sku: string }): ReactElement {
         <EmptyState icon="chart" title="No issues yet" text="Once this part is issued, you'll see who it went to." />
       ) : (
         <Suspense fallback={<ChartSkeleton height={200} />}>
-          <BarSeriesChart data={rows.map((r) => ({ label: r.name, current: r.units }))} currentLabel="Units" format={formatCount} tick={formatCount} height={200} />
+          <BarSeriesChart data={rows.map((r) => ({ label: r.name, current: r.units }))} currentLabel="Units" format={formatNumber} tick={formatNumber} height={200} />
         </Suspense>
       )}
     </ChartCard>
@@ -183,15 +182,15 @@ interface CodeCardProps {
 export function CodeCard({ part, canPrint, onPrint }: CodeCardProps): ReactElement {
   return (
     <Card as="section" aria-labelledby="code-title" className="p-5">
-      <h2 id="code-title" className="m-0 t-panel">
+      <h2 id="code-title" className="m-0 t-h3">
         Label
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Qr sku={part.sku} />
         <div className="grid min-w-0 gap-2">
-          <p className="m-0 t-mono t-callout">{part.sku}</p>
-          <p className="m-0 max-w-56 t-footnote text-(--text-secondary)">Stick it on the bin. Scanning it opens this part.</p>
-          <p className="m-0 t-footnote text-(--text-secondary)">{part.printedAt ? `Printed ${formatDate(part.printedAt)}` : "Not printed yet"}</p>
+          <p className="m-0 t-mono t-body">{part.sku}</p>
+          <p className="m-0 max-w-56 t-caption text-(--text-secondary)">Stick it on the bin. Scanning it opens this part.</p>
+          <p className="m-0 t-caption text-(--text-secondary)">{part.printedAt ? `Printed ${formatDate(part.printedAt)}` : "Not printed yet"}</p>
           {canPrint ? (
             <Button variant="secondary" icon="printer" className="justify-self-start" onClick={onPrint}>
               Print label
@@ -226,17 +225,17 @@ export function DetailsCard({ part }: { part: Part }): ReactElement {
   const shown = rows.filter((r): r is [string, string | number] => r[1] !== null && r[1] !== undefined && r[1] !== "");
   return (
     <Card as="section" aria-labelledby="details-title" className="p-5">
-      <h2 id="details-title" className="m-0 t-panel">
+      <h2 id="details-title" className="m-0 t-h3">
         Details
       </h2>
       <dl className="m-0 mt-3 grid">
         {shown.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-b border-(--border-subtle) py-2.5 last:border-b-0">
-            <dt className="t-callout text-(--text-secondary)">{k}</dt>
-            <dd className="m-0 text-right t-callout font-medium">{v}</dd>
+            <dt className="t-body text-(--text-secondary)">{k}</dt>
+            <dd className="m-0 text-right t-body font-medium">{v}</dd>
           </div>
         ))}
-        {shown.length === 0 ? <p className="m-0 t-callout text-(--text-secondary)">No details added yet. Use Edit to add them.</p> : null}
+        {shown.length === 0 ? <p className="m-0 t-body text-(--text-secondary)">No details added yet. Use Edit to add them.</p> : null}
       </dl>
     </Card>
   );
@@ -264,7 +263,7 @@ export function ImagesCard({ part }: { part: Part }): ReactElement | null {
   if (ids.length === 0) return null;
   return (
     <Card as="section" aria-labelledby="pictures-title" className="p-5">
-      <h2 id="pictures-title" className="m-0 t-panel">
+      <h2 id="pictures-title" className="m-0 t-h3">
         Pictures
       </h2>
       <div className="mt-3 grid aspect-4/3 place-items-center overflow-hidden rounded-(--radius-lg) bg-(--bg-sunken)">

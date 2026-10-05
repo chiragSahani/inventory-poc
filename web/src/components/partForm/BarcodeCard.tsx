@@ -35,11 +35,11 @@ export function BarcodeCard({ form, mode, code, printAfter, onPrintAfter }: Prop
         {svg ? (
           <div aria-hidden="true" className="[&>svg]:mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-72" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : (
-          <span className="t-footnote text-(--text-secondary)">The barcode shows once the code is valid.</span>
+          <span className="t-caption text-(--text-secondary)">The barcode shows once the code is valid.</span>
         )}
       </div>
       {mode === "add" ? (
-        <label className="flex min-h-(--control-md) cursor-pointer items-center gap-3 t-callout">
+        <label className="flex min-h-(--control-md) cursor-pointer items-center gap-3 t-body">
           <input type="checkbox" checked={printAfter} onChange={(e) => onPrintAfter(e.target.checked)} className="size-5 cursor-pointer accent-(--action-primary)" />
           Print label after saving
         </label>
