@@ -34,6 +34,8 @@ const invoiceDraftSchema = new Schema(
     media_id: { type: String },
     received_from: { type: String },
     po_id: { type: String },
+    // Every order the invoice covers. po_id stays as the first of them for older records and the mailbox.
+    po_ids: { type: [String], default: undefined },
     status: {
       type: String,
       enum: ["staged", "duplicate", "posted", "rejected"],
@@ -46,6 +48,10 @@ const invoiceDraftSchema = new Schema(
       default: "unknown",
     },
     read_at: { type: Date, default: null },
+    // Set when the lines were read out of the file by the reader, or it tried and could not.
+    auto_read: {
+      type: new Schema({ at: { type: Date, required: true }, lines: { type: Number, default: 0 }, error: { type: String } }, { _id: false }),
+    },
     saved_at: { type: Date },
     replaced_by: { type: String },
     file_id: { type: Schema.Types.ObjectId, ref: "InvoiceFile" },
