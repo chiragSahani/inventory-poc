@@ -3,6 +3,7 @@ export type Role = "admin" | "manager" | "store" | "mechanic" | "supplier";
 export interface AuthUser {
   sub: string;
   role: Role;
+  sid?: string;
 }
 
 export type LoginInput =

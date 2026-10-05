@@ -22,6 +22,26 @@ const appUserSchema = new Schema(
     invite_hash: { type: String, select: false },
     invite_expires_at: { type: Date },
     last_active_at: { type: Date },
+    first_name: { type: String, trim: true },
+    last_name: { type: String, trim: true },
+    job_title: { type: String, trim: true },
+    avatar_id: { type: Types.ObjectId, ref: "PartImage" },
+    preferences: {
+      type: new Schema(
+        {
+          number_format: { type: String, enum: ["indian", "international"], default: "indian" },
+          scan_mode: { type: String, enum: ["issue", "receive"], default: "issue" },
+          sound: { type: Boolean, default: true },
+          sidebar: { type: String, enum: ["remember", "expanded", "collapsed"], default: "remember" },
+          density: { type: String, enum: ["comfortable", "compact"], default: "comfortable" },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
+    // Which events show up in the app for this person. Anything not listed is on.
+    notify_in_app: { type: Map, of: Boolean, default: () => ({}) },
+    daily_summary: { type: String, enum: ["off", "08:00", "18:00"], default: "off" },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
