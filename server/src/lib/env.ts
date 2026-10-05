@@ -23,6 +23,20 @@ const envSchema = z.object({
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .optional(),
   ),
+  // The invoice mailbox (IMAP). Leave the host empty to run without it; invoices then come in through Upload.
+  MAILBOX_HOST: z.preprocess(blankToUndefined, z.string().optional()),
+  MAILBOX_PORT: z.preprocess(blankToUndefined, z.coerce.number().int().positive().default(993)),
+  MAILBOX_USER: z.preprocess(blankToUndefined, z.string().optional()),
+  MAILBOX_PASSWORD: z.preprocess(blankToUndefined, z.string().optional()),
+  MAILBOX_FOLDER: z.string().min(1).default("INBOX"),
+  MAILBOX_POLL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  // A Docling server (docling-serve) that reads invoice lines out of PDFs and photos. Leave the URL empty to run without it.
+  DOCLING_URL: z.preprocess(blankToUndefined, z.string().url().optional()),
+  DOCLING_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  // Mistral OCR (a hosted service: the invoice file is sent to Mistral). Used when no Docling server is set, or when OCR_PROVIDER=mistral.
+  MISTRAL_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  OCR_PROVIDER: z.preprocess(blankToUndefined, z.enum(["docling", "mistral"]).optional()),
+  DOCLING_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(900).default(180),
   INSIGHT_HOUR: z.coerce.number().int().min(0).max(23).default(2),
   SLOW_REQUEST_MS: z.coerce.number().int().min(0).default(1000),
   MONGO_SLOW_MS: z.coerce.number().int().min(0).default(200),
