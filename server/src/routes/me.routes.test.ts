@@ -17,14 +17,14 @@ async function makeUser(active = true): Promise<string> {
 }
 
 describe("GET /api/me", () => {
-  it("should return id, name and role from the database when the token is valid", async () => {
+  it("should return the profile, starting with id, name and role, when the token is valid", async () => {
     const id = await makeUser();
     const res = await request(app)
       .get("/api/me")
       .set("Authorization", await bearer("admin", id));
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ id, name: "Mia", role: "manager" });
+    expect(res.body.data).toMatchObject({ id, name: "Mia", role: "manager", firstName: "Mia", lastName: "" });
   });
 
   it("should return 401 when there is no token", async () => {

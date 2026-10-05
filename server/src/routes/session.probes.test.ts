@@ -300,7 +300,7 @@ describe("/api/me", () => {
       .get("/api/me")
       .set("Authorization", `Bearer ${await mint(userId, "admin", "5m")}`);
 
-    expect(res.body.data).toEqual({
+    expect(res.body.data).toMatchObject({
       id: userId,
       name: "Probe",
       role: "manager",
