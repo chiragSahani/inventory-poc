@@ -32,3 +32,11 @@ export const isOverdue = (status: PoStatus, expectedOn: string | undefined, toda
 
 export const isFullyReceived = (lines: { qty: number; receivedQty: number }[]): boolean =>
   lines.length > 0 && lines.every((l) => l.receivedQty >= l.qty);
+
+export const PO_STATUS_LABEL: Record<PoStatus, string> = {
+  draft: "Draft",
+  sent: "Sent",
+  partly: "Partly received",
+  received: "Received",
+  cancelled: "Cancelled",
+};
