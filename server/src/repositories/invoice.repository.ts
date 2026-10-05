@@ -21,7 +21,7 @@ function filterOf(query: InvoiceListQuery, supplierLc?: string): Record<string, 
   if (query.type === "tax") and.push(TAX);
   if (query.type === "proforma") and.push(PROFORMA);
   if (supplierLc) and.push({ supplier_name_lc: supplierLc });
-  if (query.po) and.push({ po_id: query.po });
+  if (query.po) and.push({ $or: [{ po_ids: query.po }, { po_id: query.po }] });
   const created: Record<string, Date> = {};
   if (query.from) created.$gte = new Date(`${query.from}T00:00:00.000Z`);
   if (query.to) created.$lt = new Date(new Date(`${query.to}T00:00:00.000Z`).getTime() + 86_400_000);
@@ -70,12 +70,12 @@ export async function saveLines(
   lines: DraftLineInsert[],
   total: string,
   savedAt?: Date,
-  poId?: string | null,
+  poIds?: string[],
 ): Promise<Draft | null> {
   const set: Record<string, unknown> = { lines, total_before_tax: total };
   if (savedAt) set.saved_at = savedAt;
-  if (poId) set.po_id = poId;
-  const update = poId === null ? { $set: set, $unset: { po_id: 1 } } : { $set: set };
+  if (poIds && poIds.length > 0) Object.assign(set, { po_ids: poIds, po_id: poIds[0] });
+  const update = poIds && poIds.length === 0 ? { $set: set, $unset: { po_id: 1, po_ids: 1 } } : { $set: set };
   return InvoiceDraft.findOneAndUpdate({ _id: id, status: "staged", replaced_by: null }, update, { new: true });
 }
 
@@ -111,4 +111,21 @@ export async function hasOtherWithNumber(supplierLc: string, invoiceNo: string, 
     _id: { $ne: id },
   });
   return found !== null;
+}
+
+/** The orders an invoice covers: the list, or the one older records have. */
+export function poIdsOf(d: { po_ids?: string[] | null; po_id?: string | null }): string[] {
+  if (d.po_ids && d.po_ids.length > 0) return d.po_ids;
+  return d.po_id ? [d.po_id] : [];
+}
+
+/** Stores what the reader found, or why it found nothing. Lines are only touched when some were read. */
+export async function saveReadResult(
+  id: string,
+  result: { lines?: DraftLineInsert[]; total?: string; gstin?: string; at: Date; count: number; error?: string },
+): Promise<Draft | null> {
+  const set: Record<string, unknown> = { auto_read: { at: result.at, lines: result.count, ...(result.error ? { error: result.error } : {}) } };
+  if (result.lines) Object.assign(set, { lines: result.lines, total_before_tax: result.total });
+  if (result.gstin) set.gstin = result.gstin;
+  return InvoiceDraft.findOneAndUpdate({ _id: id, status: "staged", replaced_by: null }, { $set: set }, { new: true });
 }
