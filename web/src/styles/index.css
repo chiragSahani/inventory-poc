@@ -253,3 +253,55 @@
     background: var(--bg-surface);
   }
 }
+
+/* Dropdowns. Where the browser can draw its own list (Chrome and Edge), the open list is in the app's colours:
+   white card, soft shadow, the selected choice tinted with a check. Elsewhere the system list is used, as before. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    align-items: center;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    box-shadow: var(--elevation-2);
+    font: var(--text-body);
+    color: var(--text-primary);
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-md);
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--bg-hover);
+  }
+  select option:checked {
+    background: var(--bg-selected);
+    font-weight: 600;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--text-brand);
+  }
+  select option:disabled {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+}
