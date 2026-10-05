@@ -15,3 +15,7 @@ export async function findPartImage(id: string): Promise<HydratedDocument<PartIm
 export async function countPartImages(ids: string[]): Promise<number> {
   return PartImage.countDocuments({ _id: { $in: ids } });
 }
+
+export async function deletePartImage(id: string): Promise<void> {
+  if (isObjectIdOrHexString(id)) await PartImage.deleteOne({ _id: id });
+}
