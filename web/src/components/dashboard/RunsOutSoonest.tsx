@@ -31,6 +31,7 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
       title="Runs out soonest"
       link={{ to: "/low-stock", label: "Order list" }}
       busy={!rows}
+      limit={5}
       alert={add.isError ? <Alert message={add.error.message} /> : undefined}
       emptyText={rows && rows.length === 0 ? "Nothing is running down. Usage figures appear once parts have been issued." : undefined}
     >

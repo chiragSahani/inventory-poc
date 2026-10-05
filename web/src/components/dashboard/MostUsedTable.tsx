@@ -1,4 +1,4 @@
-import { Suspense, type ReactElement } from "react";
+import { Suspense, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Dashboard } from "../../lib/insights";
@@ -7,6 +7,8 @@ import { formatNumber } from "../../lib/format";
 import { formatInr } from "../charts/format";
 import { Sparkline } from "../charts/lazy";
 import { useToast } from "../Toast";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { ActionMenu } from "../ui/ActionMenu";
 import { Card } from "../ui/Card";
 import { DataTable, type Column } from "../ui/DataTable";
@@ -16,8 +18,11 @@ import { CoverNote } from "./CoverNote";
 
 type Row = Dashboard["mostUsed"][number];
 
+const SHOWN = 5;
+
 export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label: string }): ReactElement {
   const navigate = useNavigate();
+  const [all, setAll] = useState(false);
   const toast = useToast();
   const client = useQueryClient();
   const add = useMutation({
@@ -86,7 +91,19 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
         </ul>
       ) : null}
       {rows && rows.length === 0 ? <EmptyState icon="parts" title="No parts issued yet" text="The parts used most show here, ranked by the value issued." /> : null}
-      {rows && rows.length > 0 ? <DataTable cards caption={`Most used parts, ${label}`} columns={columns} rows={rows} rowKey={(r) => r.sku} /> : null}
+      {rows && rows.length > 0 ? <DataTable cards caption={`Most used parts, ${label}`} columns={columns} rows={rows.slice(0, SHOWN)} rowKey={(r) => r.sku} /> : null}
+      {rows && rows.length > SHOWN ? (
+        <div className="border-t border-(--border-subtle) px-5 py-2">
+          <Button variant="tertiary" size="sm" onClick={() => setAll(true)}>{`View all ${rows.length}`}</Button>
+          <Dialog open={all} onClose={() => setAll(false)} title={`Most used parts, ${label}`} wide>
+            {all ? (
+              <div className="mt-2 max-h-[60dvh] overflow-y-auto">
+                <DataTable cards caption={`All most used parts, ${label}`} columns={columns} rows={rows} rowKey={(r) => r.sku} />
+              </div>
+            ) : null}
+          </Dialog>
+        </div>
+      ) : null}
     </Card>
   );
 }

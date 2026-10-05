@@ -21,7 +21,7 @@ export function QueryPanel<T>({ title, link, query, count, skeletons, emptyText,
   if (query.data) {
     const { items, total } = query.data;
     return (
-      <Panel title={title} link={link} count={count ?? total} emptyText={items.length === 0 ? emptyText : undefined}>
+      <Panel title={title} link={link} count={count ?? total} limit={5} emptyText={items.length === 0 ? emptyText : undefined}>
         {items.map(row)}
       </Panel>
     );
