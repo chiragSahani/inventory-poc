@@ -21,7 +21,7 @@ export interface InvoiceList {
   items: InvoiceRow[];
   totals: Record<InvoiceTab, number>;
   suppliers: string[];
-  mailbox: { connected: boolean; lastCheckedAt: string | null };
+  mailbox: { connected: boolean; lastCheckedAt: string | null; configured?: boolean; error?: string | null };
 }
 
 export interface InvoiceLine {
@@ -70,10 +70,12 @@ export interface InvoiceRef {
 export interface InvoiceDetail extends InvoiceRow {
   lines: InvoiceLineView[];
   totals: { taxable: number; gst: number; total: number };
-  poId: string | null;
+  poIds: string[];
   orders: OpenOrder[];
   flags: InvoiceFlag[];
   file: { type: string } | null;
+  autoRead: { at: string; lines: number; error: string | null } | null;
+  canRead: boolean;
   replacedBy: InvoiceRef | null;
   proformas: InvoiceRef[];
 }
@@ -137,11 +139,14 @@ export const invoiceFile = (id: string): Promise<Blob> =>
 
 export const applyInvoice = (
   id: string,
-  body: { lines: InvoiceLine[]; replaces?: string; poId?: string },
+  body: { lines: InvoiceLine[]; replaces?: string; poIds?: string[] },
 ): Promise<{ invoice: InvoiceDetail; message: string }> =>
   sendJson(`/api/invoices/${encodeURIComponent(id)}/apply`, "POST", body);
 
-export const checkInvoice = (id: string, body: { lines: InvoiceLine[]; poId: string | null }): Promise<{ flags: InvoiceFlag[] }> =>
+export const readInvoiceFile = (id: string, replace: boolean): Promise<InvoiceDetail> =>
+  sendJson(`/api/invoices/${encodeURIComponent(id)}/read`, "POST", { replace });
+
+export const checkInvoice = (id: string, body: { lines: InvoiceLine[]; poIds: string[] }): Promise<{ flags: InvoiceFlag[] }> =>
   sendJson(`/api/invoices/${encodeURIComponent(id)}/check`, "POST", body);
 
 export const suggestParts = (descriptions: string[]): Promise<(Suggestion | null)[]> =>
@@ -158,3 +163,14 @@ export const poInvoicesOptions = (poId: string) =>
     queryKey: [...INVOICES_KEY, "po", poId],
     queryFn: () => getJson<{ items: InvoiceRow[] }>(`/api/invoices?po=${encodeURIComponent(poId)}`),
   });
+
+export interface MailboxCheck {
+  mails: number;
+  added: number;
+  duplicates: number;
+  unreadable: number;
+  message: string;
+}
+
+/** Reads the mailbox now. The server answers with what it found, or says why it couldn't. */
+export const checkMailbox = (): Promise<MailboxCheck> => sendJson("/api/invoices/mailbox/check", "POST", {});
