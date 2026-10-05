@@ -44,7 +44,7 @@ export const TABS: Tab[] = ["pending", "approved", "declined", "all"];
 export const SORTS: { value: Sort; label: string }[] = [
   { value: "oldest", label: "Oldest first" },
   { value: "newest", label: "Newest first" },
-  { value: "mechanic", label: "Mechanic" },
+  { value: "mechanic", label: "Customer" },
   { value: "part", label: "Part" },
 ];
 

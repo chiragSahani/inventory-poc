@@ -1,3 +1,4 @@
+import { LOW_STOCK_KEY } from "../lib/lowStock";
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { REQUESTS_KEY } from "../lib/requests";
@@ -47,6 +48,9 @@ export function useDecisions(): {
   const refresh = useCallback((): void => {
     void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
     void client.invalidateQueries({ queryKey: REQUESTS_KEY });
+    // An approval or an undo moves stock, so the lists that show it are stale too.
+    void client.invalidateQueries({ queryKey: ["parts"] });
+    void client.invalidateQueries({ queryKey: LOW_STOCK_KEY });
   }, [client]);
 
   const closeToast = useCallback((): void => {

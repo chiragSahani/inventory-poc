@@ -50,7 +50,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   admin: "Owner",
   manager: "Manager",
   store: "Storekeeper",
-  mechanic: "Mechanic",
+  mechanic: "Customer",
   supplier: "Supplier",
 };
 

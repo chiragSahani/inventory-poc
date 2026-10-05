@@ -157,7 +157,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
   const pending = ctx.tab === "pending";
   const base: Column<RequestRow>[] = [
     { id: "part", header: "Part", rowHeader: true, sort: sortOn(sort, "part"), cell: partCell },
-    { id: "mechanic", header: "Mechanic", sort: sortOn(sort, "mechanic"), cell: mechanicCell },
+    { id: "mechanic", header: "Customer", sort: sortOn(sort, "mechanic"), cell: mechanicCell },
     { id: "qty", header: "Qty", align: "right", cell: qtyCell },
   ];
   const requested: Column<RequestRow> = {
