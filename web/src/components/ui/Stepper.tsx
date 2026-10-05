@@ -1,4 +1,5 @@
 import { useId, type ReactElement } from "react";
+import { FIELD_FOCUS } from "./fieldStyles";
 import { IconButton } from "./IconButton";
 
 interface StepperProps {
@@ -44,7 +45,7 @@ export function Stepper({ label, value, onChange, min = 1, max = Number.MAX_SAFE
             else return;
             e.preventDefault();
           }}
-          className={`${large ? "min-h-(--control-lg) w-24 t-numeral" : "min-h-(--control-md) w-20 t-panel"} rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) text-center font-bold tabular text-(--text-primary)`}
+          className={`${large ? "min-h-(--control-lg) w-24 t-numeral" : "min-h-(--control-md) w-20 t-panel"} rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) ${FIELD_FOCUS} text-center font-bold tabular text-(--text-primary)`}
         />
         <IconButton label={`Increase ${label.toLowerCase()}`} icon="plus" disabled={value >= max} onClick={() => set(value + 1)} className={`${box} border border-(--border-strong)`} />
       </div>

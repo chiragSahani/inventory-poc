@@ -1,4 +1,5 @@
 import type { Ref, ReactElement } from "react";
+import { FIELD_FOCUS } from "./fieldStyles";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 
@@ -22,7 +23,7 @@ export function SearchField({ label, value, onChange, placeholder, inputRef }: S
         value={value}
         autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
-        className="block min-h-(--control-md) w-full rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) pr-11 pl-10 t-body text-(--text-primary) placeholder:text-(--text-secondary) [&::-webkit-search-cancel-button]:hidden"
+        className={`block min-h-(--control-md) w-full rounded-(--radius-lg) border border-(--border-strong) bg-(--bg-surface) ${FIELD_FOCUS} pr-11 pl-10 t-body text-(--text-primary) placeholder:text-(--text-secondary) [&::-webkit-search-cancel-button]:hidden`}
       />
       {value ? (
         <IconButton label="Clear search" icon="close" onClick={() => onChange("")} className="absolute top-0 right-0" />
