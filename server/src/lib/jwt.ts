@@ -5,8 +5,9 @@ import type { AuthUser, Role } from "../types/auth.types.js";
 
 const secretKey = (): Uint8Array => new TextEncoder().encode(config.JWT_SECRET);
 
-export async function signToken(sub: string, role: Role): Promise<string> {
-  return new SignJWT({ role })
+/** `sid` is the session (refresh family) the token belongs to, so "This device" can be told apart in the sessions list. */
+export async function signToken(sub: string, role: Role, sid?: string): Promise<string> {
+  return new SignJWT({ role, ...(sid ? { sid } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(sub)
     .setIssuedAt()
@@ -16,5 +17,9 @@ export async function signToken(sub: string, role: Role): Promise<string> {
 
 export async function verifyToken(token: string): Promise<AuthUser> {
   const { payload } = await jwtVerify(token, secretKey());
-  return { sub: String(payload.sub), role: payload.role as Role };
+  return {
+    sub: String(payload.sub),
+    role: payload.role as Role,
+    ...(typeof payload.sid === "string" ? { sid: payload.sid } : {}),
+  };
 }
