@@ -42,6 +42,23 @@ describe("dashboard", () => {
     }
   });
 
+  it("should show when the shelves were last counted and how accurate the system was", async () => {
+    serveDashboard();
+    server.use(http.get("/api/stock-counts/summary", () => HttpResponse.json({ success: true, data: { lastCountAt: "2026-09-28T10:00:00.000Z", accuracyPct: 96, open: 1 }, error: null, meta: null })));
+    await openDashboard();
+    const tile = await screen.findByRole("region", { name: "Stock count" });
+    expect(tile).toHaveTextContent("96% accurate");
+    expect(tile).toHaveTextContent("Last counted 28 Sept 2026 · 1 in progress");
+    expect(within(tile).getByRole("link", { name: "Open stock counts" })).toHaveAttribute("href", "/stock-counts");
+  });
+
+  it("should say no count has been approved yet before the first one", async () => {
+    serveDashboard();
+    server.use(http.get("/api/stock-counts/summary", () => HttpResponse.json({ success: true, data: { lastCountAt: null, accuracyPct: null, open: 0 }, error: null, meta: null })));
+    await openDashboard();
+    expect(await screen.findByText("No count has been approved yet")).toBeInTheDocument();
+  });
+
   it("should give the consumption chart a text summary and a table, and stock health its list in words", async () => {
     serveDashboard();
     await openDashboard();

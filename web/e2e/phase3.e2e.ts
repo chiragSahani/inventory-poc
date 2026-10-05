@@ -25,6 +25,7 @@ async function serve(page: Page): Promise<void> {
       ),
     }),
   );
+  await page.route("**/api/stock-counts/summary", (r) => r.fulfill({ json: ok({ lastCountAt: null, accuracyPct: null, open: 0 }) }));
   await page.route("**/api/insights/dashboard?**", (r) => r.fulfill({ json: ok(dashboardFixture) }));
   await page.route("**/api/parts/SP-0003", (r) => r.fulfill({ json: ok(partFixture) }));
   await page.route("**/api/parts/SP-0003/qr.svg", (r) => r.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='#111'/></svg>" }));

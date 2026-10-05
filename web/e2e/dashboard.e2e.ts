@@ -38,6 +38,7 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
     r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }) }),
   );
   await page.route("**/api/dashboard/summary", (r) => r.fulfill({ json: ok(data.summary ?? summary) }));
+  await page.route("**/api/stock-counts/summary", (r) => r.fulfill({ json: ok({ lastCountAt: null, accuracyPct: null, open: 0 }) }));
   await page.route("**/api/insights/dashboard?**", (r) => r.fulfill({ json: ok(dashboardFixture) }));
   await page.route("**/api/requests?**", (r) => r.fulfill({ json: ok(requests, page1(2)) }));
   await page.route("**/api/stock/low?**", (r) => r.fulfill({ json: ok(low, page1(3)) }));
