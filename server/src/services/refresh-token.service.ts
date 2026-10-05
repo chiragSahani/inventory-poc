@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { recordRefresh } from "../lib/business-metrics.js";
 import { logger } from "../lib/logger.js";
+import { getClientInfo } from "../lib/request-context.js";
 import {
   claimRefreshToken,
   findRefreshToken,
@@ -18,6 +19,12 @@ export interface IssuedRefresh {
   token: string;
   expiresAt: Date;
   keepSignedIn: boolean;
+  familyId: string;
+}
+
+interface Origin {
+  userAgent?: string;
+  ip?: string;
 }
 
 export interface RotatedRefresh extends IssuedRefresh {
@@ -37,6 +44,7 @@ async function insertChild(
   familyId: string,
   keepSignedIn: boolean,
   expiresAt: Date,
+  origin: Origin = {},
 ): Promise<RotatedRefresh> {
   const token = randomBytes(32).toString("base64url");
   await insertRefreshToken({
@@ -45,6 +53,7 @@ async function insertChild(
     familyId,
     keepSignedIn,
     expiresAt,
+    ...origin,
   });
   return { token, expiresAt, keepSignedIn, userId, familyId };
 }
@@ -55,13 +64,12 @@ export async function issueRefreshToken(
 ): Promise<IssuedRefresh> {
   const lifetime = keepSignedIn ? KEEP_MS : SESSION_MS;
   const expiresAt = new Date(Date.now() + lifetime);
-  const { token } = await insertChild(
-    userId,
-    randomUUID(),
-    keepSignedIn,
-    expiresAt,
-  );
-  return { token, expiresAt, keepSignedIn };
+  const client = getClientInfo();
+  const { token, familyId } = await insertChild(userId, randomUUID(), keepSignedIn, expiresAt, {
+    userAgent: client?.userAgent,
+    ip: client?.ip,
+  });
+  return { token, expiresAt, keepSignedIn, familyId };
 }
 
 async function insertChildUnlessRevoked(
@@ -70,8 +78,9 @@ async function insertChildUnlessRevoked(
   familyId: string,
   keepSignedIn: boolean,
   expiresAt: Date,
+  origin: Origin,
 ): Promise<RotatedRefresh> {
-  const child = await insertChild(userId, familyId, keepSignedIn, expiresAt);
+  const child = await insertChild(userId, familyId, keepSignedIn, expiresAt, origin);
   const parent = await findRefreshToken(parentHash);
   if (!parent || parent.revoked_at) {
     await revokeFamily(familyId, new Date());
@@ -93,6 +102,7 @@ async function rotate(raw: string): Promise<RotatedRefresh> {
       claimed.family_id,
       claimed.keep_signed_in,
       claimed.expires_at,
+      { userAgent: claimed.user_agent ?? undefined, ip: claimed.ip ?? undefined },
     );
   }
 
@@ -107,6 +117,7 @@ async function rotate(raw: string): Promise<RotatedRefresh> {
       row.family_id,
       row.keep_signed_in,
       row.expires_at,
+      { userAgent: row.user_agent ?? undefined, ip: row.ip ?? undefined },
     );
     return { ...child, grace: true };
   }

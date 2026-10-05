@@ -13,6 +13,8 @@ const refreshTokenSchema = new Schema(
     },
     used_at: { type: Date, default: null },
     revoked_at: { type: Date, default: null },
+    user_agent: { type: String },
+    ip: { type: String },
     created_at: { type: Date, default: Date.now },
   },
   { collection: "refresh_tokens" },
