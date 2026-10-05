@@ -9,6 +9,7 @@ import { InvoicesPage } from "./pages/InvoicesPage";
 import { InvoiceReviewPage } from "./pages/InvoiceReviewPage";
 import { InvitePage } from "./pages/InvitePage";
 import { UsersPage } from "./pages/UsersPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { ScanPage } from "./pages/ScanPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { PartsPage } from "./pages/PartsPage";
@@ -18,9 +19,14 @@ import { PartFormPage } from "./pages/PartFormPage";
 import { PurchaseOrderFormPage } from "./pages/PurchaseOrderFormPage";
 import { PurchaseOrderPage } from "./pages/PurchaseOrderPage";
 import { PurchaseOrdersPage } from "./pages/PurchaseOrdersPage";
+import { StockCountPage } from "./pages/StockCountPage";
+import { StockCountsPage } from "./pages/StockCountsPage";
 import { VendorPage } from "./pages/VendorPage";
 import { ToastProvider } from "./components/Toast";
 import { AppShell } from "./components/AppShell";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ReportPage } from "./pages/ReportPage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { RequireAuth, RequireRole } from "./components/RequireAuth";
 
 function Home(): ReactElement {
@@ -67,6 +73,22 @@ export function AppRoutes(): ReactElement {
                 </RequireRole>
               }
             />
+            <Route
+              path="/reports"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <ReportsPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/reports/:id"
+              element={
+                <RequireRole roles={["admin", "manager"]}>
+                  <ReportPage />
+                </RequireRole>
+              }
+            />
             <Route path="/scan" element={<ScanPage />} />
             <Route
               path="/requests"
@@ -76,6 +98,7 @@ export function AppRoutes(): ReactElement {
                 </RequireRole>
               }
             />
+            <Route path="/settings/profile" element={<ProfilePage />} />
             <Route path="/parts" element={<PartsPage />} />
             <Route
               path="/parts/new"
@@ -127,6 +150,22 @@ export function AppRoutes(): ReactElement {
               }
             />
             <Route
+              path="/stock-counts"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <StockCountsPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/stock-counts/:id"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <StockCountPage />
+                </RequireRole>
+              }
+            />
+            <Route
               path="/vendors/:id"
               element={
                 <RequireRole roles={["admin", "manager", "store"]}>
@@ -168,7 +207,8 @@ export function AppRoutes(): ReactElement {
                 }
               />
             ) : null}
-            <Route path="*" element={<Home />} />
+            <Route path="/" element={<Home />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
       </Routes>

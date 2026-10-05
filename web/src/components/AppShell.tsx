@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
 import { summaryOptions } from "../lib/dashboard";
 import { invoicesOptions } from "../lib/invoices";
+import { AppErrorBoundary } from "./AppErrorBoundary";
+import { OfflineBanner } from "./OfflineBanner";
 import { RouteFocus } from "./RouteFocus";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
@@ -74,7 +76,10 @@ export function AppShell(): ReactElement {
           onSearch={() => setSearching(true)}
           onScan={pathname === "/scan"}
         />
-        <Outlet />
+        <OfflineBanner />
+        <AppErrorBoundary key={pathname}>
+          <Outlet />
+        </AppErrorBoundary>
       </div>
       <nav
         aria-label="Tabs"
