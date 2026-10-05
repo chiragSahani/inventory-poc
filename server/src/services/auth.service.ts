@@ -40,7 +40,7 @@ async function sessionFor(
   user: HydratedDocument<AppUserDoc>,
   refresh: IssuedRefresh,
 ): Promise<IssuedSession> {
-  const accessToken = await signToken(String(user._id), user.role);
+  const accessToken = await signToken(String(user._id), user.role, refresh.familyId);
   return {
     accessToken,
     user: { id: String(user._id), name: user.name, role: user.role },
