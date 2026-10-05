@@ -13,6 +13,9 @@ import { meRouter } from "./me.routes.js";
 import { partsRouter } from "./part.routes.js";
 import { purchaseOrdersRouter } from "./purchase-order.routes.js";
 import { reordersRouter } from "./reorder.routes.js";
+import { reportsRouter } from "./report.routes.js";
+import { storeRouter } from "./store.routes.js";
+import { stockCountsRouter } from "./stock-count.routes.js";
 import { suppliersRouter } from "./supplier.routes.js";
 import { usersRouter } from "./user.routes.js";
 
@@ -20,6 +23,7 @@ export const apiRouter = Router();
 
 apiRouter.use("/auth", markRouteBase("/api/auth"), authRouter);
 apiRouter.use("/me", markRouteBase("/api/me"), meRouter);
+apiRouter.use("/store", markRouteBase("/api/store"), storeRouter);
 apiRouter.use("/parts", markRouteBase("/api/parts"), partsRouter);
 apiRouter.use("/labels", markRouteBase("/api/labels"), labelsRouter);
 apiRouter.use(
@@ -44,4 +48,6 @@ apiRouter.use("/reorders", reordersRouter);
 apiRouter.use("/low-stock", markRouteBase("/api/low-stock"), lowStockRouter);
 apiRouter.use("/orders", markRouteBase("/api/orders"), ordersRouter);
 apiRouter.use("/invoices", markRouteBase("/api/invoices"), invoicesRouter);
+apiRouter.use("/stock-counts", markRouteBase("/api/stock-counts"), stockCountsRouter);
+apiRouter.use("/reports", markRouteBase("/api/reports"), reportsRouter);
 apiRouter.use("/insights", markRouteBase("/api/insights"), insightsRouter);

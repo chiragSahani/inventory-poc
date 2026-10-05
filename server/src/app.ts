@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import { config } from "./lib/env.js";
+import { captureClientInfo } from "./middleware/client-info.middleware.js";
 import {
   errorHandler,
   notFoundHandler,
@@ -26,6 +27,7 @@ export function createApp(): Express {
   app.use("/api/parts/import", express.json({ limit: "4mb" }));
   app.use(express.json());
   app.use(restoreRequestContext);
+  app.use(captureClientInfo);
 
   app.use("/api", apiRouter);
 

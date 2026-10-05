@@ -15,5 +15,7 @@ export interface Meta {
   mechanics?: string[];
   oldestOrderedAt?: string | null;
   suppliers?: string[];
-  mailbox?: { connected: boolean; lastCheckedAt: string | null };
+  mailbox?: { connected: boolean; lastCheckedAt: string | null; configured?: boolean; error?: string | null };
+  /** Which ABC classes are due for a count. */
+  due?: { abc: string; cadenceDays: number; lastCountAt: string | null; due: boolean }[];
 }
