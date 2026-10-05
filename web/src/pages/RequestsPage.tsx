@@ -35,7 +35,7 @@ import { SkeletonRow } from "../components/ui/Skeleton";
 import { Tabs, tabId } from "../components/ui/Tabs";
 
 const LABELS: Record<Tab, string> = { pending: "Pending", approved: "Approved", declined: "Declined", all: "All" };
-const NOTE = "Parts are issued once a manager and the admin have both approved. Undo within 10 seconds.";
+const NOTE = "Parts are issued as soon as a manager or the owner approves. Undo within 10 seconds.";
 
 const asTab = (v: string | null): Tab => TABS.find((t) => t === v) ?? "pending";
 const asSort = (v: string | null): Sort => SORTS.find((s) => s.value === v)?.value ?? "oldest";
@@ -190,16 +190,16 @@ export function RequestsPage(): ReactElement {
           <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) p-4">
             <SearchField
               inputRef={searchRef}
-              label="Search part, code or mechanic"
-              placeholder="Search part, code or mechanic"
+              label="Search part, code or customer"
+              placeholder="Search part, code or customer"
               value={text}
               onChange={search}
             />
             <Select
-              label="Mechanic"
+              label="Customer"
               className="[&>label]:sr-only min-w-44"
               value={params.mechanic}
-              placeholder="All mechanics"
+              placeholder="All customers"
               options={(data?.mechanics ?? []).map((m) => ({ value: m, label: m }))}
               onChange={(mechanic) => change({ mechanic })}
             />
