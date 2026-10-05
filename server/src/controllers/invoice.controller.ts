@@ -1,5 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
+import { readInBackground, readInvoice } from "../services/invoice-read.service.js";
+import { checkMailbox, pollMessage } from "../services/mailbox.service.js";
 import { flagsFor, suggestParts } from "../services/invoice-check.service.js";
 import type { InvoiceLineDto } from "../types/invoice.types.js";
 import {
@@ -50,12 +52,24 @@ export const uploadInvoiceController = handler(async (_req, res) => {
     body: { supplier: string; invoiceNo: string; type: InvoiceType };
   };
   const file = res.locals.invoiceFile as { buffer: Buffer; type: string; name: string };
-  sendOk(res, await uploadInvoice({ ...body, file }), null, 201);
+  const made = await uploadInvoice({ ...body, file });
+  readInBackground(made.id);
+  sendOk(res, made, null, 201);
+});
+
+export const readInvoiceController = handler(async (req, res) => {
+  const { replace } = res.locals.validated as { replace?: boolean };
+  sendOk(res, await readInvoice(String(req.params.id), replace === true));
 });
 
 export const partOptionsController = handler(async (_req, res) => {
   const items = await partOptions();
   sendOk(res, items, { page: 1, limit: items.length, total: items.length });
+});
+
+export const checkMailboxController = handler(async (_req, res) => {
+  const result = await checkMailbox();
+  sendOk(res, { ...result, message: pollMessage(result) });
 });
 
 export const suggestPartsController = handler(async (_req, res) => {
@@ -64,6 +78,6 @@ export const suggestPartsController = handler(async (_req, res) => {
 });
 
 export const checkInvoiceController = handler(async (req, res) => {
-  const body = res.locals.validated as { lines: InvoiceLineDto[]; poId?: string | null };
-  sendOk(res, { flags: await flagsFor(String(req.params.id), body.lines, body.poId ?? null) });
+  const body = res.locals.validated as { lines: InvoiceLineDto[]; poIds?: string[] };
+  sendOk(res, { flags: await flagsFor(String(req.params.id), body.lines, body.poIds ?? []) });
 });
