@@ -9,10 +9,17 @@ import { useToast } from "../Toast";
 import { Alert } from "../ui/Alert";
 import { BarcodeLabel } from "../ui/BarcodeLabel";
 import { Button } from "../ui/Button";
+import { getLabelSize } from "../../lib/labelSize";
 import { Dialog } from "../ui/Dialog";
 
 export type LabelSource =
-  { kind: "parts"; parts: Part[] } | { kind: "unprinted" } | { kind: "codes"; codes: string[] };
+  | { kind: "parts"; parts: Part[] }
+  | { kind: "unprinted" }
+  | { kind: "codes"; codes: string[] }
+  /** One sample label, to check the printer and the paper. Nothing is marked as printed. */
+  | { kind: "test" };
+
+const TEST_PART: Part = { sku: "TEST-0001", name: "Test label", onHand: 0 };
 
 interface LabelDialogProps {
   source: LabelSource | null;
@@ -22,6 +29,7 @@ interface LabelDialogProps {
 type Phase = "loading" | "printing" | "confirm";
 
 async function load(source: LabelSource): Promise<Part[]> {
+  if (source.kind === "test") return [TEST_PART];
   if (source.kind === "parts") return source.parts;
   if (source.kind === "codes") return fetchPartsByCodes(source.codes);
   return fetchUnprinted();
@@ -91,6 +99,11 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
   }, [phase, attempt]);
 
   const confirmPrinted = async (): Promise<void> => {
+    if (source.kind === "test") {
+      toast("Test label looks right");
+      onClose();
+      return;
+    }
     setMarking(true);
     setProblem(null);
     try {
@@ -113,6 +126,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
   };
 
   const sheet = labelsFor(parts);
+  const size = getLabelSize();
   const nothing = phase === "confirm" && parts.length === 0;
   const failed = nothing && problem !== null;
   const title = failed ? "Couldn't get the labels" : TITLES[phase];
@@ -137,7 +151,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
         ) : null}
         {phase === "confirm" && parts.length > 0 ? (
           <p className="m-0 mt-3 t-body text-(--text-secondary)">
-            {plural(sheet.length)} sent to the printer. Mark them as printed only if they came out right.
+            {source.kind === "test" ? "A test label was sent to the printer. Check that it is sharp and sits on the label." : `${plural(sheet.length)} sent to the printer. Mark them as printed only if they came out right.`}
           </p>
         ) : null}
         {phase === "confirm" ? (
@@ -152,7 +166,7 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
                   No, try again
                 </Button>
                 <Button loading={marking} onClick={() => void confirmPrinted()}>
-                  Yes, mark as printed
+                  {source.kind === "test" ? "Yes, it looks right" : "Yes, mark as printed"}
                 </Button>
               </>
             )}
@@ -162,8 +176,10 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
       {parts.length > 0
         ? createPortal(
             <div className="label-sheet" aria-hidden="true">
+              {/* The paper is as big as the label, so the printer feeds one label at a time. */}
+              <style>{`@page { size: ${size.width}mm ${size.height}mm; margin: 0 }`}</style>
               {sheet.map((p, i) => (
-                <BarcodeLabel key={`${p.sku}-${i}`} code={p.sku} name={p.name} />
+                <BarcodeLabel key={`${p.sku}-${i}`} code={p.sku} name={p.name} size={size.key} />
               ))}
             </div>,
             document.body,
