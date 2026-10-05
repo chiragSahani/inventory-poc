@@ -22,6 +22,7 @@ import {
   markReplaced,
   saveLines,
 } from "../repositories/invoice.repository.js";
+import { findPoById } from "../repositories/purchase-order.repository.js";
 import { findPartsByIds } from "../repositories/part.repository.js";
 import { findSettingValue } from "../repositories/setting.repository.js";
 import type {
@@ -34,6 +35,7 @@ import type {
   UploadInput,
 } from "../types/invoice.types.js";
 import { AppError } from "../util/app-error.js";
+import { flagsFor, ordersFor, totalsOf, viewLines } from "./invoice-check.service.js";
 import { postInvoice } from "./invoice-posting.service.js";
 import { notStagedError } from "./invoice-draft.service.js";
 
@@ -100,14 +102,23 @@ export async function getInvoice(id: string): Promise<InvoiceDetailDto> {
     d.kind !== "proforma" && d.status === "staged" ? listOpenProformas(d.supplier_name_lc) : [],
   ]);
   const file = d.file_id ? await findInvoiceFile(String(d.file_id)) : null;
+  const plain = d.lines.map((l) => ({
+    description: l.description,
+    partId: l.sku ?? null,
+    qty: l.qty,
+    rate: l.rate ? Number(l.rate.toString()) : null,
+    hsn: l.hsn ?? null,
+    gstRate: l.gst_rate ?? null,
+    confidence: l.confidence ?? null,
+  }));
+  const lines = await viewLines(plain);
   return {
     ...toRow(d),
-    lines: d.lines.map((l) => ({
-      description: l.description,
-      partId: l.sku ?? null,
-      qty: l.qty,
-      rate: l.rate ? Number(l.rate.toString()) : null,
-    })),
+    lines,
+    totals: totalsOf(lines),
+    poId: d.po_id ?? null,
+    orders: d.status === "staged" || d.po_id ? await ordersFor(d.supplier_name_lc, d.po_id ?? null) : [],
+    flags: d.status === "staged" ? await flagsFor(String(d._id), plain, d.po_id ?? null) : [],
     file: file ? { type: file.type } : null,
     replacedBy: replacedBy ? toRef(replacedBy) : null,
     proformas: proformas.map(toRef),
@@ -147,9 +158,14 @@ export async function applyInvoice(
     sku: l.partId,
     qty: l.qty,
     rate: l.rate == null ? null : l.rate.toFixed(2),
+    ...(l.hsn ? { hsn: l.hsn } : {}),
+    ...(l.gstRate != null ? { gst_rate: l.gstRate } : {}),
+    ...(l.confidence != null && l.partId ? { confidence: l.confidence } : {}),
   }));
+  if (input.poId && !(await findPoById(input.poId, { supplierId: null })))
+    throw new AppError("NOT_FOUND", 404, `Purchase order ${input.poId} not found.`);
   const total = totalBeforeTax(input.lines).toFixed(2);
-  if (!(await saveLines(id, lines, total, tax ? undefined : new Date())))
+  if (!(await saveLines(id, lines, total, tax ? undefined : new Date(), input.poId)))
     throw notStagedError(draft.invoice_no, draft.status);
 
   if (!tax) {

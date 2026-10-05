@@ -16,9 +16,10 @@ import { setPartPrice } from "../repositories/part.repository.js";
 import {
   findPoById,
   receivePoIfOpen,
+  receivedByPo,
 } from "../repositories/purchase-order.repository.js";
 import { markReordersReceived } from "../repositories/reorder.repository.js";
-import { insertMove } from "../repositories/stock-move.repository.js";
+import { fillReceiptCost, insertMove } from "../repositories/stock-move.repository.js";
 import type {
   PostInvoiceInput,
   PostInvoiceResult,
@@ -87,11 +88,20 @@ async function receiveLines(
   session: DbSession,
 ): Promise<void> {
   const ref = `${draft.supplier_name} · ${draft.invoice_no}`;
+  // What the storekeeper already scanned in against the linked order is confirmed, not added a second time.
+  const scanned = draft.po_id ? ((await receivedByPo([draft.po_id], session)).get(draft.po_id) ?? new Map<string, number>()) : new Map<string, number>();
   for (const line of toPostingLines(draft.lines)) {
+    const already = Math.min(line.qty, scanned.get(line.sku) ?? 0);
+    scanned.set(line.sku, (scanned.get(line.sku) ?? 0) - already);
+    if (already > 0 && draft.po_id && line.rate !== null) await fillReceiptCost(draft.po_id, line.sku, line.rate, session);
+    if (line.qty - already <= 0) {
+      if (line.rate !== null) await setPartPrice(line.sku, line.rate, at, session);
+      continue;
+    }
     await insertMove(
       {
         sku: line.sku,
-        qty: line.qty,
+        qty: line.qty - already,
         type: "receive",
         ref,
         by_user: userId,

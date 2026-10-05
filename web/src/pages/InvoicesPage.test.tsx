@@ -117,7 +117,11 @@ describe("invoices page", () => {
 describe("invoice review", () => {
   const detail = (overrides: Partial<InvoiceDetail> = {}): InvoiceDetail => ({
     ...tax,
-    lines: [{ description: "Brake pad set", partId: null, qty: 4, rate: 250 }],
+    lines: [{ description: "Brake pad set", partId: null, qty: 4, rate: 250, taxable: 1000, gst: 0, total: 1000, suggestion: null }],
+    totals: { taxable: 1000, gst: 0, total: 1000 },
+    poId: null,
+    orders: [],
+    flags: [],
     file: null,
     replacedBy: null,
     proformas: [{ id: "p9", number: "P-9", receivedAt: "2026-09-30T06:00:00.000Z" }],
@@ -163,5 +167,71 @@ describe("invoice review", () => {
     open("/invoices/1");
     await userEvent.click(await screen.findByRole("button", { name: "Save as proforma" }));
     await waitFor(() => expect(applied).toHaveLength(1));
+  });
+
+  it("should show the guess for a line, keep its confidence when used, and send HSN, GST and the order", async () => {
+    const d = detail({
+      proformas: [],
+      lines: [{ description: "BP-1 pad kit", partId: null, qty: 4, rate: 250, taxable: 1000, gst: 0, total: 1000, suggestion: { partId: "SP-1", name: "Brake pad set", confidence: 95 } }],
+      orders: [{ id: "PO-001", status: "ordered", expectedOn: "2026-10-20", total: 1380 }],
+    });
+    const applied = serveDetail(d);
+    server.use(http.post("/api/invoices/:id/check", () => ok({ flags: [] })));
+    open("/invoices/1");
+    const user = userEvent.setup();
+    expect(await screen.findByText("Looks like Brake pad set · 95% sure")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use Brake pad set for line 1" }));
+    expect(screen.getByText("Matched 95%")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("HSN code"), "8708");
+    await user.selectOptions(screen.getByLabelText("GST"), "18");
+    expect(screen.getAllByText("₹180").length).toBeGreaterThan(0);
+    expect(screen.getByText("Invoice total").nextSibling).toHaveTextContent("₹1,180");
+    await user.selectOptions(screen.getByLabelText("Purchase order"), "PO-001");
+    await user.click(screen.getByRole("button", { name: "Add 1 item to stock" }));
+    await waitFor(() =>
+      expect(applied).toEqual([{ lines: [{ description: "BP-1 pad kit", partId: "SP-1", qty: 4, rate: 250, hsn: "8708", gstRate: 18, confidence: 95 }], poId: "PO-001" }]),
+    );
+  });
+
+  it("should drop the confidence when the person picks the part themselves", async () => {
+    const applied = serveDetail(detail({ proformas: [], lines: [{ description: "Pad", partId: null, qty: 1, rate: null, taxable: 0, gst: 0, total: 0, suggestion: { partId: "SP-1", name: "Brake pad set", confidence: 60 } }] }));
+    server.use(http.post("/api/invoices/:id/check", () => ok({ flags: [] })));
+    open("/invoices/1");
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Part"), "SP-1");
+    expect(screen.getByText("Matched by you")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add 1 item to stock" }));
+    await waitFor(() => expect(applied).toEqual([{ lines: [{ description: "Pad", partId: "SP-1", qty: 1, rate: null }] }]));
+  });
+
+  it("should show a mismatch beside the line it is about, after a short pause", async () => {
+    serveDetail(detail({ proformas: [], lines: [{ description: "Brake pad set", partId: "SP-1", qty: 6, rate: 300, taxable: 1800, gst: 0, total: 1800, suggestion: null }] }));
+    server.use(
+      http.post("/api/invoices/:id/check", () =>
+        ok({ flags: [{ kind: "qty-vs-po", line: 0, message: "Brake pad set: the invoice has 6, the order has 4." }, { kind: "duplicate", message: "An invoice with this number from this supplier is already in the system." }] }),
+      ),
+    );
+    open("/invoices/1");
+    expect(await screen.findByText("Brake pad set: the invoice has 6, the order has 4.")).toBeInTheDocument();
+    expect(screen.getByText("An invoice with this number from this supplier is already in the system.")).toBeInTheDocument();
+  });
+
+  it("should show a manager the lines with HSN, GST and amounts, the order link and the flags", async () => {
+    serveDetail(
+      detail({
+        poId: "PO-001",
+        flags: [{ kind: "rate-vs-cost", line: 0, message: "Brake pad set: the rate is up 20% on the last cost (250)." }],
+        lines: [{ description: "Brake pad set", partId: "SP-1", qty: 4, rate: 300, hsn: "8708", gstRate: 18, confidence: 82, taxable: 1200, gst: 216, total: 1416, suggestion: null }],
+        totals: { taxable: 1200, gst: 216, total: 1416 },
+      }),
+    );
+    open("/invoices/1", "manager");
+    expect(await screen.findByRole("link", { name: "Order PO-001" })).toHaveAttribute("href", "/purchase-orders/PO-001");
+    const table = await screen.findByRole("table", { name: "Invoice lines" });
+    expect(within(table).getByText("HSN 8708")).toBeInTheDocument();
+    expect(within(table).getByText("18%")).toBeInTheDocument();
+    expect(within(table).getByText("Matched 82%")).toBeInTheDocument();
+    expect(within(table).getByText("₹1,416")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Things to check" })).toHaveTextContent("up 20%");
   });
 });

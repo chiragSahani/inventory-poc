@@ -47,6 +47,9 @@ export interface DraftLineInsert {
   sku: string | null;
   qty: number;
   rate: string | null;
+  hsn?: string;
+  gst_rate?: number;
+  confidence?: number;
 }
 
 export interface DraftInsertDoc {

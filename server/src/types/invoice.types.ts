@@ -8,6 +8,7 @@ export interface InvoiceListQuery {
   from?: string;
   to?: string;
   q?: string;
+  po?: string;
 }
 
 export interface InvoiceRowDto {
@@ -26,6 +27,24 @@ export interface InvoiceLineDto {
   partId: string | null;
   qty: number;
   rate: number | null;
+  hsn?: string | null;
+  gstRate?: number | null;
+  confidence?: number | null;
+}
+
+export interface InvoiceLineView extends InvoiceLineDto {
+  taxable: number;
+  gst: number;
+  total: number;
+  /** A guess for a line that has no part yet. */
+  suggestion: { partId: string; name: string; confidence: number } | null;
+}
+
+export interface OpenOrderRef {
+  id: string;
+  status: string;
+  expectedOn?: string;
+  total: number;
 }
 
 export interface InvoiceRef {
@@ -35,7 +54,12 @@ export interface InvoiceRef {
 }
 
 export interface InvoiceDetailDto extends InvoiceRowDto {
-  lines: InvoiceLineDto[];
+  lines: InvoiceLineView[];
+  totals: { taxable: number; gst: number; total: number };
+  poId: string | null;
+  /** Orders to this supplier that this invoice could belong to (and the one it is linked to). */
+  orders: OpenOrderRef[];
+  flags: { kind: string; line?: number; message: string }[];
   file: { type: string } | null;
   replacedBy: InvoiceRef | null;
   proformas: InvoiceRef[];
@@ -44,6 +68,7 @@ export interface InvoiceDetailDto extends InvoiceRowDto {
 export interface ApplyInput {
   lines: InvoiceLineDto[];
   replaces?: string;
+  poId?: string | null;
 }
 
 export interface UploadInput {

@@ -118,3 +118,11 @@ export async function sumNewerThan(
     ],
   });
 }
+
+/**
+ * Puts the invoice's rate on receipts that were scanned in without one, so the weighted average cost counts
+ * them. Quantities are never touched.
+ */
+export async function fillReceiptCost(ref: string, sku: string, rate: string, session: DbSession): Promise<void> {
+  await StockMove.updateMany({ ref, sku, type: "receive", unit_cost: null }, { $set: { unit_cost: rate } }, { session });
+}

@@ -1,82 +1,71 @@
 import { useRef, useState, type FormEvent, type ReactElement } from "react";
-import type { InvoiceDetail, InvoiceLine, PartOption } from "../../lib/invoices";
-import { formatDate } from "../../lib/format";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { formatDate, formatRupees } from "../../lib/format";
+import { checkable, checkLine, isCheckable, newLineDraft, sumDrafts, toInvoiceLine, type LineDraft, type LineErrors } from "../../lib/invoiceEditor";
+import { checkInvoice, suggestParts, type InvoiceDetail, type InvoiceFlag, type InvoiceLine, type PartOption } from "../../lib/invoices";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Select";
-import { TextField } from "../ui/TextField";
-
-interface Draft {
-  key: number;
-  description: string;
-  partId: string;
-  qty: string;
-  rate: string;
-}
-
-type LineErrors = Partial<Record<"description" | "partId" | "qty" | "rate", string>>;
-
-let nextKey = 0;
-const toDraft = (l?: InvoiceLine): Draft => ({
-  key: (nextKey += 1),
-  description: l?.description ?? "",
-  partId: l?.partId ?? "",
-  qty: l ? String(l.qty) : "",
-  rate: l?.rate == null ? "" : String(l.rate),
-});
-
-function check(d: Draft, needsPart: boolean): LineErrors {
-  const e: LineErrors = {};
-  if (!d.description.trim()) e.description = "Describe the line, as on the invoice.";
-  if (needsPart && !d.partId) e.partId = "Pick the part this line is for.";
-  const qty = Number(d.qty);
-  if (!Number.isInteger(qty) || qty < 1) e.qty = "Enter a whole number, 1 or more.";
-  const rate = Number(d.rate);
-  if (d.rate.trim() && (!(rate > 0) || Number(rate.toFixed(2)) !== rate))
-    e.rate = "Enter the rate in rupees, like 250 or 249.50.";
-  return e;
-}
-
-const toLine = (d: Draft): InvoiceLine => ({
-  description: d.description.trim(),
-  partId: d.partId || null,
-  qty: Number(d.qty),
-  rate: d.rate.trim() ? Number(d.rate) : null,
-});
+import { LineCard } from "./LineCard";
 
 interface LinesEditorProps {
   invoice: InvoiceDetail;
   parts: PartOption[];
   saving: boolean;
   error: string | null;
-  onSave: (body: { lines: InvoiceLine[]; replaces?: string }) => void;
+  onSave: (body: { lines: InvoiceLine[]; replaces?: string; poId?: string }) => void;
 }
+
+const CHECK_DELAY_MS = 500;
+const NO_FLAGS: InvoiceFlag[] = [];
 
 export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEditorProps): ReactElement {
   const form = useRef<HTMLFormElement>(null);
   const tax = invoice.type === "tax";
-  const [drafts, setDrafts] = useState<Draft[]>(() =>
-    invoice.lines.length ? invoice.lines.map(toDraft) : [toDraft()],
-  );
+  const [drafts, setDrafts] = useState<LineDraft[]>(() => (invoice.lines.length ? invoice.lines.map(newLineDraft) : [newLineDraft()]));
   const [errors, setErrors] = useState<LineErrors[]>([]);
   const [replaces, setReplaces] = useState("");
+  const [poId, setPoId] = useState(invoice.poId ?? "");
   const options = parts.map((p) => ({ value: p.id, label: p.partNo ? `${p.name} (${p.partNo})` : p.name }));
 
-  const edit = (key: number, field: keyof Omit<Draft, "key">, value: string): void =>
-    setDrafts((prev) => prev.map((d) => (d.key === key ? { ...d, [field]: value } : d)));
+  // Mismatches are looked up as the lines change, after a short pause in typing.
+  const lines = useDebouncedValue(checkable(drafts), CHECK_DELAY_MS);
+  const flagsQuery = useQuery({
+    queryKey: ["invoices", "check", invoice.id, lines, poId],
+    queryFn: () => checkInvoice(invoice.id, { lines, poId: poId || null }),
+    placeholderData: keepPreviousData,
+  });
+  const flags = flagsQuery.data?.flags ?? invoice.flags ?? NO_FLAGS;
+  const lineFlags = (i: number): InvoiceFlag[] => {
+    // A flag's line number counts only the lines that were sent to be checked.
+    if (!drafts[i] || !isCheckable(drafts[i])) return [];
+    const at = drafts.slice(0, i + 1).filter(isCheckable).length - 1;
+    return flags.filter((f) => f.line === at);
+  };
+  const wholeFlags = flags.filter((f) => f.line === undefined);
+
+  const edit = (key: number, patch: Partial<LineDraft>): void => setDrafts((prev) => prev.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+
+  const guess = async (d: LineDraft): Promise<void> => {
+    if (d.partId || !d.description.trim() || d.suggestion) return;
+    const [s] = await suggestParts([d.description.trim()]).catch(() => [null]);
+    if (s) edit(d.key, { suggestion: s });
+  };
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    const found = drafts.map((d) => check(d, tax));
+    const found = drafts.map((d) => checkLine(d, tax));
     setErrors(found);
     if (found.some((f) => Object.keys(f).length > 0)) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
     }
-    onSave({ lines: drafts.map(toLine), replaces: replaces || undefined });
+    onSave({ lines: drafts.map(toInvoiceLine), replaces: replaces || undefined, ...(poId ? { poId } : {}) });
   };
 
   const n = drafts.length;
+  const totals = sumDrafts(drafts);
   const action = tax ? `Add ${n} ${n === 1 ? "item" : "items"} to stock` : "Save as proforma";
   const invalid = errors.some((f) => Object.keys(f).length > 0);
 
@@ -84,62 +73,35 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
     <form ref={form} noValidate onSubmit={submit} className="grid gap-5 px-5 pt-2 pb-5">
       {invalid ? <Alert bare message="Some lines need fixing. They are marked below." /> : null}
       {error ? <Alert bare message={error} /> : null}
-      {drafts.map((d, i) => (
-        <fieldset
-          key={d.key}
-          className="m-0 grid gap-4 rounded-(--radius-lg) border border-(--border-subtle) p-4"
-        >
-          <legend className="px-1 t-subhead font-semibold text-(--text-primary)">Line {i + 1}</legend>
-          <TextField
-            label="Description"
-            value={d.description}
-            error={errors[i]?.description}
-            onChange={(e) => edit(d.key, "description", e.target.value)}
-          />
-          <Select
-            label="Part"
-            value={d.partId}
-            placeholder={tax ? "Pick a part" : "No part yet"}
-            options={options}
-            error={errors[i]?.partId}
-            onChange={(v) => edit(d.key, "partId", v)}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <TextField
-              label="Qty"
-              inputMode="numeric"
-              value={d.qty}
-              error={errors[i]?.qty}
-              onChange={(e) => edit(d.key, "qty", e.target.value)}
-            />
-            <TextField
-              label="Rate (₹)"
-              inputMode="decimal"
-              value={d.rate}
-              error={errors[i]?.rate}
-              onChange={(e) => edit(d.key, "rate", e.target.value)}
-            />
-          </div>
-          {n > 1 ? (
-            <Button
-              variant="tertiary"
-              size="sm"
-              icon="trash"
-              className="justify-self-start"
-              aria-label={`Remove line ${i + 1}`}
-              onClick={() => setDrafts((prev) => prev.filter((x) => x.key !== d.key))}
-            >
-              Remove line
-            </Button>
-          ) : null}
-        </fieldset>
+      {wholeFlags.map((f) => (
+        <Alert key={f.message} bare tone="warning" message={f.message} />
       ))}
-      <Button
-        variant="tertiary"
-        icon="plus"
-        className="justify-self-start"
-        onClick={() => setDrafts((prev) => [...prev, toDraft()])}
-      >
+      <Select
+        label="Purchase order"
+        hint={tax ? "Stock already scanned in for this order is confirmed, not added twice." : "The quote is linked to this order. It never changes stock."}
+        value={poId}
+        placeholder="None"
+        options={invoice.orders.map((o) => ({ value: o.id, label: `${o.id}${o.expectedOn ? ` · due ${formatDate(o.expectedOn)}` : ""}${o.total > 0 ? ` · ${formatRupees(o.total)}` : ""}` }))}
+        onChange={setPoId}
+      />
+      {drafts.map((d, i) => (
+        <LineCard
+          key={d.key}
+          draft={d}
+          index={i}
+          tax={tax}
+          options={options}
+          errors={errors[i] ?? {}}
+          flags={lineFlags(i)}
+          canRemove={n > 1}
+          onEdit={(field, value) => edit(d.key, { [field]: value })}
+          onPick={(partId) => edit(d.key, { partId, confidence: null })}
+          onAcceptGuess={() => d.suggestion && edit(d.key, { partId: d.suggestion.partId, confidence: d.suggestion.confidence })}
+          onDescriptionBlur={() => void guess(d)}
+          onRemove={() => setDrafts((prev) => prev.filter((x) => x.key !== d.key))}
+        />
+      ))}
+      <Button variant="tertiary" icon="plus" className="justify-self-start" onClick={() => setDrafts((prev) => [...prev, newLineDraft()])}>
         Add line
       </Button>
       {tax && invoice.proformas.length > 0 ? (
@@ -148,13 +110,27 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
           hint="The proforma is marked as replaced by this tax invoice."
           value={replaces}
           placeholder="None"
-          options={invoice.proformas.map((p) => ({
-            value: p.id,
-            label: `${p.number} · ${formatDate(p.receivedAt)}`,
-          }))}
+          options={invoice.proformas.map((p) => ({ value: p.id, label: `${p.number} · ${formatDate(p.receivedAt)}` }))}
           onChange={setReplaces}
         />
       ) : null}
+      <dl className="m-0 grid gap-1 border-t border-(--border-subtle) pt-4">
+        {(
+          [
+            ["Taxable value", totals.taxable],
+            ["GST", totals.gst],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="flex justify-between t-callout">
+            <dt className="text-(--text-secondary)">{k}</dt>
+            <dd className="tabular m-0">{formatRupees(v)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between t-panel">
+          <dt>Invoice total</dt>
+          <dd className="tabular m-0">{formatRupees(totals.total)}</dd>
+        </div>
+      </dl>
       <Button type="submit" loading={saving} className="w-full">
         {action}
       </Button>

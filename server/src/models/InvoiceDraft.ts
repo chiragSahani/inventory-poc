@@ -14,6 +14,10 @@ const lineSchema = new Schema(
       },
     },
     rate: { type: Schema.Types.Decimal128, default: null },
+    hsn: { type: String },
+    gst_rate: { type: Number },
+    // How sure the automatic match was, when the person kept it. Absent when they picked the part.
+    confidence: { type: Number },
   },
   { _id: false },
 );

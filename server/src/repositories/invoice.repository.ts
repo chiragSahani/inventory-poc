@@ -21,6 +21,7 @@ function filterOf(query: InvoiceListQuery, supplierLc?: string): Record<string, 
   if (query.type === "tax") and.push(TAX);
   if (query.type === "proforma") and.push(PROFORMA);
   if (supplierLc) and.push({ supplier_name_lc: supplierLc });
+  if (query.po) and.push({ po_id: query.po });
   const created: Record<string, Date> = {};
   if (query.from) created.$gte = new Date(`${query.from}T00:00:00.000Z`);
   if (query.to) created.$lt = new Date(new Date(`${query.to}T00:00:00.000Z`).getTime() + 86_400_000);
@@ -69,10 +70,13 @@ export async function saveLines(
   lines: DraftLineInsert[],
   total: string,
   savedAt?: Date,
+  poId?: string | null,
 ): Promise<Draft | null> {
   const set: Record<string, unknown> = { lines, total_before_tax: total };
   if (savedAt) set.saved_at = savedAt;
-  return InvoiceDraft.findOneAndUpdate({ _id: id, status: "staged", replaced_by: null }, { $set: set }, { new: true });
+  if (poId) set.po_id = poId;
+  const update = poId === null ? { $set: set, $unset: { po_id: 1 } } : { $set: set };
+  return InvoiceDraft.findOneAndUpdate({ _id: id, status: "staged", replaced_by: null }, update, { new: true });
 }
 
 export async function markReplaced(proformaId: string, taxId: string): Promise<boolean> {
@@ -96,4 +100,15 @@ export async function findInvoiceFile(id: string): Promise<HydratedDocument<Invo
 
 export async function listPartOptions(): Promise<{ _id: string; name: string; part_no?: string | null }[]> {
   return Part.find({}, { name: 1, part_no: 1 }).sort({ name: 1 }).lean();
+}
+
+/** Another invoice with this number from this supplier that is already staged or posted. */
+export async function hasOtherWithNumber(supplierLc: string, invoiceNo: string, id: string): Promise<boolean> {
+  const found = await InvoiceDraft.exists({
+    supplier_name_lc: supplierLc,
+    invoice_no: invoiceNo,
+    status: { $in: ["staged", "posted"] },
+    _id: { $ne: id },
+  });
+  return found !== null;
 }

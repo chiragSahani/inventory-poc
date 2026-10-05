@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../lib/auth";
 import { formatDate, formatNumber, formatRupees } from "../lib/format";
 import { HttpError } from "../lib/http";
+import { poInvoicesOptions } from "../lib/invoices";
+import { StatusBadge as InvoiceStatus, TypeBadge } from "../components/invoices/badges";
 import { lineTotal, poOptions, type PoLine } from "../lib/purchaseOrders";
 import { PoActions } from "../components/purchaseOrders/PoActions";
 import { ShareDialog } from "../components/purchaseOrders/ShareDialog";
@@ -65,6 +67,31 @@ function Facts({ items }: { items: [string, string][] }): ReactElement {
         </div>
       ))}
     </dl>
+  );
+}
+
+function LinkedInvoices({ poId }: { poId: string }): ReactElement | null {
+  const items = useQuery(poInvoicesOptions(poId)).data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <Card as="section" aria-labelledby="po-invoices" className="mt-6 overflow-hidden">
+      <h2 id="po-invoices" className="m-0 px-5 pt-5 t-panel">
+        Invoices
+      </h2>
+      <ul aria-label="Invoices for this order" className="m-0 mt-2 list-none divide-y divide-(--border-subtle) p-0">
+        {items.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+            <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-callout font-semibold text-(--text-brand) no-underline hover:underline">
+              {i.number}
+            </Link>
+            <span className="inline-flex items-center gap-2">
+              <TypeBadge type={i.type} />
+              <InvoiceStatus status={i.status} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -155,6 +182,8 @@ export function PurchaseOrderPage(): ReactElement {
           </dl>
         ) : null}
       </Card>
+
+      {manage ? <LinkedInvoices poId={po.id} /> : null}
 
       <ShareDialog id={sharing} onClose={() => setSharing(null)} onCopied={() => toast("Order copied. Paste it in WhatsApp or an email.")} />
     </main>

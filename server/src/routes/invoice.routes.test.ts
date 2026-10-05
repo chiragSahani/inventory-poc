@@ -8,6 +8,7 @@ import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { Part } from "../models/Part.js";
 import { Setting } from "../models/Setting.js";
 import { StockMove } from "../models/StockMove.js";
+import { bearer, call, seedSupplier } from "../test/route-helpers.js";
 import type { Role } from "../types/auth.types.js";
 
 const userId = new Types.ObjectId();
@@ -115,5 +116,66 @@ describe("POST /api/invoices/upload", () => {
       .field("type", "tax")
       .attach("file", Buffer.from("<html>"), "evil.pdf");
     expect(bad.body.error.code).toBe("UNSUPPORTED_FILE");
+  });
+});
+
+describe("review: amounts, suggestions, mismatch flags and the purchase order link", () => {
+  async function order(sku: string, qty: number, extra: Record<string, unknown> = {}): Promise<string> {
+    const sid = await seedSupplier("Bosch India");
+    const res = await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: sid, lines: [{ sku, qty, rate: 250 }], ...extra });
+    const id = res.body.data.id as string;
+    await call("post", `/api/purchase-orders/${id}/send`, await bearer("manager"), {});
+    return id;
+  }
+
+  it("should work out taxable value, GST and total per line, and guess the part for an unmatched line", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad set, front", part_no: "BP-2210" });
+    const id = await draft("T-1", "tax", { lines: [{ description: "BP2210 pad kit", sku: null, qty: 4, rate: "250.00", gst_rate: 18, hsn: "8708" }] });
+    const line = (await get(`/api/invoices/${id}`)).body.data.lines[0];
+    expect(line).toMatchObject({ taxable: 1000, gst: 180, total: 1180, hsn: "8708", gstRate: 18, suggestion: { partId: "SP-1", confidence: 95 } });
+    expect((await get(`/api/invoices/${id}`)).body.data.totals).toEqual({ taxable: 1000, gst: 180, total: 1180 });
+  });
+
+  it("should flag a quantity that differs from the order and a rate more than 10% off the last cost", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad", price: "250.00" });
+    const po = await order("SP-1", 4);
+    const id = await draft("T-1", "tax");
+    const res = await post(`/api/invoices/${id}/check`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 300 }] });
+    expect(res.body.data.flags.map((f: { kind: string }) => f.kind)).toEqual(["qty-vs-po", "rate-vs-cost"]);
+    expect((await post(`/api/invoices/${id}/check`, { lines: [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 260 }] })).body.data.flags).toEqual([]);
+  });
+
+  it("should offer the supplier's open orders, and save a proforma linked to one without moving stock", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad" });
+    const po = await order("SP-1", 4);
+    const id = await draft("P-9", "proforma");
+    expect((await get(`/api/invoices/${id}`)).body.data.orders.map((o: { id: string }) => o.id)).toEqual([po]);
+    const saved = await post(`/api/invoices/${id}/apply`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250, gstRate: 18 }] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.invoice).toMatchObject({ status: "saved", poId: po });
+    expect(await StockMove.countDocuments({ sku: "SP-1" })).toBe(0);
+    expect((await get(`/api/invoices?po=${po}`)).body.data.map((i: { id: string }) => i.id)).toEqual([id]);
+    expect((await post(`/api/invoices/${id}/apply`, { poId: "PO-999", lines: [{ description: "x", partId: null, qty: 1, rate: null }] })).status).toBe(404);
+  });
+
+  it("should confirm what was already scanned against the order instead of adding it again, and cost it", async () => {
+    await Part.create({ _id: "SP-1", name: "Brake pad" });
+    const po = await order("SP-1", 4);
+    const token = await bearer("store");
+    await call("post", "/api/parts/SP-1/moves", token, { type: "receive", qty: 3, ref: po });
+    const id = await draft("T-1", "tax");
+    const res = await post(`/api/invoices/${id}/apply`, { poId: po, lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250 }] });
+    expect(res.status).toBe(200);
+    const moves = await StockMove.find({ sku: "SP-1" }).sort({ created_at: 1 });
+    expect(moves.map((m) => m.qty)).toEqual([3, 1]);
+    expect(moves.map((m) => Number(m.unit_cost?.toString()))).toEqual([250, 250]);
+    expect((await call("get", `/api/purchase-orders/${po}`, token)).body.data.status).toBe("received");
+  });
+
+  it("should suggest parts for descriptions", async () => {
+    await Part.create({ _id: "SP-2", name: "Oil filter" });
+    const res = await post("/api/invoices/suggest", { descriptions: ["Oil filter element", "Zebra"] });
+    expect(res.body.data[0]).toMatchObject({ partId: "SP-2" });
+    expect(res.body.data[1]).toBeNull();
   });
 });

@@ -2,6 +2,8 @@ import { Router } from "express";
 
 import {
   applyInvoiceController,
+  checkInvoiceController,
+  suggestPartsController,
   getInvoiceController,
   invoiceFileController,
   listInvoicesController,
@@ -13,7 +15,9 @@ import { uploadInvoiceFile } from "../middleware/invoice-upload.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   applyInvoiceSchema,
+  checkInvoiceSchema,
   invoiceListQuerySchema,
+  suggestSchema,
   uploadInvoiceSchema,
 } from "../validators/invoice.validator.js";
 
@@ -32,6 +36,8 @@ invoicesRouter.post(
   validate(uploadInvoiceSchema, "multipart"),
   uploadInvoiceController,
 );
+invoicesRouter.post("/suggest", staff, validate(suggestSchema, "body"), suggestPartsController);
+invoicesRouter.post("/:id/check", staff, validate(checkInvoiceSchema, "body"), checkInvoiceController);
 invoicesRouter.get("/:id", staff, getInvoiceController);
 invoicesRouter.get("/:id/file", staff, invoiceFileController);
 invoicesRouter.post(

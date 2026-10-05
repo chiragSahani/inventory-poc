@@ -1,5 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
+import { flagsFor, suggestParts } from "../services/invoice-check.service.js";
+import type { InvoiceLineDto } from "../types/invoice.types.js";
 import {
   applyInvoice,
   getInvoice,
@@ -54,4 +56,14 @@ export const uploadInvoiceController = handler(async (_req, res) => {
 export const partOptionsController = handler(async (_req, res) => {
   const items = await partOptions();
   sendOk(res, items, { page: 1, limit: items.length, total: items.length });
+});
+
+export const suggestPartsController = handler(async (_req, res) => {
+  const { descriptions } = res.locals.validated as { descriptions: string[] };
+  sendOk(res, await suggestParts(descriptions));
+});
+
+export const checkInvoiceController = handler(async (req, res) => {
+  const body = res.locals.validated as { lines: InvoiceLineDto[]; poId?: string | null };
+  sendOk(res, { flags: await flagsFor(String(req.params.id), body.lines, body.poId ?? null) });
 });
