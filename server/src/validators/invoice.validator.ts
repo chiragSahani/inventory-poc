@@ -28,14 +28,14 @@ export const applyInvoiceSchema = z.strictObject({
     .min(1, "Add at least one line.")
     .max(100),
   replaces: objectIdSchema.optional(),
-  poId: z.string().regex(/^PO-\d+$/, "Pick a purchase order from the list.").nullable().optional(),
+  poIds: z.array(z.string().regex(/^PO-\d+$/, "Pick a purchase order from the list.")).max(10).optional(),
 });
 
 const checkLines = applyInvoiceSchema.shape.lines.element.extend({ description: z.string().max(200) });
 
 export const checkInvoiceSchema = z.strictObject({
   lines: z.array(checkLines).max(100),
-  poId: z.string().regex(/^PO-\d+$/).nullable().optional(),
+  poIds: z.array(z.string().regex(/^PO-\d+$/)).max(10).optional(),
 });
 
 export const suggestSchema = z.strictObject({ descriptions: z.array(z.string().max(200)).min(1).max(100) });
@@ -47,3 +47,5 @@ export const uploadInvoiceSchema = z.object({
     type: z.enum(["tax", "proforma"]),
   }),
 });
+
+export const readInvoiceSchema = z.strictObject({ replace: z.boolean().optional() });

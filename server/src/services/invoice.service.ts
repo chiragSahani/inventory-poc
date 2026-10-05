@@ -1,6 +1,8 @@
 import type { HydratedDocument } from "mongoose";
 
+import { mailboxConfigured } from "../lib/mailbox/imap.js";
 import { logger } from "../lib/logger.js";
+import { readerConfigured } from "../lib/ocr/reader.js";
 import {
   normaliseSupplierName,
   totalBeforeTax,
@@ -20,6 +22,7 @@ import {
   listPartOptions,
   listSupplierNames,
   markReplaced,
+  poIdsOf,
   saveLines,
 } from "../repositories/invoice.repository.js";
 import { findPoById } from "../repositories/purchase-order.repository.js";
@@ -35,7 +38,7 @@ import type {
   UploadInput,
 } from "../types/invoice.types.js";
 import { AppError } from "../util/app-error.js";
-import { flagsFor, ordersFor, totalsOf, viewLines } from "./invoice-check.service.js";
+import { flagsFor, learnAliases, ordersFor, totalsOf, viewLines } from "./invoice-check.service.js";
 import { postInvoice } from "./invoice-posting.service.js";
 import { notStagedError } from "./invoice-draft.service.js";
 
@@ -68,11 +71,13 @@ const toRef = (d: Draft): InvoiceRef => ({
 
 const notFound = (): AppError => new AppError("NOT_FOUND", 404, "Invoice not found.");
 
-async function mailboxStatus(): Promise<{ connected: boolean; lastCheckedAt: string | null }> {
+export async function mailboxStatus(): Promise<{ connected: boolean; lastCheckedAt: string | null; configured: boolean; error: string | null }> {
   const value = (await findSettingValue("mailbox")) as
-    | { connected?: boolean; last_checked_at?: Date }
+    | { connected?: boolean; last_checked_at?: Date; last_error?: string | null }
     | undefined;
   return {
+    configured: mailboxConfigured(),
+    error: value?.last_error ?? null,
     connected: value?.connected === true,
     lastCheckedAt: value?.last_checked_at ? new Date(value.last_checked_at).toISOString() : null,
   };
@@ -82,7 +87,7 @@ export async function listInvoices(query: InvoiceListQuery): Promise<{
   items: InvoiceRowDto[];
   totals: Record<string, number>;
   suppliers: string[];
-  mailbox: { connected: boolean; lastCheckedAt: string | null };
+  mailbox: { connected: boolean; lastCheckedAt: string | null; configured: boolean; error: string | null };
 }> {
   const supplierLc = query.supplier ? normaliseSupplierName(query.supplier) : undefined;
   const [docs, totals, suppliers, mailbox] = await Promise.all([
@@ -116,10 +121,12 @@ export async function getInvoice(id: string): Promise<InvoiceDetailDto> {
     ...toRow(d),
     lines,
     totals: totalsOf(lines),
-    poId: d.po_id ?? null,
-    orders: d.status === "staged" || d.po_id ? await ordersFor(d.supplier_name_lc, d.po_id ?? null) : [],
-    flags: d.status === "staged" ? await flagsFor(String(d._id), plain, d.po_id ?? null) : [],
+    poIds: poIdsOf(d),
+    orders: d.status === "staged" || poIdsOf(d).length > 0 ? await ordersFor(d.supplier_name_lc, poIdsOf(d)) : [],
+    flags: d.status === "staged" ? await flagsFor(String(d._id), plain, poIdsOf(d)) : [],
     file: file ? { type: file.type } : null,
+    autoRead: d.auto_read ? { at: d.auto_read.at.toISOString(), lines: d.auto_read.lines ?? 0, error: d.auto_read.error ?? null } : null,
+    canRead: readerConfigured(),
     replacedBy: replacedBy ? toRef(replacedBy) : null,
     proformas: proformas.map(toRef),
   };
@@ -162,10 +169,11 @@ export async function applyInvoice(
     ...(l.gstRate != null ? { gst_rate: l.gstRate } : {}),
     ...(l.confidence != null && l.partId ? { confidence: l.confidence } : {}),
   }));
-  if (input.poId && !(await findPoById(input.poId, { supplierId: null })))
-    throw new AppError("NOT_FOUND", 404, `Purchase order ${input.poId} not found.`);
+  for (const po of input.poIds ?? [])
+    if (!(await findPoById(po, { supplierId: null }))) throw new AppError("NOT_FOUND", 404, `Purchase order ${po} not found.`);
   const total = totalBeforeTax(input.lines).toFixed(2);
-  if (!(await saveLines(id, lines, total, tax ? undefined : new Date(), input.poId)))
+  void learnAliases(input.lines).catch(() => undefined);
+  if (!(await saveLines(id, lines, total, tax ? undefined : new Date(), input.poIds)))
     throw notStagedError(draft.invoice_no, draft.status);
 
   if (!tax) {
@@ -203,7 +211,7 @@ export async function uploadInvoice(
     invoice_no: input.invoiceNo,
     lines: [],
     total_before_tax: "0.00",
-    received_from: "upload",
+    received_from: input.source ?? "upload",
     status: "staged",
     kind: input.type,
     file_id: fileId,

@@ -56,11 +56,14 @@ export interface InvoiceRef {
 export interface InvoiceDetailDto extends InvoiceRowDto {
   lines: InvoiceLineView[];
   totals: { taxable: number; gst: number; total: number };
-  poId: string | null;
+  poIds: string[];
   /** Orders to this supplier that this invoice could belong to (and the one it is linked to). */
   orders: OpenOrderRef[];
   flags: { kind: string; line?: number; message: string }[];
   file: { type: string } | null;
+  /** What the reader did with the file, if it tried. `canRead` says whether the server has a reader at all. */
+  autoRead: { at: string; lines: number; error: string | null } | null;
+  canRead: boolean;
   replacedBy: InvoiceRef | null;
   proformas: InvoiceRef[];
 }
@@ -68,7 +71,7 @@ export interface InvoiceDetailDto extends InvoiceRowDto {
 export interface ApplyInput {
   lines: InvoiceLineDto[];
   replaces?: string;
-  poId?: string | null;
+  poIds?: string[];
 }
 
 export interface UploadInput {
@@ -76,4 +79,6 @@ export interface UploadInput {
   invoiceNo: string;
   type: InvoiceType;
   file: { buffer: Buffer; type: string; name: string };
+  /** Where it came from; defaults to a person uploading it. */
+  source?: "upload" | "mailbox";
 }
