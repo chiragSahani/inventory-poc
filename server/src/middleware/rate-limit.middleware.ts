@@ -45,5 +45,6 @@ function limiter(
 export const loginLimiter = limiter(true, 5);
 export const codeSendLimiter = limiter(false);
 export const codeVerifyLimiter = limiter(true);
+export const passwordChangeLimiter = limiter(true, 5);
 export const refreshLimiter = limiter(true, 60);
 export const inviteAcceptLimiter = limiter(true);
