@@ -25,6 +25,7 @@ import type {
   PostInvoiceResult,
 } from "../types/invoice-draft.types.js";
 import { AppError } from "../util/app-error.js";
+import { poIdsOf } from "../repositories/invoice.repository.js";
 import { notStagedError } from "./invoice-draft.service.js";
 
 const ANY_PO = { supplierId: null };
@@ -89,11 +90,15 @@ async function receiveLines(
 ): Promise<void> {
   const ref = `${draft.supplier_name} · ${draft.invoice_no}`;
   // What the storekeeper already scanned in against the linked order is confirmed, not added a second time.
-  const scanned = draft.po_id ? ((await receivedByPo([draft.po_id], session)).get(draft.po_id) ?? new Map<string, number>()) : new Map<string, number>();
+  const orders = poIdsOf(draft);
+  const scannedBy = await receivedByPo(orders, session);
+  const scanned = new Map<string, number>();
+  for (const got of scannedBy.values()) for (const [sku, qty] of got) scanned.set(sku, (scanned.get(sku) ?? 0) + qty);
   for (const line of toPostingLines(draft.lines)) {
     const already = Math.min(line.qty, scanned.get(line.sku) ?? 0);
     scanned.set(line.sku, (scanned.get(line.sku) ?? 0) - already);
-    if (already > 0 && draft.po_id && line.rate !== null) await fillReceiptCost(draft.po_id, line.sku, line.rate, session);
+    if (already > 0 && line.rate !== null)
+      for (const po of orders) await fillReceiptCost(po, line.sku, line.rate, session);
     if (line.qty - already <= 0) {
       if (line.rate !== null) await setPartPrice(line.sku, line.rate, at, session);
       continue;
@@ -140,7 +145,7 @@ async function postInSession(
   assertNotProforma(draft);
   assertAllMatched(draft);
   await receiveLines(draft, input.userId, at, session);
-  if (draft.po_id != null) await receivePo(draft.po_id, at, session);
+  for (const po of poIdsOf(draft)) await receivePo(po, at, session);
   return postedResult(draft, "posted");
 }
 
