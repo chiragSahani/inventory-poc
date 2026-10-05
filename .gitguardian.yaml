@@ -1,0 +1,8 @@
+version: 2
+
+# Test files use made-up passwords for throwaway users; they are not credentials.
+# Everything else is still scanned.
+secret:
+  ignored_paths:
+    - "**/*.test.ts"
+    - "**/*.test.tsx"
