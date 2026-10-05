@@ -212,45 +212,38 @@ describe("createIssueRequest", () => {
 });
 
 describe("decideIssueRequest", () => {
-  it("should write exactly one move after manager and admin both approve", async () => {
+  it("should issue the stock with one move when a manager approves", async () => {
     await seedPart({ stock: 10 });
     const { id } = await create(4);
-    const first = await vote(id, "manager");
-    expect(first).toMatchObject({ outcome: "waiting", status: "pending" });
-    expect(await issueMoves()).toHaveLength(0);
-    const second = await vote(id, "admin");
-    expect(second).toMatchObject({ outcome: "approved", status: "approved" });
+    expect(await vote(id, "manager")).toMatchObject({ outcome: "approved", status: "approved" });
     const moves = await issueMoves();
     expect(moves).toHaveLength(1);
     expect(moves[0].qty).toBe(-4);
     expect(await getStockOnHand("P-1")).toBe(6);
   });
 
-  it("should leave zero moves when approve is followed by reject", async () => {
+  it("should issue the stock just the same when the owner approves", async () => {
     await seedPart({ stock: 10 });
     const { id } = await create(4);
-    await vote(id, "manager");
+    expect(await vote(id, "admin")).toMatchObject({ outcome: "approved", status: "approved" });
+    expect(await getStockOnHand("P-1")).toBe(6);
+  });
+
+  it("should leave zero moves when the request is declined", async () => {
+    await seedPart({ stock: 10 });
+    const { id } = await create(4);
     const res = await vote(id, "admin", false);
-    expect(res).toMatchObject({
-      outcome: "rejected",
-      status: "rejected",
-      message: `Rejected ${id}.`,
-    });
+    expect(res).toMatchObject({ outcome: "rejected", status: "rejected", message: `Rejected ${id}.` });
     expect(await issueMoves()).toHaveLength(0);
   });
 
-  it("should be a no-op when re-deciding and count a repeated role once", async () => {
+  it("should be a no-op when someone decides again after it is settled", async () => {
     await seedPart({ stock: 10 });
     const { id } = await create(4);
     await vote(id, "manager");
-    expect((await vote(id, "manager")).outcome).toBe("already_voted");
-    expect((await IssueRequest.findById(id))?.approvals).toHaveLength(1);
-    await vote(id, "admin");
-    const again = await vote(id, "admin");
-    expect(again).toMatchObject({
-      outcome: "already_decided",
-      message: `${id} is already approved. Nothing changed.`,
-    });
+    for (const role of ["manager", "admin"] as const) {
+      expect(await vote(id, role)).toMatchObject({ outcome: "already_decided", message: `${id} is already approved. Nothing changed.` });
+    }
     expect(await issueMoves()).toHaveLength(1);
   });
 
@@ -261,56 +254,43 @@ describe("decideIssueRequest", () => {
     });
   });
 
-  it("should end with one move and two approvals when manager and admin vote concurrently", async () => {
+  it("should issue exactly once when a manager and the owner approve at the same moment", async () => {
     await seedPart({ stock: 100 });
     for (let i = 0; i < 5; i += 1) {
       const { id } = await create(4);
-      await Promise.all([vote(id, "manager"), vote(id, "admin")]);
-      const doc = await IssueRequest.findById(id);
-      expect(doc?.status).toBe("approved");
-      expect(doc?.approvals).toHaveLength(2);
-      expect(
-        await StockMove.countDocuments({ ref: new RegExp(`^${id} `) }),
-      ).toBe(1);
+      const res = await Promise.all([vote(id, "manager"), vote(id, "admin")]);
+      expect(res.map((r) => r.outcome).sort()).toEqual(["already_decided", "approved"]);
+      expect((await IssueRequest.findById(id))?.status).toBe("approved");
+      expect(await StockMove.countDocuments({ ref: new RegExp(`^${id} `) })).toBe(1);
     }
   });
 
-  it("should record one vote and one already_voted when the same role votes concurrently", async () => {
+  it("should issue once when the same role approves twice at the same moment", async () => {
     await seedPart({ stock: 10 });
     const { id } = await create(4);
     const res = await Promise.all([vote(id, "manager"), vote(id, "manager")]);
-    expect(res.map((r) => r.outcome).sort()).toEqual([
-      "already_voted",
-      "waiting",
-    ]);
-    expect((await IssueRequest.findById(id))?.approvals).toHaveLength(1);
+    expect(res.filter((r) => r.outcome === "approved")).toHaveLength(1);
+    expect(await issueMoves()).toHaveLength(1);
   });
 
-  it("should hold back the final approval when stock dropped and allow re-approval after receiving", async () => {
+  it("should hold the approval back when stock dropped, and allow it again after receiving", async () => {
     await seedPart({ stock: 5 });
     const { id } = await create(4);
-    await vote(id, "manager");
     await StockMove.create([{ sku: "P-1", qty: -3, type: "adjust" }]);
     const held = await vote(id, "admin");
-    expect(held).toMatchObject({
-      outcome: "held_back",
-      status: "pending",
-      message: "Only 2 in stock now. Not approved yet.",
-    });
-    expect((await IssueRequest.findById(id))?.approvals).toHaveLength(1);
+    expect(held).toMatchObject({ outcome: "held_back", status: "pending", message: "Only 2 in stock now. Not approved yet." });
+    expect((await IssueRequest.findById(id))?.approvals).toHaveLength(0);
     await StockMove.create([{ sku: "P-1", qty: 10, type: "receive" }]);
     expect((await vote(id, "admin")).outcome).toBe("approved");
     expect(await getStockOnHand("P-1")).toBe(8);
   });
 
-  it("should never let on-hand go negative with two concurrent final approvals", async () => {
+  it("should never let on-hand go negative with two concurrent approvals", async () => {
     await seedPart({ stock: 10 });
     const a = await create(4);
     const b = await create(4);
-    await vote(a.id, "manager");
-    await vote(b.id, "manager");
     await StockMove.create([{ sku: "P-1", qty: -3, type: "adjust" }]);
-    const res = await Promise.all([vote(a.id, "admin"), vote(b.id, "admin")]);
+    const res = await Promise.all([vote(a.id, "admin"), vote(b.id, "manager")]);
     expect(res.map((r) => r.outcome).sort()).toEqual(["approved", "held_back"]);
     expect(await getStockOnHand("P-1")).toBe(3);
   });
