@@ -14,7 +14,7 @@ interface LinesEditorProps {
   parts: PartOption[];
   saving: boolean;
   error: string | null;
-  onSave: (body: { lines: InvoiceLine[]; replaces?: string; poId?: string }) => void;
+  onSave: (body: { lines: InvoiceLine[]; replaces?: string; poIds?: string[] }) => void;
 }
 
 const CHECK_DELAY_MS = 500;
@@ -26,14 +26,14 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
   const [drafts, setDrafts] = useState<LineDraft[]>(() => (invoice.lines.length ? invoice.lines.map(newLineDraft) : [newLineDraft()]));
   const [errors, setErrors] = useState<LineErrors[]>([]);
   const [replaces, setReplaces] = useState("");
-  const [poId, setPoId] = useState(invoice.poId ?? "");
+  const [poIds, setPoIds] = useState<string[]>(invoice.poIds);
   const options = parts.map((p) => ({ value: p.id, label: p.partNo ? `${p.name} (${p.partNo})` : p.name }));
 
   // Mismatches are looked up as the lines change, after a short pause in typing.
   const lines = useDebouncedValue(checkable(drafts), CHECK_DELAY_MS);
   const flagsQuery = useQuery({
-    queryKey: ["invoices", "check", invoice.id, lines, poId],
-    queryFn: () => checkInvoice(invoice.id, { lines, poId: poId || null }),
+    queryKey: ["invoices", "check", invoice.id, lines, poIds],
+    queryFn: () => checkInvoice(invoice.id, { lines, poIds }),
     placeholderData: keepPreviousData,
   });
   const flags = flagsQuery.data?.flags ?? invoice.flags ?? NO_FLAGS;
@@ -61,7 +61,7 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
     }
-    onSave({ lines: drafts.map(toInvoiceLine), replaces: replaces || undefined, ...(poId ? { poId } : {}) });
+    onSave({ lines: drafts.map(toInvoiceLine), replaces: replaces || undefined, ...(poIds.length > 0 ? { poIds } : {}) });
   };
 
   const n = drafts.length;
@@ -76,14 +76,25 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
       {wholeFlags.map((f) => (
         <Alert key={f.message} bare tone="warning" message={f.message} />
       ))}
-      <Select
-        label="Purchase order"
-        hint={tax ? "Stock already scanned in for this order is confirmed, not added twice." : "The quote is linked to this order. It never changes stock."}
-        value={poId}
-        placeholder="None"
-        options={invoice.orders.map((o) => ({ value: o.id, label: `${o.id}${o.expectedOn ? ` · due ${formatDate(o.expectedOn)}` : ""}${o.total > 0 ? ` · ${formatRupees(o.total)}` : ""}` }))}
-        onChange={setPoId}
-      />
+      {invoice.orders.length > 0 ? (
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="t-subhead text-(--text-secondary)">Purchase orders</legend>
+          <p className="m-0 mt-0.5 t-footnote text-(--text-secondary)">
+            {tax ? "Tick every order this invoice covers. Stock already scanned in for them is confirmed, not added twice." : "The quote is linked to the orders you tick. It never changes stock."}
+          </p>
+          {invoice.orders.map((o) => (
+            <label key={o.id} className="flex min-h-(--control-md) cursor-pointer items-center gap-3 t-callout">
+              <input
+                type="checkbox"
+                checked={poIds.includes(o.id)}
+                onChange={(e) => setPoIds((prev) => (e.target.checked ? [...prev, o.id] : prev.filter((x) => x !== o.id)))}
+                className="size-5 cursor-pointer accent-(--action-primary)"
+              />
+              {`${o.id}${o.expectedOn ? ` · due ${formatDate(o.expectedOn)}` : ""}${o.total > 0 ? ` · ${formatRupees(o.total)}` : ""}`}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {drafts.map((d, i) => (
         <LineCard
           key={d.key}
