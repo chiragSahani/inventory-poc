@@ -33,6 +33,8 @@ function rowAction(row: SessionRow, now: number, onUndo: (row: SessionRow) => vo
     );
   }
   if (now - row.at >= UNDO_WINDOW_MS) return null;
+  // Stock that was added is taken back by the approver's Undo on the Requests screen, not from here.
+  if (row.kind === "received" && !row.pending) return null;
   return (
     <Button variant="tertiary" size="sm" icon="undo" aria-label={`Undo ${row.qty} × ${row.part}`} onClick={() => onUndo(row)}>
       Undo
@@ -42,7 +44,7 @@ function rowAction(row: SessionRow, now: number, onUndo: (row: SessionRow) => vo
 
 function summary(rows: SessionRow[]): string {
   const issued = rows.filter((r) => r.kind === "issued" && !r.pending && !r.sync).length;
-  const received = rows.filter((r) => r.kind === "received" && !r.sync).length;
+  const received = rows.filter((r) => r.kind === "received" && !r.pending && !r.sync).length;
   const waiting = rows.filter((r) => r.pending).length;
   const unsynced = rows.filter((r) => r.sync === "queued").length;
   const extra = [

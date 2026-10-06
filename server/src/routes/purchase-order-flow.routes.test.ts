@@ -72,7 +72,7 @@ describe("a purchase order from draft to received", () => {
   it("should count a receive made on the Scan screen against the order, and reopen it when that is undone", async () => {
     const { id } = await draft({ expectedOn: "2026-12-01" });
     await act(id, "send");
-    const token = await as("store");
+    const token = await as("manager");
     for (const [sku, qty] of [["P-1", 4], ["P-2", 1]] as const) {
       const move = await call("post", `/api/parts/${sku}/moves`, token, { type: "receive", qty, ref: id });
       expect(move.status).toBe(201);

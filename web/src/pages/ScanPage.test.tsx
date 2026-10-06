@@ -164,27 +164,43 @@ describe("scan page", () => {
     expect(within(group).getByText("Parts leave the store for a person or a job.")).toBeInTheDocument();
   });
 
-  it("should give an admin Stock in only, with no Issue controls", async () => {
+  it("should show an admin the Stock out and Stock in choice, but leave the scanning to the store", async () => {
     serve();
     await open("admin");
+    const group = screen.getByRole("radiogroup", { name: "Mode" });
+    expect(within(group).getByText("Stock out")).toBeInTheDocument();
+    expect(within(group).getByText("Stock in")).toBeInTheDocument();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
+    expect(screen.getByText(/The store scans stock in and out\. You approve it on the Requests page/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Issue to")).not.toBeInTheDocument();
-    fireEvent.change(qtyBox(), { target: { value: "24" } });
-    await userEvent.click(screen.getByRole("button", { name: "Receive 24" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("24 × Brake pad set, front received");
+    expect(screen.queryByRole("button", { name: /^(Receive|Issue)/ })).not.toBeInTheDocument();
   });
 
-  it("should receive for a purchase order when opened from one, and send its number with the movement", async () => {
+  it("should send a delivery for approval, and say no stock has moved yet", async () => {
+    serve();
+    let body: unknown = null;
+    server.use(http.post("/api/issue-requests", async ({ request }) => ((body = await request.json()), ok({ id: "R-0009", status: "pending", partName: "Brake pad set, front", stock: 10, usualWeek: 0, unusual: false, message: "Receipt R-0009 sent for approval." }))));
+    await open();
+    await userEvent.click(screen.getByRole("radio", { name: "Receive" }));
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    fireEvent.change(qtyBox(), { target: { value: "24" } });
+    await userEvent.click(screen.getByRole("button", { name: "Receive 24" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("R-0009 sent for approval: 24 × Brake pad set, front to stock in");
+    expect(body).toEqual({ sku: "SP-0001", qty: 24, kind: "receive" });
+  });
+
+  it("should send a delivery for a purchase order for approval, with the order number", async () => {
     serve();
     let body: unknown = null;
     server.use(
       http.get("/api/purchase-orders/PO-001", () =>
         ok({ id: "PO-001", supplierId: "v1", supplierName: "Bosch India", status: "sent", overdue: false, totals: { subtotal: 0, gst: 0, total: 0 }, createdAt: "2026-10-01T00:00:00.000Z", lines: [{ sku: "SP-0001", name: "Brake pad set, front", qty: 24, receivedQty: 4 }] }),
       ),
-      http.post("/api/parts/:sku/moves", async ({ request }) => {
+      http.post("/api/issue-requests", async ({ request }) => {
         body = await request.json();
-        return ok({ id: "mv1", sku: "SP-0001", onHand: 34 });
+        return ok({ id: "R-0010", status: "pending", partName: "Brake pad set, front", stock: 10, usualWeek: 0, unusual: false, message: "sent" });
       }),
     );
     signIn("store");
@@ -196,7 +212,7 @@ describe("scan page", () => {
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     await userEvent.click(screen.getByRole("button", { name: /^Receive/ }));
-    await waitFor(() => expect(body).toEqual({ type: "receive", qty: 1, ref: "PO-001" }));
+    await waitFor(() => expect(body).toEqual({ sku: "SP-0001", qty: 1, ref: "PO-001", kind: "receive" }));
   });
 
   it("should let a mechanic look a part up but not change stock", async () => {
@@ -204,7 +220,7 @@ describe("scan page", () => {
     await open("mechanic");
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
-    expect(screen.getByText("Ask the store to issue this part.")).toBeInTheDocument();
+    expect(screen.getByText("Only the store scans stock in and out. Ask the store.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Issue|^Receive/ })).not.toBeInTheDocument();
   });
 
@@ -449,11 +465,11 @@ describe("today's list", () => {
     expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
   });
 
-  it("should undo a receive from the list after a reload, within the 10 seconds", async () => {
+  it("should not offer Undo on stock that was added: the approver takes it back from Requests", async () => {
     const seen = serve();
     seen.rows = [todayRow({ id: "mv1", kind: "received", who: "you", qty: 5 })];
-    await open("admin");
-    await userEvent.click(await screen.findByRole("button", { name: "Undo 5 × Brake pad set, front" }));
-    expect(await screen.findByText("Nothing scanned yet today.")).toBeInTheDocument();
+    await open();
+    await screen.findByText("Brake pad set, front", { selector: "p" });
+    expect(screen.queryByRole("button", { name: "Undo 5 × Brake pad set, front" })).not.toBeInTheDocument();
   });
 });

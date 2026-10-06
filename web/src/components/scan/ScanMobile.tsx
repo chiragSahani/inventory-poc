@@ -127,6 +127,7 @@ export function ScanMobile({ scan }: { scan: Scan }): ReactElement {
               onConfirm={() => void scan.confirm()}
               onTryAgain={scan.tryAgain}
               onAddPart={scan.onAddPart}
+              readOnly={!scan.canScan}
               onSwitchToReceive={scan.onSwitchToReceive}
               onReorder={scan.onReorder}
               reorder={scan.reorder}

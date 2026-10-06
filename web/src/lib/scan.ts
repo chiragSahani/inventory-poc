@@ -59,13 +59,15 @@ export const UNDO_WINDOW_MS = 10_000;
 export const SAME_CODE_MS = 5_000;
 export const OTHER = "__other";
 
-// Only the store creates issue requests; admin and manager approve them on the Requests screen and
-// receive stock. Mechanics can look a part up but not change stock.
+// Only the store scans stock out and in. Each scan is a request that a manager or the owner approves on the
+// Requests screen; then the stock moves. Everyone else can look a part up but not change stock.
 export function modesFor(role: Role): Mode[] {
-  if (role === "store") return ["issue", "receive"];
-  if (role === "admin" || role === "manager") return ["receive"];
-  return [];
+  return role === "store" ? ["issue", "receive"] : [];
 }
+
+// Who sees the Stock out / Stock in choice. A manager or the owner sees it too, to follow what the store is doing,
+// but only the store confirms a scan (see modesFor).
+export const viewModesFor = (role: Role): Mode[] => (role === "store" || role === "admin" || role === "manager" ? ["issue", "receive"] : []);
 
 export const lookupPart = (code: string): Promise<ScanPart> =>
   getJson<ScanPart>(`/api/parts/by-code/${encodeURIComponent(code)}`);
@@ -86,7 +88,11 @@ export const createIssue = (body: { sku: string; qty: number; requestedByName: s
 export const cancelIssue = (id: string): Promise<unknown> =>
   sendJson(`/api/issue-requests/${encodeURIComponent(id)}/undo`, "POST", {});
 
-// `ref` is the purchase order this delivery is for, so the order counts it.
+// A delivery is scanned as a receipt. It waits for one approval, then adds the stock. `ref` is the purchase
+// order it is for, so the order counts it once approved.
+export const createReceipt = (body: { sku: string; qty: number; ref?: string }, key: string): Promise<IssueResult> =>
+  sendJson<IssueResult>("/api/issue-requests", "POST", { ...body, kind: "receive" }, keyed(key));
+
 export const receiveStock = (sku: string, qty: number, key: string, ref?: string): Promise<ReceiveResult> =>
   sendJson<ReceiveResult>(`/api/parts/${encodeURIComponent(sku)}/moves`, "POST", { type: "receive", qty, ...(ref ? { ref } : {}) }, keyed(key));
 

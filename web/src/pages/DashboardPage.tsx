@@ -224,6 +224,7 @@ export function DashboardPage(): ReactElement {
                     key={r.id}
                     partName={r.partName}
                     mechanic={r.mechanic}
+                    kind={r.kind}
                     when={formatRelative(r.createdAt)}
                     qty={r.qty}
                     status={statusOf(r)}

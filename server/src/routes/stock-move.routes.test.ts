@@ -14,7 +14,7 @@ async function as(role: Role): Promise<string> {
 }
 
 describe("POST /api/parts/:sku/moves", () => {
-  it.each(["admin", "manager", "store"] as const)(
+  it.each(["admin", "manager"] as const)(
     "should return 201 with onHand when a %s records a receive",
     async (role) => {
       await Part.create({ _id: "P-1", name: "Bearing" });
@@ -65,7 +65,7 @@ describe("POST /api/parts/:sku/moves", () => {
     await Part.create({ _id: "P-1", name: "Bearing" });
     const res = await request(app)
       .post("/api/parts/P-1/moves")
-      .set("Authorization", await as("store"))
+      .set("Authorization", await as("manager"))
       .send(body);
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
@@ -73,7 +73,7 @@ describe("POST /api/parts/:sku/moves", () => {
 
   it("should accept a negative adjust", async () => {
     await Part.create({ _id: "P-1", name: "Bearing" });
-    const token = await as("store");
+    const token = await as("manager");
     await request(app)
       .post("/api/parts/P-1/moves")
       .set("Authorization", token)
@@ -89,10 +89,18 @@ describe("POST /api/parts/:sku/moves", () => {
   it("should return 404 when the part does not exist", async () => {
     const res = await request(app)
       .post("/api/parts/NOPE/moves")
-      .set("Authorization", await as("store"))
+      .set("Authorization", await as("manager"))
       .send({ type: "receive", qty: 1 });
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("the store and stock in", () => {
+  it("should not let the store add stock directly: it scans a receipt for approval instead", async () => {
+    await Part.create({ _id: "P-1", name: "Bearing" });
+    const res = await request(app).post("/api/parts/P-1/moves").set("Authorization", await as("store")).send({ type: "receive", qty: 5 });
+    expect(res.status).toBe(403);
   });
 });
 

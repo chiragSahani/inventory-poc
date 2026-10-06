@@ -1,5 +1,5 @@
 import { HttpError } from "./http";
-import { cancelIssue, createIssue, receiveStock, undoReceive, type Mode } from "./scan";
+import { cancelIssue, createIssue, createReceipt, type Mode } from "./scan";
 
 // One movement, with the Idempotency-Key that keeps a retry from saving it twice.
 export interface Pending {
@@ -16,22 +16,22 @@ export interface Pending {
 
 export interface SavedMove {
   id: string;
-  /** An issue that is waiting for approval: no stock has moved yet. */
+  /** Waiting for approval: no stock has moved yet. */
   awaitingApproval: boolean;
   message: string;
   undo: () => Promise<unknown>;
 }
 
-// Issue creates a request (approved at once for routine parts, otherwise it waits for approval).
-// Receive adds stock straight away.
+// Both directions are requests that wait for one approval from a manager or the owner. Only a routine, low-value
+// issue is approved at once; a receipt always waits. No stock moves until a request is approved.
 export async function saveMove(p: Pending): Promise<SavedMove> {
   if (p.mode === "receive") {
-    const done = await receiveStock(p.sku, p.qty, p.key, p.ref);
+    const made = await createReceipt({ sku: p.sku, qty: p.qty, ...(p.ref ? { ref: p.ref } : {}) }, p.key);
     return {
-      id: done.id,
-      awaitingApproval: false,
-      message: `${p.qty} × ${p.partName} received`,
-      undo: () => undoReceive(p.sku, done.id),
+      id: made.id,
+      awaitingApproval: true,
+      message: `${made.id} sent for approval: ${p.qty} × ${p.partName} to stock in`,
+      undo: () => cancelIssue(made.id),
     };
   }
   const made = await createIssue({ sku: p.sku, qty: p.qty, requestedByName: p.requestedByName }, p.key);

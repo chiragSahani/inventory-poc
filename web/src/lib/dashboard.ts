@@ -24,6 +24,8 @@ export interface PendingRequest {
   sku: string;
   partName: string;
   mechanic: string;
+  kind?: "issue" | "receive";
+  ref?: string;
   qty: number;
   createdAt: string;
   approvedBy: ("manager" | "admin")[];

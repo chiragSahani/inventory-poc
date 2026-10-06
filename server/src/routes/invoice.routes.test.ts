@@ -161,7 +161,7 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
   it("should confirm what was already scanned against the order instead of adding it again, and cost it", async () => {
     await Part.create({ _id: "SP-1", name: "Brake pad" });
     const po = await order("SP-1", 4);
-    const token = await bearer("store");
+    const token = await bearer("manager");
     await call("post", "/api/parts/SP-1/moves", token, { type: "receive", qty: 3, ref: po });
     const id = await draft("T-1", "tax");
     const res = await post(`/api/invoices/${id}/apply`, { poIds: [po], lines: [{ description: "Brake pad", partId: "SP-1", qty: 4, rate: 250 }] });
@@ -176,7 +176,7 @@ describe("review: amounts, suggestions, mismatch flags and the purchase order li
     await Part.create({ _id: "SP-1", name: "Brake pad" });
     const first = await order("SP-1", 4);
     const second = await order("SP-1", 2);
-    const token = await bearer("store");
+    const token = await bearer("manager");
     await call("post", "/api/parts/SP-1/moves", token, { type: "receive", qty: 4, ref: first });
     const id = await draft("T-1", "tax");
     const lines = [{ description: "Brake pad", partId: "SP-1", qty: 6, rate: 250 }];

@@ -11,6 +11,7 @@ import {
   lookupPart,
   mechanicsOptions,
   modesFor,
+  viewModesFor,
   remember,
   type Mechanic,
   type Mode,
@@ -44,7 +45,8 @@ export function useScan() {
   // Opened from a purchase order: everything received here counts against that order.
   const poId = useSearchParams()[0].get("po");
   const role: Role = auth.status === "signedIn" ? auth.user.role : "mechanic";
-  const allowed = modesFor(role);
+  const canScan = modesFor(role).length > 0;
+  const allowed = viewModesFor(role);
   const fieldRef = useRef<HTMLInputElement>(null);
   const lastScan = useRef({ code: "", at: 0 });
   const [mode, setMode] = useState<Mode | null>(() => (poId && allowed.includes("receive") ? "receive" : initialMode(allowed)));
@@ -54,10 +56,10 @@ export function useScan() {
   const [who, setWho] = useState(() => remember("scan.mechanic") ?? "");
   const [otherName, setOtherName] = useState("");
   const [reorder, setReorder] = useState<ReorderState>({ kind: "idle" });
-  const session = useScanSession(lookupPart, allowed.length > 0);
+  const session = useScanSession(lookupPart, canScan);
   const listening = useListening(CODE_FIELD_ID);
   const now = useNow(session.rows.length > 0);
-  const mechanicList = useQuery({ ...mechanicsOptions(), enabled: allowed.includes("issue") }).data;
+  const mechanicList = useQuery({ ...mechanicsOptions(), enabled: canScan }).data;
   const mechanics: Mechanic[] = useMemo(() => mechanicList?.items ?? [], [mechanicList]);
   const part: ScanPart | null = lookup.kind === "result" ? lookup.part : null;
   const { announce, clearError } = session;
@@ -110,7 +112,7 @@ export function useScan() {
   useScannerBurst((code) => void submitCode(code), focusField);
 
   const confirm = useCallback(async (): Promise<void> => {
-    if (!part || !mode || session.saving) return;
+    if (!canScan || !part || !mode || session.saving) return;
     const name = whoName(who, mechanics, otherName);
     if (mode === "issue" && !name) return;
     const result = await session.confirm({ part, mode, qty, name, ...(poId && mode === "receive" ? { ref: poId } : {}) });
@@ -118,7 +120,7 @@ export function useScan() {
     if (result.status === "saved" && result.part) setLookup({ kind: "result", part: result.part });
     setQty(1);
     focusField();
-  }, [part, mode, session, who, mechanics, otherName, qty, focusField, poId]);
+  }, [canScan, part, mode, session, who, mechanics, otherName, qty, focusField, poId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -158,6 +160,7 @@ export function useScan() {
     signedIn: auth.status === "signedIn",
     poId,
     allowed,
+    canScan,
     mode,
     changeMode,
     text,
@@ -182,7 +185,7 @@ export function useScan() {
     confirm,
     tryAgain,
     onAddPart: canManage(role) ? (code: string): void => void navigate(`/parts/new?code=${encodeURIComponent(code)}`) : null,
-    onSwitchToReceive: allowed.includes("receive") ? (): void => changeMode("receive") : null,
+    onSwitchToReceive: canScan && allowed.includes("receive") ? (): void => changeMode("receive") : null,
     reorder,
     onReorder: (): void => void sendReorder(),
     listeningField: listening,

@@ -25,7 +25,7 @@ const issue = async (key: string | undefined, id = userA, qty = 2): Promise<requ
 const receive = async (key: string, qty = 5): Promise<request.Response> =>
   request(app)
     .post("/api/parts/SP-1/moves")
-    .set("Authorization", await as("store", userA))
+    .set("Authorization", await as("manager", userA))
     .set("Idempotency-Key", key)
     .send({ type: "receive", qty });
 

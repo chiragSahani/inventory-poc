@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Link } from "react-router-dom";
 import type { Mechanic, Mode, ScanPart } from "../../lib/scan";
 import { OTHER } from "../../lib/scan";
 import { Alert } from "../ui/Alert";
@@ -41,6 +42,8 @@ interface PartCardProps {
   onSwitchToReceive: (() => void) | null;
   onReorder: () => void;
   reorder: ReorderState;
+  /** A manager or the owner looking at the page: they approve what the store scans, they do not scan. */
+  readOnly?: boolean;
   /** Phone layout: no card chrome and bigger controls. */
   sheet?: boolean;
 }
@@ -77,7 +80,7 @@ function blocker(
   if (mode === null) {
     return (
       <div className="mt-6">
-        <Alert bare tone="info" message="Ask the store to issue this part." />
+        <Alert bare tone="info" message="Only the store scans stock in and out. Ask the store." />
       </div>
     );
   }
@@ -182,10 +185,29 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
       <Button size="lg" className="w-full" loading={saving} disabled={!ready} onClick={onConfirm}>
         {confirmLabel(mode ?? "receive", qty, name)}
       </Button>
-      <p className="m-0 t-caption text-(--text-secondary)">Press Ctrl+Enter or Cmd+Enter to confirm.</p>
+      <p className="m-0 t-caption text-(--text-secondary)">
+        {issuing
+          ? "A manager or the owner approves this before the stock goes out. Small routine items are approved at once."
+          : "A manager or the owner approves this before the stock is added."}{" "}
+        Press Ctrl+Enter or Cmd+Enter to confirm.
+      </p>
     </div>
   );
-  const action = notice ?? form;
+  const watching = props.readOnly && mode !== null ? (
+    <div className="mt-6">
+      <Alert
+        bare
+        tone="info"
+        message="The store scans stock in and out. You approve it on the Requests page, and the stock moves once you do."
+        actions={
+          <Link to="/requests" className="t-callout font-semibold text-(--text-brand)">
+            Open requests
+          </Link>
+        }
+      />
+    </div>
+  ) : null;
+  const action = watching ?? notice ?? form;
 
   return (
     <div>

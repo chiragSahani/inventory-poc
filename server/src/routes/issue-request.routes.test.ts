@@ -371,3 +371,88 @@ describe("POST /api/issue-requests/:id/decision", () => {
     ).toEqual(["manager"]);
   });
 });
+
+describe("stock in: a delivery the store scans waits for one approval", () => {
+  const receipt = (token: string, body: Record<string, unknown> = { sku: "P-1", qty: 6 }): Promise<request.Response> =>
+    createRaw(token, { kind: "receive", ...body });
+  const decide = async (id: string, role: Role, approve = true): Promise<request.Response> =>
+    request(app).post(`/api/issue-requests/${id}/decision`).set("Authorization", await bearer(role)).send({ approve });
+  const onHand = async (): Promise<number> =>
+    (await request(app).get("/api/parts/P-1").set("Authorization", await bearer("store"))).body.data.onHand;
+
+  it("should wait as a pending receipt, adding nothing to stock until it is approved", async () => {
+    await seed(10);
+    const res = await receipt(await bearer("store"));
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ status: "pending", message: expect.stringContaining("sent for approval") });
+    expect(await onHand()).toBe(10);
+    expect((await IssueRequest.findById(res.body.data.id))?.kind).toBe("receive");
+  });
+
+  it.each(["manager", "admin"] as const)("should add the stock once a %s approves, and say so", async (role) => {
+    await seed(10);
+    const made = await receipt(await bearer("store"));
+    const done = await decide(made.body.data.id, role);
+    expect(done.body.data).toMatchObject({ status: "approved", outcome: "approved", message: `Approved ${made.body.data.id}. 6 added to stock.` });
+    expect(await onHand()).toBe(16);
+    const moves = await StockMove.find({ sku: "P-1", type: "receive" });
+    expect(moves.map((m) => m.qty)).toEqual([10, 6]);
+  });
+
+  it("should never auto-approve a receipt, even a small one on a cheap part", async () => {
+    await seed(10, 1);
+    const res = await receipt(await bearer("store"), { sku: "P-1", qty: 1 });
+    expect(res.body.data.status).toBe("pending");
+  });
+
+  it("should not need stock on hand, and should not hold back stock for issues", async () => {
+    await seed(2);
+    await receipt(await bearer("store"), { sku: "P-1", qty: 50 });
+    const issue = await createRaw(await bearer("store"), { sku: "P-1", qty: 2 });
+    expect(issue.status).toBe(201);
+  });
+
+  it("should keep a decline from adding anything, and keep the store from approving", async () => {
+    await seed(10);
+    const made = await receipt(await bearer("store"));
+    expect((await decide(made.body.data.id, "store")).status).toBe(403);
+    expect((await decide(made.body.data.id, "manager", false)).body.data.outcome).toBe("rejected");
+    expect(await onHand()).toBe(10);
+  });
+
+  it("should take an approved receipt back out within 10 seconds, but not stock that was already issued", async () => {
+    await seed(0);
+    const made = await receipt(await bearer("store"), { sku: "P-1", qty: 6 });
+    const mgr = await bearer("manager");
+    await request(app).post(`/api/issue-requests/${made.body.data.id}/decision`).set("Authorization", mgr).send({ approve: true });
+    expect(await onHand()).toBe(6);
+    await StockMove.create({ sku: "P-1", qty: -4, type: "issue" });
+    const blocked = await request(app).post(`/api/requests/${made.body.data.id}/undo`).set("Authorization", mgr);
+    expect(blocked.body.error.code).toBe("NOT_ENOUGH_STOCK");
+    await StockMove.create({ sku: "P-1", qty: 4, type: "adjust" });
+    const undone = await request(app).post(`/api/requests/${made.body.data.id}/undo`).set("Authorization", mgr);
+    expect(undone.status).toBe(200);
+    expect(await onHand()).toBe(0);
+  });
+
+  it("should count the delivery against its purchase order when it is approved", async () => {
+    await seed(0);
+    const made = await receipt(await bearer("store"), { sku: "P-1", qty: 6, ref: "PO-0007" });
+    expect(made.status).toBe(201);
+    await decide(made.body.data.id, "manager");
+    const move = await StockMove.findOne({ sku: "P-1", type: "receive", qty: 6 });
+    expect(move?.ref).toBe("PO-0007");
+  });
+
+  it("should list the receipt as stock in on the requests list", async () => {
+    await seed(10);
+    await receipt(await bearer("store"));
+    const list = await request(app).get("/api/requests").set("Authorization", await bearer("manager"));
+    expect(list.body.data[0]).toMatchObject({ kind: "receive", qty: 6 });
+  });
+
+  it("should refuse a bad order number", async () => {
+    await seed(10);
+    expect((await receipt(await bearer("store"), { sku: "P-1", qty: 1, ref: "nope" })).status).toBe(400);
+  });
+});

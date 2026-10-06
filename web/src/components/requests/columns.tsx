@@ -39,6 +39,9 @@ const sortOn = (sort: Sort, id: string): "ascending" | "descending" | undefined 
   SORT_OF[sort].id === id ? SORT_OF[sort].dir : undefined;
 
 function StockCell({ row }: { row: RequestRow }): ReactElement {
+  if (row.kind === "receive") {
+    return <span className="whitespace-nowrap t-body text-(--text-secondary)">{`${formatNumber(row.onHand)} on hand, +${formatNumber(row.qty)} when approved`}</span>;
+  }
   const level = availability(row.onHand, row.qty);
   if (level === "enough") {
     return (
@@ -73,7 +76,8 @@ function PendingActions({ row, ctx }: { row: RequestRow; ctx: RowContext }): Rea
   if (local === "waiting" || row.approvedBy.includes(ctx.myRole)) {
     return <Badge tone="info" icon="check">Awaiting second approval</Badge>;
   }
-  const level = availability(row.onHand, row.qty);
+  // A delivery has nothing to check against stock: it only adds.
+  const level = row.kind === "receive" ? "enough" : availability(row.onHand, row.qty);
   const requested = ctx.requestedReorder.has(row.sku);
   return (
     <div className="flex justify-end gap-2 whitespace-nowrap">
@@ -111,6 +115,10 @@ const partCell = (row: RequestRow): ReactElement => (
     <p className="m-0 t-body-medium text-(--text-primary)">{row.partName}</p>
     <p className="m-0 t-small-medium text-(--text-secondary)">
       <span className="t-mono">{row.sku}</span>
+    </p>
+    <p className="m-0 mt-1 flex flex-wrap items-center gap-1">
+      <Badge tone={row.kind === "receive" ? "info" : "neutral"}>{row.kind === "receive" ? "Stock in" : "Stock out"}</Badge>
+      {row.ref ? <span className="t-footnote text-(--text-secondary)">{`Order ${row.ref}`}</span> : null}
     </p>
   </div>
 );

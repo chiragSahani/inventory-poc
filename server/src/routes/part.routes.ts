@@ -105,7 +105,7 @@ partsRouter.post(
 );
 partsRouter.post(
   "/:sku/moves/:moveId/undo",
-  moveRoles,
+  requireRole("admin", "manager"),
   validate(emptyBodySchema, "body"),
   undoMoveController,
 );

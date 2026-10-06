@@ -9,6 +9,8 @@ export type RequestStatus = "pending" | "waiting" | "approved" | "declined";
 interface RequestRowProps {
   partName: string;
   mechanic: string;
+  /** "receive" is a delivery waiting to be added to stock. */
+  kind?: "issue" | "receive";
   when: string;
   qty: number;
   status?: RequestStatus;
@@ -20,6 +22,7 @@ interface RequestRowProps {
 export function RequestRow({
   partName,
   mechanic,
+  kind = "issue",
   when,
   qty,
   status = "pending",
@@ -70,7 +73,10 @@ export function RequestRow({
     <li className={rowClass}>
       <Avatar name={mechanic} />
       <div className="min-w-0 flex-1 basis-40">
-        <p className="m-0 t-body-medium text-(--text-primary)">{partName}</p>
+        <p className="m-0 flex flex-wrap items-center gap-2 t-body-medium text-(--text-primary)">
+          {partName}
+          {kind === "receive" ? <Badge tone="info">Stock in</Badge> : null}
+        </p>
         <p className="m-0 t-small text-(--text-secondary)">
           {mechanic} · {when}
         </p>

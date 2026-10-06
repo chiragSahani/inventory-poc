@@ -9,6 +9,7 @@ export const row = (id: string, overrides: Partial<RequestRow> = {}): RequestRow
   sku: "SP-0001",
   partName: "Brake pad set, front",
   mechanic: "Rahul Verma",
+  kind: "issue",
   qty: 2,
   createdAt: minutesAgo(120),
   approvedBy: [],

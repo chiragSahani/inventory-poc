@@ -126,26 +126,26 @@ describe("issue request with requestedByName, and undo", () => {
 
 describe("receive and undo", () => {
   const receive = (qty: number): Promise<request.Response> =>
-    post("/api/parts/SP-0001/moves", { type: "receive", qty });
+    post("/api/parts/SP-0001/moves", { type: "receive", qty }, "manager");
 
   it("should reverse a receive within 10 seconds, once", async () => {
     await part(0);
     const done = await receive(24);
-    const undo = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`);
+    const undo = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager");
     expect(undo.status).toBe(200);
     expect(undo.body.data.onHand).toBe(0);
-    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`)).status).toBe(409);
+    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager")).status).toBe(409);
   });
 
   it("should refuse when some of it has been issued, when late, and for another user", async () => {
     await part(0);
     const done = await receive(5);
     await StockMove.create({ sku: "SP-0001", qty: -3, type: "issue" });
-    const blocked = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`);
+    const blocked = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager");
     expect(blocked.body.error.code).toBe("NOT_ENOUGH_STOCK");
     await StockMove.create({ sku: "SP-0001", qty: 3, type: "adjust" });
     expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin", someoneElse)).status).toBe(409);
     await StockMove.collection.updateOne({ _id: new Types.ObjectId(done.body.data.id) }, { $set: { created_at: new Date(Date.now() - 11_000) } });
-    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`)).status).toBe(409);
+    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager")).status).toBe(409);
   });
 });

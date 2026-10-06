@@ -35,7 +35,7 @@ import { SkeletonRow } from "../components/ui/Skeleton";
 import { Tabs, tabId } from "../components/ui/Tabs";
 
 const LABELS: Record<Tab, string> = { pending: "Pending", approved: "Approved", declined: "Declined", all: "All" };
-const NOTE = "Parts are issued as soon as a manager or the owner approves. Undo within 10 seconds.";
+const NOTE = "The stock moves as soon as a manager or the owner approves: out for an issue, in for a delivery. Undo within 10 seconds.";
 
 const asTab = (v: string | null): Tab => TABS.find((t) => t === v) ?? "pending";
 const asSort = (v: string | null): Sort => SORTS.find((s) => s.value === v)?.value ?? "oldest";
