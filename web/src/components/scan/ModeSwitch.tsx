@@ -22,7 +22,7 @@ export function ModeSwitch({ mode, allowed, onChange }: ModeSwitchProps): ReactE
     if (next) onChange(next.value);
   };
   return (
-    <div role="radiogroup" aria-label="Mode" className="grid max-w-2xl grid-cols-2 gap-3">
+    <div role="radiogroup" aria-label="Mode" className="grid grid-cols-2 gap-6">
       {choices.map((m, i) => {
         const selected = m.value === mode;
         return (

@@ -8,6 +8,8 @@ export const createIssueRequestSchema = z.strictObject({
   machine: z.string().min(1).optional(),
   requestedByName: z.string().trim().min(1).max(100).optional(),
   reason: z.string().min(1).optional(),
+  kind: z.enum(["issue", "receive"]).optional(),
+  ref: z.string().regex(/^PO-\d+$/, "Use an order number like PO-0007.").optional(),
 });
 
 export const listIssueRequestsQuerySchema = listPartsQuerySchema.extend({

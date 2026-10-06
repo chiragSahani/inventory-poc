@@ -37,7 +37,7 @@ export async function sumPendingQty(
   session?: DbSession,
 ): Promise<number> {
   const [row] = await IssueRequest.aggregate<{ _id: null; qty: number }>([
-    { $match: { sku, status: "pending" } },
+    { $match: { sku, status: "pending", kind: { $ne: "receive" } } },
     { $group: { _id: null, qty: { $sum: "$qty" } } },
   ]).session(session ?? null);
   return row?.qty ?? 0;

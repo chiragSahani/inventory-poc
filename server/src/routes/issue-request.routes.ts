@@ -25,8 +25,8 @@ const anyStaff = requireRole("mechanic", "store", "manager", "admin");
 
 issueRequestsRouter.use(requireAuth);
 
-// The store raises requests at the counter. A manager or the owner can issue too: theirs settle at once.
-const storeOnly = requireRole("store", "manager", "admin");
+// Only the store creates requests at the counter. A manager or the owner approves them.
+const storeOnly = requireRole("store");
 
 issueRequestsRouter.post(
   "/",

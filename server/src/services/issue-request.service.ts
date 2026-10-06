@@ -19,6 +19,7 @@ import {
   sumPendingQty,
 } from "../repositories/issue-request.repository.js";
 import { findPartById } from "../repositories/part.repository.js";
+import { markReordersReceived } from "../repositories/reorder.repository.js";
 import { findSettingValue } from "../repositories/setting.repository.js";
 import {
   insertMove,
@@ -34,6 +35,7 @@ import type {
   RequestStatus,
 } from "../types/issue-request.types.js";
 import { AppError } from "../util/app-error.js";
+import { syncPoReceipts } from "./purchase-order-flow.service.js";
 import { usualWeek } from "./stock.service.js";
 
 const ruleSchema = z.object({ on: z.boolean(), limit: z.number() });
@@ -98,7 +100,7 @@ async function decideAuto(
   const unusual = isUnusual(input.qty, usual);
   const rule = resolveRule(await findSettingValue("auto_approve", session));
   const auto =
-    input.direct === true ||
+    input.kind !== "receive" &&
     shouldAutoApprove({
       rule,
       unusual,
@@ -107,11 +109,6 @@ async function decideAuto(
       criticality: part.criticality,
     });
   return { unusual, rule, auto };
-}
-
-function autoReason(input: CreateIssueRequestInput, auto: boolean, value: number, limit: number): string | null {
-  if (!auto) return null;
-  return input.direct ? "Issued directly by a manager or the owner" : `Normal quantity, value ${value} under limit ${limit}`;
 }
 
 async function recordRequest(
@@ -139,7 +136,11 @@ async function recordRequest(
       via: input.via,
       status: auto ? "approved" : "pending",
       unusual,
-      auto_reason: autoReason(input, auto, value, rule.limit),
+      ...(input.kind === "receive" ? { kind: "receive" as const } : {}),
+      ...(input.ref ? { ref: input.ref } : {}),
+      auto_reason: auto
+        ? `Normal quantity, value ${value} under limit ${rule.limit}`
+        : null,
     },
     session,
   );
@@ -165,9 +166,11 @@ async function createInSession(
   const part = toPartDto(partDoc);
 
   const onHand = await sumQtyBySku(input.sku, session);
-  const pending = await sumPendingQty(input.sku, session);
-  if (input.qty > onHand - pending)
-    throw notEnough(onHand - pending, part.name);
+  if (input.kind !== "receive") {
+    const pending = await sumPendingQty(input.sku, session);
+    if (input.qty > onHand - pending)
+      throw notEnough(onHand - pending, part.name);
+  }
 
   const usual = await usualWeek(input.sku, session);
   const decision = await decideAuto(input, part, usual, session);
@@ -175,9 +178,9 @@ async function createInSession(
   await recordRequest(input, id, part, decision, session);
   const { auto, unusual } = decision;
   const status: RequestStatus = auto ? "approved" : "pending";
-  const message = auto
-    ? `${input.qty} × ${part.name} ${input.direct ? "issued" : "approved. Collect from the store"}.`
-    : `Request ${id} sent for approval.`;
+  let message = `Request ${id} sent for approval.`;
+  if (auto) message = `${input.qty} × ${part.name} approved. Collect from the store.`;
+  if (input.kind === "receive") message = `Receipt ${id} sent for approval. The stock is added once it is approved.`;
   return {
     id,
     status,
@@ -224,6 +227,22 @@ function result(
   return { id, status, outcome, message };
 }
 
+// A delivery the storekeeper scanned: one approval adds it to stock, and counts it against its order.
+async function finalizeReceipt(
+  id: string,
+  sku: string,
+  qty: number,
+  requestedBy: string,
+  ref: string | undefined,
+  session: DbSession,
+): Promise<DecideIssueRequestResult> {
+  await insertMove({ sku, qty, type: "receive", ref: ref ?? `${id} · receipt`, by_user: requestedBy }, session);
+  await markReordersReceived(sku, session);
+  if (ref && /^PO-\d+$/.test(ref)) await syncPoReceipts(ref, session);
+  await setStatusIfPending(id, "approved", session);
+  return result(id, "approved", "approved", `Approved ${id}. ${qty} added to stock.`);
+}
+
 async function finalizeApproval(
   id: string,
   sku: string,
@@ -232,8 +251,10 @@ async function finalizeApproval(
   requestedBy: string,
   role: DecideIssueRequestInput["role"],
   session: DbSession,
+  receipt?: { ref?: string | null },
 ): Promise<DecideIssueRequestResult> {
   await bumpCounter(`part:${sku}`, session);
+  if (receipt) return finalizeReceipt(id, sku, qty, requestedBy, receipt.ref ?? undefined, session);
   const stock = await sumQtyBySku(sku, session);
   if (stock < qty) {
     await pullVote(id, role, session);
@@ -278,7 +299,7 @@ function alreadyDecided(
 async function decideInSession(
   input: DecideIssueRequestInput,
   session: DbSession,
-  pending: { qty: number },
+  pending: { qty: number; receipt?: boolean },
 ): Promise<DecideIssueRequestResult> {
   const { id, role } = input;
   pending.qty = 0;
@@ -321,6 +342,7 @@ async function decideInSession(
   }
   // One approval from a manager or the owner settles the request: stock goes out now.
   pending.qty = req.qty;
+  pending.receipt = req.kind === "receive";
   return finalizeApproval(
     id,
     req.sku,
@@ -329,6 +351,7 @@ async function decideInSession(
     req.requested_by.toString(),
     role,
     session,
+    req.kind === "receive" ? { ref: req.ref } : undefined,
   );
 }
 
@@ -338,12 +361,12 @@ export async function decideIssueRequest(
   return withSpan(
     "issue_request.decide",
     async () => {
-      const pending = { qty: 0 };
+      const pending: { qty: number; receipt?: boolean } = { qty: 0 };
       const decided = await withTransaction((session) =>
         decideInSession(input, session, pending),
       );
       if (decided.outcome === "approved")
-        recordStockUnits("issue", pending.qty);
+        recordStockUnits(pending.receipt ? "receive" : "issue", pending.qty);
       reportDecision(input, decided);
       return decided;
     },

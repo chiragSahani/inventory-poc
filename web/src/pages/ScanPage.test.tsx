@@ -155,30 +155,24 @@ describe("scan page", () => {
     expect(screen.getByRole("radio", { name: "Issue" })).toBeChecked();
   });
 
-  it("should let an admin choose Stock out or Stock in, with each side saying what it does", async () => {
+  it("should show the store both sides, each saying what it does", async () => {
     serve();
-    await open("admin");
+    await open();
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     expect(within(group).getByText("Stock out")).toBeInTheDocument();
     expect(within(group).getByText("Stock in")).toBeInTheDocument();
     expect(within(group).getByText("Parts leave the store for a person or a job.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "Receive" }));
+  });
+
+  it("should give an admin Stock in only, with no Issue controls", async () => {
+    serve();
+    await open("admin");
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     expect(screen.queryByLabelText("Issue to")).not.toBeInTheDocument();
     fireEvent.change(qtyBox(), { target: { value: "24" } });
     await userEvent.click(screen.getByRole("button", { name: "Receive 24" }));
     expect(await screen.findByRole("status")).toHaveTextContent("24 × Brake pad set, front received");
-  });
-
-  it("should let a manager issue stock out too, choosing who it is for", async () => {
-    const seen = serve();
-    await open("manager");
-    await userEvent.click(screen.getByRole("radio", { name: "Issue" }));
-    await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
-    await waitFor(() => expect(seen.issued).toHaveLength(1));
   });
 
   it("should receive for a purchase order when opened from one, and send its number with the movement", async () => {

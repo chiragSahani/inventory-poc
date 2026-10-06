@@ -37,6 +37,10 @@ const issueRequestSchema = new Schema(
       enum: ["pending", "approved", "rejected", "cancelled"],
       default: "pending",
     },
+    // "receive" is stock coming in: a storekeeper's scan of a delivery waits for the same approval, then adds stock.
+    kind: { type: String, enum: ["issue", "receive"], default: "issue" },
+    // The purchase order a receipt counts against, like "PO-0007".
+    ref: { type: String },
     unusual: { type: Boolean, default: false },
     auto_reason: { type: String, default: null },
     approvals: { type: [approvalSchema], default: [] },

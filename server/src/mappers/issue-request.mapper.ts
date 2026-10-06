@@ -31,11 +31,13 @@ export function toIssueRequestDto(
     status: obj.status,
     unusual: obj.unusual,
     channel: obj.channel ?? "counter",
+    kind: obj.kind ?? "issue",
     approvals: obj.approvals.map(toApprovalDto),
     createdAt: obj.created_at.toISOString(),
   };
   if (obj.machine != null) dto.machine = obj.machine;
   if (obj.requested_by_name != null) dto.requestedByName = obj.requested_by_name;
+  if (obj.ref != null) dto.ref = obj.ref;
   if (obj.reason != null) dto.reason = obj.reason;
   if (obj.via != null) dto.via = obj.via;
   if (obj.auto_reason != null) dto.autoReason = obj.auto_reason;

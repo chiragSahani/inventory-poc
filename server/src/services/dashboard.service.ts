@@ -52,6 +52,7 @@ function toRequestDto(r: RequestListRow): PendingRequestDto {
     sku: r.sku,
     partName: r.part_name ?? r.sku,
     mechanic: r.mechanic_name,
+    kind: r.kind ?? "issue",
     qty: r.qty,
     createdAt: r.created_at.toISOString(),
     approvedBy: r.approved_roles,
@@ -61,6 +62,7 @@ function toRequestDto(r: RequestListRow): PendingRequestDto {
     onOrder: r.on_order,
     requestedById: r.requested_by.toString(),
   };
+  if (r.ref) dto.ref = r.ref;
   if (r.handled_by) dto.handledBy = r.handled_by;
   if (r.handled_by_id) dto.handledById = r.handled_by_id.toString();
   if (r.handled_at) dto.handledAt = r.handled_at.toISOString();

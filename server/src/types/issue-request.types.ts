@@ -1,6 +1,7 @@
 export type RequestStatus = "pending" | "approved" | "rejected" | "cancelled";
 export type RequestChannel = "counter" | "whatsapp";
 export type VoterRole = "manager" | "admin";
+export type RequestKind = "issue" | "receive";
 
 export interface RequestScope {
   requestedBy: string | null;
@@ -15,8 +16,10 @@ export interface CreateIssueRequestInput {
   reason?: string;
   via: string;
   requestedBy: string;
-  /** A manager or the owner issuing directly: nobody else needs to approve, so it settles at once. */
-  direct?: boolean;
+  /** "receive" is stock coming in. It always waits for approval. */
+  kind?: RequestKind;
+  /** The purchase order a receipt counts against. */
+  ref?: string;
 }
 
 export interface DecideIssueRequestInput {
@@ -69,6 +72,8 @@ export interface IssueRequestDto {
   machine?: string;
   requestedByName?: string;
   channel: RequestChannel;
+  kind: RequestKind;
+  ref?: string;
   reason?: string;
   via?: string;
   status: RequestStatus;
@@ -91,6 +96,8 @@ export interface RequestInsertDoc {
   status: RequestStatus;
   unusual: boolean;
   auto_reason: string | null;
+  kind?: RequestKind;
+  ref?: string;
 }
 
 export interface VoteDoc {

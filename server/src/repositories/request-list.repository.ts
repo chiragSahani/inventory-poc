@@ -25,6 +25,8 @@ export interface RequestListRow {
   reason?: string;
   part_name?: string;
   min_stock?: number;
+  kind?: "issue" | "receive";
+  ref?: string;
   mechanic_name: string;
   requested_by: Types.ObjectId;
   on_hand: number;
@@ -93,6 +95,8 @@ const details: PipelineStage.FacetPipelineStage[] = [
       part_name: 1,
       min_stock: 1,
       mechanic_name: 1,
+      kind: { $ifNull: ["$kind", "issue"] },
+      ref: 1,
       requested_by: 1,
       on_hand: { $ifNull: [first("$ledger.total"), 0] },
       on_order: { $gt: [{ $size: "$ordered" }, 0] },

@@ -19,6 +19,9 @@ export interface PendingRequestDto {
   sku: string;
   partName: string;
   mechanic: string;
+  /** "receive" is a delivery waiting to be added to stock. */
+  kind: "issue" | "receive";
+  ref?: string;
   qty: number;
   createdAt: string;
   approvedBy: VoterRole[];

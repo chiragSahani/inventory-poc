@@ -31,12 +31,13 @@ export async function createIssueRequestController(
       machine?: string;
       requestedByName?: string;
       reason?: string;
+      kind?: "issue" | "receive";
+      ref?: string;
     };
     const result = await createIssueRequest({
       ...body,
       via: "app",
       requestedBy: currentUser(req).sub,
-      direct: ["admin", "manager"].includes(currentUser(req).role),
     });
     sendOk(res, result, null, 201);
   } catch (err) {
