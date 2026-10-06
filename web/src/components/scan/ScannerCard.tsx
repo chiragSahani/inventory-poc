@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactElement, type RefObject } from "react";
+import type { Mode } from "../../lib/scan";
 import { useHasCamera } from "../../hooks/useHasCamera";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -13,9 +14,10 @@ interface ScannerCardProps {
   onValue: (value: string) => void;
   onSubmit: (code: string) => void;
   listening: boolean;
+  mode?: Mode | null;
 }
 
-export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: ScannerCardProps): ReactElement {
+export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening, mode = null }: ScannerCardProps): ReactElement {
   const hasCamera = useHasCamera();
   const [cameraOn, setCameraOn] = useState(false);
 
@@ -26,13 +28,16 @@ export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: S
 
   return (
     <Card as="section" aria-labelledby="scanner-title" className="p-6">
-      <h2 id="scanner-title" className="sr-only">
-        Scanner
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="scanner-title" className="m-0 t-panel text-(--text-primary)">
+          Find the part
+        </h2>
+        {mode ? <span className="t-footnote font-semibold tracking-wide text-(--text-secondary) uppercase">{mode === "issue" ? "Stock out" : "Stock in"}</span> : null}
+      </div>
       <button
         type="button"
         onClick={() => fieldRef.current?.focus()}
-        className="flex min-h-(--control-md) w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-[inherit] t-body"
+        className="mt-2 flex min-h-(--control-md) w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-[inherit] t-body"
       >
         <span aria-hidden="true" className={`size-2.5 rounded-full ${listening ? "pulse-dot bg-(--success-fg)" : "bg-(--text-secondary)"}`} />
         <span className={listening ? "font-semibold text-(--success-fg)" : "text-(--text-secondary)"}>
@@ -72,7 +77,7 @@ export function ScannerCard({ fieldRef, value, onValue, onSubmit, listening }: S
         />
       ) : null}
 
-      <p className="m-0 mt-4 t-caption text-(--text-secondary)">Tip: scan the same part again to add 1 more.</p>
+      <p className="m-0 mt-4 t-caption text-(--text-secondary)">Scan the same part again to add 1 more. Press / to jump to the code field.</p>
     </Card>
   );
 }

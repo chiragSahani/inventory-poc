@@ -21,4 +21,12 @@ describe("Panel limit", () => {
     show(3);
     expect(screen.queryByRole("button", { name: /View all/ })).not.toBeInTheDocument();
   });
+
+  it("should close the window from the cross in its corner", async () => {
+    show(7);
+    await userEvent.click(screen.getByRole("button", { name: "View all 7" }));
+    const dialog = await screen.findByRole("dialog", { name: "Needs you" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close dialog" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

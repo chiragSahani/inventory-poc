@@ -21,7 +21,7 @@ export interface ReportTable {
   columns: { key: string; label: string; type: ColType }[];
   rows: Record<string, Cell>[];
   totals?: Record<string, Cell>;
-  facts: { label: string; value: Cell; type: ColType }[];
+  facts: { label: string; value: Cell; type: ColType; note?: string }[];
   chart?: { kind: "bar" | "donut"; title: string; unit: "money" | "int" | "pct"; points: { label: string; value: number }[] };
   total: number;
 }

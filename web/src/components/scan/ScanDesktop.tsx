@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
 import type { Scan } from "../../hooks/useScan";
-import { Badge } from "../ui/Badge";
-import { SegmentedControl } from "../ui/SegmentedControl";
+import { ModeSwitch } from "./ModeSwitch";
 import { PoScope } from "./PoScope";
 import { PartCard } from "./PartCard";
 import { ScanFeedback } from "./ScanFeedback";
@@ -11,26 +10,16 @@ import { SessionPanel } from "./SessionPanel";
 export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
   const { allowed, mode, session } = scan;
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-6 pt-8 pb-12">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="m-0 t-h1 text-(--text-primary)">Scan</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">Scan with the handheld scanner, the camera, or type a code.</p>
-        </div>
-        {allowed.length > 1 && mode ? (
-          <SegmentedControl
-            label="Mode"
-            size="lg"
-            value={mode}
-            onChange={scan.changeMode}
-            options={[
-              { value: "issue", label: "Issue", icon: "arrowUp" },
-              { value: "receive", label: "Receive", icon: "arrowDown" },
-            ]}
-          />
-        ) : null}
-        {allowed.length === 1 ? <Badge tone="neutral">Receive stock</Badge> : null}
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-8 pt-8 pb-12">
+      <header>
+        <h1 className="m-0 t-h1 text-(--text-primary)">Scan</h1>
+        <p className="m-0 mt-1 t-small text-(--text-secondary)">{mode === "receive" ? "Booking stock in. Scan each part as it arrives." : "Booking stock out. Scan each part as it leaves the store."}</p>
       </header>
+      {mode ? (
+        <div className="mt-6">
+          <ModeSwitch mode={mode} allowed={allowed} onChange={scan.changeMode} />
+        </div>
+      ) : null}
 
       {scan.poId ? (
         <div className="mt-6">
@@ -38,13 +27,14 @@ export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
         </div>
       ) : null}
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
         <ScannerCard
           fieldRef={scan.fieldRef}
           value={scan.text}
           onValue={scan.setText}
           onSubmit={(c) => void scan.submitCode(c)}
           listening={scan.listeningField}
+          mode={mode}
         />
         <PartCard
           lookup={scan.lookup}

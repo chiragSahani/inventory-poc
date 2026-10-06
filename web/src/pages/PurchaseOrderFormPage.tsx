@@ -17,7 +17,7 @@ import { Select } from "../components/ui/Select";
 import { Skeleton } from "../components/ui/Skeleton";
 import { TextField } from "../components/ui/TextField";
 
-const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 
 function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): ReactElement {
   const navigate = useNavigate();
@@ -58,12 +58,12 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
         {po ? po.id : "Purchase orders"}
       </Link>
       <h1 className="m-0 mt-2 t-h1 text-(--text-primary)">{po ? `Edit ${po.id}` : "New purchase order"}</h1>
-      <p className="m-0 mt-1 t-body text-(--text-secondary)">It is saved as a draft. Mark it as sent after you have sent it to the vendor.</p>
+      <p className="m-0 mt-1 t-small text-(--text-secondary)">It is saved as a draft. Mark it as sent after you have sent it to the vendor.</p>
 
       <form noValidate onSubmit={submit} className="mt-6 grid max-w-4xl gap-4">
         {problem ? <Alert bare message={problem} /> : null}
         <Card as="section" aria-labelledby="po-details" className="p-5">
-          <h2 id="po-details" className="m-0 t-headline">
+          <h2 id="po-details" className="m-0 t-h3">
             Details
           </h2>
           <div className="mt-4 grid gap-4 min-[700px]:grid-cols-2">
@@ -92,7 +92,7 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
         </Card>
 
         <Card as="section" aria-labelledby="po-parts" className="p-5">
-          <h2 id="po-parts" className="m-0 t-headline">
+          <h2 id="po-parts" className="m-0 t-h3">
             Parts
           </h2>
           <div className="mt-4">

@@ -29,7 +29,7 @@ export function TopBar({ role, counts, menuOpen, onOpenMenu, onSearch, onScan }:
     ...(manage ? [{ label: "Invoice", icon: "upload" as const, onSelect: () => navigate("/invoices?upload=1") }] : []),
   ];
   return (
-    <header className={`sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--border-subtle) bg-(--bg-surface) px-2 pt-[env(safe-area-inset-top)] min-[900px]:gap-3 min-[900px]:px-6 ${onScan ? "max-[899px]:hidden" : ""}`}>
+    <header className={`sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--border-subtle) bg-(--bg-surface) px-2 pt-[env(safe-area-inset-top)] min-[900px]:gap-3 min-[900px]:px-8 ${onScan ? "max-[899px]:hidden" : ""}`}>
       {onScan ? null : (
         <>
           <IconButton label="Open menu" icon="menu" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={onOpenMenu} className="min-[900px]:hidden" />

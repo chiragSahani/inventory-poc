@@ -99,12 +99,12 @@ export function InvoicesPage(): ReactElement {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="m-0 t-h1 text-(--text-primary)">Invoices</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">
             Read automatically from the spare parts mailbox. Tax and proforma invoices are kept apart.
           </p>
         </div>

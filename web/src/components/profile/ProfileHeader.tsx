@@ -78,7 +78,7 @@ export function ProfileHeader({ profile, onPhotoChanged }: ProfileHeaderProps): 
               label="Change profile photo"
               icon="camera"
               items={items}
-              iconClassName="size-8 rounded-full bg-(--bg-inverse)! text-(--text-inverse) hover:bg-(--bg-inverse)! ring-2 ring-(--bg-surface)"
+              iconClassName="size-8 rounded-full! bg-(--bg-inverse)! text-(--text-inverse)! hover:bg-(--text-secondary)! ring-2 ring-(--bg-surface) [&>svg]:size-4"
             />
           </span>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={choose} />

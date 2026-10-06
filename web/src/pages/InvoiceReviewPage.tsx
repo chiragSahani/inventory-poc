@@ -167,7 +167,7 @@ export function InvoiceReviewPage(): ReactElement {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
     >
       <Link
         to="/invoices"

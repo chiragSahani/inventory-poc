@@ -96,7 +96,7 @@ function Entry({ selected, saving, waiting, onSave }: { selected: CountLine; sav
   return (
     <div className="mt-4 grid gap-4 rounded-(--radius-lg) bg-(--bg-sunken) p-4">
       <div>
-        <p className="m-0 t-headline text-(--text-primary)">{selected.name}</p>
+        <p className="m-0 t-h3 text-(--text-primary)">{selected.name}</p>
         <p className="m-0 mt-0.5 t-caption text-(--text-secondary) t-mono">{[selected.sku, selected.rack, selected.bin].filter(Boolean).join(" · ")}</p>
       </div>
       <Stepper label="How many are there?" size="lg" min={0} max={1_000_000} value={qty} onChange={setQty} hint="Count what you can see, not what you think should be there." />

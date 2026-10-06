@@ -304,8 +304,9 @@ test.describe("desktop", () => {
     await page.keyboard.press("/");
     const search = page.getByRole("searchbox", { name: "Search parts" });
     await expect(search).toBeFocused();
-    const outline = await search.evaluate((el) => getComputedStyle(el).outlineStyle);
-    expect(outline).not.toBe("none");
+    // Fields show focus with an ink border and a soft halo instead of an outline.
+    const ring = await search.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(ring).not.toBe("none");
   });
 });
 

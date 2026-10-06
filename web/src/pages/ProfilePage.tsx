@@ -74,7 +74,7 @@ export function ProfilePage(): ReactElement {
   };
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
       <header>
         <nav aria-label="Breadcrumb">
           <ol className="m-0 flex list-none gap-1 p-0 t-caption text-(--text-tertiary)">
@@ -84,7 +84,7 @@ export function ProfilePage(): ReactElement {
           </ol>
         </nav>
         <h1 className="m-0 mt-1 t-h1 text-(--text-primary)">Profile</h1>
-        <p className="m-0 mt-1 t-body text-(--text-secondary)">Your details, password, notifications and the services the store is connected to.</p>
+        <p className="m-0 mt-1 t-small text-(--text-secondary)">Your details, password, notifications and the services the store is connected to.</p>
       </header>
 
       <div className={`mt-6 ${wide ? "grid grid-cols-[220px_minmax(0,880px)] gap-8" : "grid grid-cols-[minmax(0,1fr)] gap-4"}`}>

@@ -10,11 +10,12 @@ import { useToast } from "../Toast";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { BarcodeLabel } from "../ui/BarcodeLabel";
 import { Card } from "../ui/Card";
+import { getLabelSize } from "../../lib/labelSize";
 import { EmptyState } from "../ui/EmptyState";
 import { Skeleton } from "../ui/Skeleton";
 import { useImageUrl } from "../partForm/ImagesCard";
-import { Qr } from "./Qr";
 
 const dateLabel = (iso: string): string => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -186,10 +187,11 @@ export function CodeCard({ part, canPrint, onPrint }: CodeCardProps): ReactEleme
         Label
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Qr sku={part.sku} />
+        <div className="rounded-(--radius-lg) border border-(--border-subtle) p-2">
+          <BarcodeLabel code={part.sku} name={part.name} size={getLabelSize().key} />
+        </div>
         <div className="grid min-w-0 gap-2">
-          <p className="m-0 t-mono t-body">{part.sku}</p>
-          <p className="m-0 max-w-56 t-caption text-(--text-secondary)">Stick it on the bin. Scanning it opens this part.</p>
+          <p className="m-0 max-w-56 t-caption text-(--text-secondary)">This is the label that prints. Stick it on the bin: scanning it opens this part.</p>
           <p className="m-0 t-caption text-(--text-secondary)">{part.printedAt ? `Printed ${formatDate(part.printedAt)}` : "Not printed yet"}</p>
           {canPrint ? (
             <Button variant="secondary" icon="printer" className="justify-self-start" onClick={onPrint}>

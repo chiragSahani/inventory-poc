@@ -65,7 +65,7 @@ export function TextField({
   // The stroke is its own layer on top of the field, so autofill or the input can never paint over it.
   const stroke = error
     ? "border-danger-text group-focus-within:shadow-[inset_0_0_0_1px_var(--danger-text)]"
-    : "border-input-line group-hover:border-control group-focus-within:border-focus group-focus-within:shadow-[inset_0_0_0_1px_var(--focus-ring)]";
+    : "border-input-line group-hover:border-control group-focus-within:border-focus group-focus-within:shadow-[0_0_0_3px_var(--focus-halo)]";
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3">

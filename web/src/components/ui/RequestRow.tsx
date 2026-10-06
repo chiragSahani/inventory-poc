@@ -69,9 +69,9 @@ export function RequestRow({
   return (
     <li className={rowClass}>
       <Avatar name={mechanic} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="m-0 t-body-medium text-(--text-primary)">{partName}</p>
-        <p className="m-0 t-small-medium text-(--text-secondary)">
+        <p className="m-0 t-small text-(--text-secondary)">
           {mechanic} · {when}
         </p>
       </div>

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, within, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { ok, part, serve, todayRow } from "../test/scan";
 const field = (): HTMLInputElement => screen.getByLabelText("Part code") as HTMLInputElement;
 const qtyBox = (): HTMLInputElement => screen.getByRole("textbox", { name: "Quantity" }) as HTMLInputElement;
 
-async function open(role: "store" | "admin" | "mechanic" = "store"): Promise<void> {
+async function open(role: "store" | "admin" | "manager" | "mechanic" = "store"): Promise<void> {
   signIn(role);
   renderApp("/scan");
   await screen.findByLabelText("Part code");
@@ -155,16 +155,30 @@ describe("scan page", () => {
     expect(screen.getByRole("radio", { name: "Issue" })).toBeChecked();
   });
 
-  it("should offer only Receive to an admin, with no Issue controls", async () => {
+  it("should let an admin choose Stock out or Stock in, with each side saying what it does", async () => {
     serve();
     await open("admin");
-    expect(screen.queryByRole("radiogroup", { name: "Mode" })).not.toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", { name: "Mode" });
+    expect(within(group).getByText("Stock out")).toBeInTheDocument();
+    expect(within(group).getByText("Stock in")).toBeInTheDocument();
+    expect(within(group).getByText("Parts leave the store for a person or a job.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Receive" }));
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     expect(screen.queryByLabelText("Issue to")).not.toBeInTheDocument();
     fireEvent.change(qtyBox(), { target: { value: "24" } });
     await userEvent.click(screen.getByRole("button", { name: "Receive 24" }));
     expect(await screen.findByRole("status")).toHaveTextContent("24 × Brake pad set, front received");
+  });
+
+  it("should let a manager issue stock out too, choosing who it is for", async () => {
+    const seen = serve();
+    await open("manager");
+    await userEvent.click(screen.getByRole("radio", { name: "Issue" }));
+    await scan("SP-0001");
+    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(seen.issued).toHaveLength(1));
   });
 
   it("should receive for a purchase order when opened from one, and send its number with the movement", async () => {

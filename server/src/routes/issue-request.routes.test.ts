@@ -62,7 +62,7 @@ describe("POST /api/issue-requests", () => {
     });
   });
 
-  it.each(["admin", "manager", "mechanic", "supplier"] as const)(
+  it.each(["mechanic", "supplier"] as const)(
     "should return 403 and create nothing when a %s tries to create a request",
     async (role) => {
       await seed();
@@ -71,6 +71,27 @@ describe("POST /api/issue-requests", () => {
       expect(await IssueRequest.countDocuments()).toBe(0);
     },
   );
+
+  it.each(["admin", "manager"] as const)(
+    "should issue the stock at once when a %s issues directly, with nobody else to approve",
+    async (role) => {
+      await seed(10);
+      const res = await createRaw(await bearer(role), { sku: "P-1", qty: 4, machine: "M1", requestedByName: "Rahul Verma" });
+      expect(res.status).toBe(201);
+      expect(res.body.data).toMatchObject({ status: "approved", message: "4 × Bearing issued." });
+      const doc = await IssueRequest.findById("R-0001");
+      expect(doc).toMatchObject({ status: "approved", auto_reason: "Issued directly by a manager or the owner" });
+      const part = await request(app).get("/api/parts/P-1").set("Authorization", await bearer("store"));
+      expect(part.body.data.onHand).toBe(6);
+    },
+  );
+
+  it("should still refuse a direct issue of more than is in stock", async () => {
+    await seed(3);
+    const res = await createRaw(await bearer("manager"), { sku: "P-1", qty: 4 });
+    expect(res.status).toBe(409);
+    expect(await IssueRequest.countDocuments()).toBe(0);
+  });
 
   it("should record who the part is for and that it came from the counter", async () => {
     await seed();

@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent, type ReactElement } from "react";
-import { UNREADABLE, parseSheet, SheetError, type ParsedSheet } from "../../../lib/partImport";
+import { UNREADABLE, downloadTemplate, parseSheet, SheetError, type ParsedSheet } from "../../../lib/partImport";
 import { Alert } from "../../ui/Alert";
+import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 
 interface UploadStepProps {
@@ -55,8 +56,14 @@ export function UploadStep({ onParsed }: UploadStepProps): ReactElement {
           {busy ? "Reading your sheet…" : "Drop your Excel sheet here or "}
           {busy ? null : <span className="font-semibold text-(--text-brand) underline">Choose file</span>}
         </span>
-        <span className="t-small-medium text-(--text-secondary)">.xlsx, .xls or .csv, up to 10 MB. Nothing is uploaded until you confirm.</span>
+        <span className="t-small text-(--text-secondary)">.xlsx, .xls or .csv, up to 10 MB. Nothing is uploaded until you confirm.</span>
       </label>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 t-small text-(--text-secondary)">Not sure of the columns? Start from our sheet.</p>
+        <Button variant="tertiary" size="sm" icon="download" onClick={() => void downloadTemplate()}>
+          Download template
+        </Button>
+      </div>
       {problem ? (
         <div className="mt-4">
           <Alert bare message={problem} />

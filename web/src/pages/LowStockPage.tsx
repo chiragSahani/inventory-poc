@@ -188,16 +188,16 @@ export function LowStockPage(): ReactElement {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="m-0 t-h1 text-(--text-primary)">Low stock</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">
             Parts at or below their reorder level. Pick what to order and send the list to the owner.
           </p>
         </div>
-        {canOrder && tab === "to-order" ? (
+        {canOrder && tab === "to-order" && items.length > 0 ? (
           <Button variant="secondary" icon="check" loading={order.isPending} onClick={markOrdered}>
             Mark as ordered
           </Button>

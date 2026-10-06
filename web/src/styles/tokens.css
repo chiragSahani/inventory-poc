@@ -22,7 +22,7 @@
   /* Borders: subtle is decorative only, strong is for inputs and outlined buttons */
   --border-subtle: #e5e7eb;
   --border-default: #d1d5db;
-  --border-strong: #6b7280;
+  --border-strong: #8b929c; /* 3.2:1 on white: meets the 3:1 rule for control edges without looking heavy */
   /* Action: --brand is for the logo only, never text and never behind white text */
   --action-primary: #c8102e;
   --action-primary-hover: #a50d25;
@@ -37,7 +37,9 @@
   --warning-fg: #b45309;
   --danger-bg: #fef2f2;
   --danger-fg: #b91c1c;
-  --focus-ring: #2563eb;
+  /* Focus is neutral ink, not blue: it sits with the dark buttons and never reads as an error like red would. */
+  --focus-ring: #1f2937;
+  --focus-halo: rgb(17 24 39 / 0.09);
   /* Charts: one neutral series, the current one in the brand red */
   --chart-previous: #d1d5db;
   --chart-grid: #f0f1f3;

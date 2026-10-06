@@ -53,7 +53,7 @@ function toXlsx(t: ReportTable): FileOut {
   const head: (XLSX.CellObject | null)[][] = [
     [{ t: "s", v: t.title }],
     ...(t.period ? [[{ t: "s", v: t.period.label } as XLSX.CellObject]] : []),
-    ...t.facts.map((f) => [{ t: "s", v: f.label } as XLSX.CellObject, cell(f.value, f.type)]),
+    ...t.facts.map((f) => [{ t: "s", v: f.label } as XLSX.CellObject, cell(f.value, f.type), ...(f.note ? [{ t: "s", v: f.note } as XLSX.CellObject] : [])]),
     [],
   ];
   const table = [t.columns.map((c): XLSX.CellObject => ({ t: "s", v: c.label })), ...bodyRows(t).map((r) => r.map((v, i) => cell(v, t.columns[i].type)))];
@@ -111,7 +111,7 @@ function toPdf(t: ReportTable): Promise<FileOut> {
     doc.font("Helvetica-Bold").fontSize(16).text(w(t.title), MARGIN, MARGIN);
     doc.font("Helvetica").fontSize(9).fillColor("#555555").text(w([t.period?.label, `Made ${day(new Date().toISOString())}`].filter(Boolean).join("  |  ")));
     doc.moveDown(0.6).fillColor("#000000");
-    for (const f of t.facts) doc.font("Helvetica-Bold").fontSize(10).text(w(`${f.label}: ${shown(f.value, f.type) || "-"}`));
+    for (const f of t.facts) doc.font("Helvetica-Bold").fontSize(10).text(w(`${f.label}: ${shown(f.value, f.type) || "-"}${f.note ? `, ${f.note}` : ""}`));
     doc.moveDown(0.6);
 
     const header = (y: number): void => {

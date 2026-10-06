@@ -54,15 +54,15 @@ describe("renderLabels", () => {
     expect(contentStreams(buf).join("")).toMatch(/<[0-9a-f]*85>/);
   });
 
-  it("should print the rack line when a rack is set", async () => {
+  it("should print only the name, never the rack", async () => {
     const buf = await renderLabels(
       [{ sku: "SP-0001", name: "Bearing", rack: "A1" }],
       "thermal",
     );
-    expect(contentStreams(buf).join("")).toContain("526163");
+    expect(contentStreams(buf).join("")).not.toContain("526163");
   });
 
-  it("should omit the rack line when the rack is empty", async () => {
+  it("should print the same when the rack is empty", async () => {
     const buf = await renderLabels(
       [{ sku: "SP-0001", name: "Bearing", rack: "  " }],
       "thermal",

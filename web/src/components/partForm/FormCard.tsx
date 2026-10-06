@@ -5,7 +5,7 @@ export function FormCard({ title, hint, children }: { title: string; hint?: stri
   const id = useId();
   return (
     <Card as="section" aria-labelledby={id} className="p-5">
-      <h2 id={id} className="m-0 t-headline text-(--text-primary)">
+      <h2 id={id} className="m-0 t-h3 text-(--text-primary)">
         {title}
       </h2>
       {hint ? <p className="m-0 mt-1 t-caption text-(--text-secondary)">{hint}</p> : null}

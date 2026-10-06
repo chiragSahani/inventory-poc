@@ -46,6 +46,21 @@ export function ScanMobile({ scan }: { scan: Scan }): ReactElement {
         </Button>
       </header>
 
+      {!sheetOpen && allowed.length > 1 && mode ? (
+        <div className="border-b border-(--border-subtle) bg-(--bg-surface) p-3">
+          <SegmentedControl
+            label="Mode"
+            block
+            value={mode}
+            onChange={scan.changeMode}
+            options={[
+              { value: "issue", label: "Issue · stock out", icon: "arrowUp" },
+              { value: "receive", label: "Receive · stock in", icon: "arrowDown" },
+            ]}
+          />
+        </div>
+      ) : null}
+
       <section aria-label="Camera" className="h-[45dvh] shrink-0 bg-(--bg-inverse)">
         {hasCamera === true ? <CameraView variant="fill" onCode={(c) => void scan.submitCode(c)} /> : null}
         {hasCamera === false ? (

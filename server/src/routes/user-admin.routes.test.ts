@@ -109,6 +109,14 @@ describe("POST /api/users/invite and accepting the invite", () => {
     expect(await AppUser.countDocuments({ email: "priya@x.in" })).toBe(0);
   });
 
+  it("should say email isn't set up, and keep no user, when the server has no mail settings", async () => {
+    vi.mocked(sendMail).mockRejectedValueOnce(Object.assign(new Error("no settings"), { code: "MAIL_NOT_CONFIGURED" }));
+    const res = await call("post", "/api/users/invite", "admin", { name: "Priya Shah", email: "priya@x.in", role: "store" });
+    expect(res.status).toBe(503);
+    expect(res.body.error).toMatchObject({ code: "MAIL_NOT_SET_UP" });
+    expect(await AppUser.countDocuments({ email: "priya@x.in" })).toBe(0);
+  });
+
   it("should let only the owner invite, and never a second owner", async () => {
     expect((await call("post", "/api/users/invite", "manager", { name: "A", email: "a@x.in", role: "store" })).status).toBe(403);
     expect((await call("post", "/api/users/invite", "admin", { name: "A", email: "a@x.in", role: "admin" })).status).toBe(400);

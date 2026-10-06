@@ -174,7 +174,8 @@ export function PartsPage(): ReactElement {
   const counts = data?.counts ?? catalog?.counts;
   const total = catalog?.counts.all ?? 0;
   const none = catalog !== undefined && total === 0;
-  const filtered = params.q !== "" || params.filter !== "all" || params.category !== "" || params.vendor !== "";
+  const filtered =
+    params.q !== "" || params.filter !== "all" || params.category !== "" || params.vendor !== "";
   const headline = describe(catalog, none);
   const printSource = (): LabelSource =>
     selected.size > 0 ? { kind: "parts", parts: [...selected.values()] } : { kind: "unprinted" };
@@ -183,14 +184,12 @@ export function PartsPage(): ReactElement {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-40 min-[900px]:px-6 min-[900px]:pt-8 min-[900px]:pb-12"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-40 min-[900px]:px-8 min-[900px]:pt-8 min-[900px]:pb-12"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="m-0 t-h1 text-(--text-primary)">Parts</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">
-            {headline}
-          </p>
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">{headline}</p>
         </div>
         {desktop ? (
           <div className="flex flex-wrap items-center gap-3">
@@ -242,6 +241,7 @@ export function PartsPage(): ReactElement {
             <SegmentedControl
               label="Filter parts"
               value={params.filter}
+              block={!desktop}
               scroll={!desktop}
               onChange={(filter) => change({ filter: filter === "all" ? null : filter })}
               options={(Object.keys(FILTER_LABELS) as PartFilter[]).map((f) => ({
@@ -250,22 +250,27 @@ export function PartsPage(): ReactElement {
                 count: counts?.[f],
               }))}
             />
-            <Select
-              label="Category"
-              className="min-w-44 [&>label]:sr-only"
-              value={params.category}
-              placeholder="All categories"
-              options={(catalog?.categories ?? []).map((c) => ({ value: c, label: c }))}
-              onChange={(category) => change({ category })}
-            />
-            <Select
-              label="Vendor"
-              className="min-w-44 [&>label]:sr-only"
-              value={params.vendor}
-              placeholder="All vendors"
-              options={vendors.map((v) => ({ value: v.id, label: v.blacklisted ? `${v.name} (blacklisted)` : v.name }))}
-              onChange={(vendor) => change({ vendor })}
-            />
+            <div className="flex w-full gap-3 min-[900px]:w-auto">
+              <Select
+                label="Category"
+                className="min-w-0 flex-1 min-[900px]:min-w-44 [&>label]:sr-only"
+                value={params.category}
+                placeholder="All categories"
+                options={(catalog?.categories ?? []).map((c) => ({ value: c, label: c }))}
+                onChange={(category) => change({ category })}
+              />
+              <Select
+                label="Vendor"
+                className="min-w-0 flex-1 min-[900px]:min-w-44 [&>label]:sr-only"
+                value={params.vendor}
+                placeholder="All vendors"
+                options={vendors.map((v) => ({
+                  value: v.id,
+                  label: v.blacklisted ? `${v.name} (blacklisted)` : v.name,
+                }))}
+                onChange={(vendor) => change({ vendor })}
+              />
+            </div>
           </div>
           {desktop ? (
             <BulkBar

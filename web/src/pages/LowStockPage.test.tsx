@@ -200,7 +200,7 @@ describe("create purchase order from low stock", () => {
     ok([{ id: "v1", name: "Bosch India", leadDays: 5, blacklisted: false }, { id: "v2", name: "Gates", leadDays: 5, blacklisted: false }], { page: 1, limit: 100, total: 2 }),
   );
 
-  it("should group the picked parts by vendor, and make the person pick one for a part without a vendor", async () => {
+  it("should ask for the vendor instead of picking the usual one, then group the parts by vendor", async () => {
     serve([boschBelt, noVendor]);
     let sent: unknown = null;
     server.use(
@@ -213,11 +213,16 @@ describe("create purchase order from low stock", () => {
     open("manager");
     await userEvent.click(await screen.findByRole("button", { name: "Create purchase order" }));
     const dialog = await screen.findByRole("dialog", { name: "Create purchase orders" });
-    expect(within(dialog).getByRole("region", { name: "Order to Bosch India" })).toHaveTextContent("Fan belt × 8");
-    const create = within(dialog).getByRole("button", { name: "Create draft order" });
-    expect(create).toBeDisabled();
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "Vendor for Air filter" }), "Gates");
-    expect(within(dialog).getByRole("button", { name: "Create 2 draft orders" })).toBeEnabled();
+    const belt = within(dialog).getByRole("combobox", { name: "Fan belt × 8" });
+    expect(belt).toHaveValue("");
+    expect(within(belt).getByRole("option", { name: "Bosch India (usual)" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Create draft order" })).toBeDisabled();
+
+    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "Order everything from" }), "Gates");
+    expect(within(dialog).getByRole("region", { name: "Order to Gates" })).toHaveTextContent("Fan belt × 8");
+    expect(within(dialog).getByRole("button", { name: "Create draft order" })).toBeEnabled();
+
+    await userEvent.selectOptions(belt, "Bosch India (usual)");
     await userEvent.click(within(dialog).getByRole("button", { name: "Create 2 draft orders" }));
     await waitFor(() =>
       expect(sent).toEqual({ items: [{ partId: "SP-1", qty: 8, supplierId: "v1" }, { partId: "SP-2", qty: 7, supplierId: "v2" }] }),

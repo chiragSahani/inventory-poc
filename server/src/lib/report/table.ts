@@ -11,6 +11,8 @@ export interface Fact {
   label: string;
   value: Cell;
   type: ColType;
+  /** A short line under the figure, e.g. "85.1% of use". */
+  note?: string;
 }
 
 export interface ChartPoint {

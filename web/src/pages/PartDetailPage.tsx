@@ -79,7 +79,7 @@ export function PartDetailPage(): ReactElement {
         id="main"
         tabIndex={-1}
         aria-busy="true"
-        className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+        className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
       >
         <BackLink />
         <h1 className="sr-only">Loading part</h1>
@@ -94,7 +94,7 @@ export function PartDetailPage(): ReactElement {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+        className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
       >
         <BackLink />
         <h1 className="m-0 mt-2 t-h1">{missing ? "Part not found" : "Couldn't load this part"}</h1>
@@ -119,7 +119,7 @@ export function PartDetailPage(): ReactElement {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8"
+      className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8"
     >
       <BackLink />
       {justAdded && role && canPrint(role) ? (
@@ -137,7 +137,7 @@ export function PartDetailPage(): ReactElement {
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 t-h1 text-(--text-primary)">{part.name}</h1>
-          <p className="m-0 mt-1 flex flex-wrap items-center gap-2 t-body text-(--text-secondary)">
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-2 t-small text-(--text-secondary)">
             <span className="t-mono">{part.sku}</span>
             {part.partNo ? <span>· Part no. {part.partNo}</span> : null}
             <StockBadge onHand={part.onHand} reorderAt={level} />

@@ -64,10 +64,12 @@ test("should have no axe violations on /scan at 1440px", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await serve(page);
   expect((await audit(page)).violations).toEqual([]);
+  await page.screenshot({ path: "test-results/scan-1440-empty.png" });
   await page.getByLabel("Part code").fill("SP-0001");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Brake pad set, front" })).toBeVisible();
   expect((await audit(page)).violations).toEqual([]);
+  await page.screenshot({ path: "test-results/scan-1440-part.png" });
 });
 
 test.describe("phone", () => {

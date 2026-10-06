@@ -222,15 +222,15 @@ describe("label text and PDF well-formedness", () => {
       const { page, box } = await onePart(over);
       for (const t of page.texts) {
         expect(t.baselineTop + 0.25 * t.size).toBeLessThanOrEqual(box[3]);
-        expect(t.x).toBeGreaterThanOrEqual(24 * (72 / 25.4) - 0.01);
+        expect(t.x).toBeGreaterThanOrEqual(2 * (72 / 25.4) - 0.01);
       }
       const all = page.texts.map((t) => t.text).join("|");
       if (over.rack === "" || over.rack === "   ")
         expect(all).not.toContain("Rack");
       if ("partNo" in over && String(over.partNo).includes("日本"))
-        expect(all).toContain("?");
+        expect(all).not.toContain("日本");
       if (typeof over.name === "string" && over.name.startsWith("F(a)"))
-        expect(all).toContain("F(a)\\b)");
+        expect(all).toContain("F(A)\\B)");
     },
   );
 

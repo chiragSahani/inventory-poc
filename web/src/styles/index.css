@@ -54,8 +54,7 @@
     0 0 0 0.5px rgb(var(--shadow-rgb) / 0.06), 0 1px 2px rgb(var(--shadow-rgb) / 0.14),
     0 3px 8px rgb(var(--shadow-rgb) / 0.08);
   --shadow-field: inset 0 0 0 1px var(--hair), 0 1px 1px rgb(var(--shadow-rgb) / 0.03);
-  --shadow-field-focus:
-    inset 0 0 0 1.5px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  --shadow-field-focus: inset 0 0 0 1px var(--focus-ring), 0 0 0 3px var(--focus-halo);
   --shadow-field-error: inset 0 0 0 1.5px var(--danger);
   --shadow-soft: 0 1px 2px rgb(var(--warm-rgb) / 0.06), 0 8px 24px rgb(var(--warm-rgb) / 0.07);
   --shadow-e1: var(--elevation-1);
@@ -129,10 +128,10 @@
   main:focus {
     outline: none;
   }
+  /* The outline follows each element's own corners, so round and pill controls keep their shape. */
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
-    border-radius: 8px;
   }
   /* Only the older fields, which draw their own focus shadow, drop the outline. Every other input keeps the ring. */
   input[class*="shadow-field-focus"]:focus-visible {

@@ -38,7 +38,7 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
       {rows
         ? rows.map((r) => (
             <li key={r.sku} className={rowClass}>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="m-0 truncate t-body-medium text-(--text-primary)">{r.name}</p>
                 <p className="m-0 t-caption text-(--text-secondary)">
                   <span className="t-mono">{r.sku}</span> · {r.onHand} on hand

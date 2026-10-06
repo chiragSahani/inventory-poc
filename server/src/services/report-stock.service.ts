@@ -117,7 +117,7 @@ export async function abcReport(): Promise<ReportTable> {
       { key: "cumulative", label: "Running share", type: "pct" },
     ],
     rows,
-    facts: ["A", "B", "C"].map((c) => ({ label: `Class ${c}`, value: `${by(c).length} parts, ${pct(worth(c), all)}% of use`, type: "text" as const })),
+    facts: ["A", "B", "C"].map((c) => ({ label: `Class ${c}`, value: `${by(c).length} parts`, type: "text" as const, note: `${pct(worth(c), all)}% of use` })),
     chart: { kind: "donut", title: "Yearly use by class", unit: "money", points: ["A", "B", "C"].map((c) => ({ label: `Class ${c}`, value: worth(c) })).filter((p) => p.value > 0) },
     total: rows.length,
   };

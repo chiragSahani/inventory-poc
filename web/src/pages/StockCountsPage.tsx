@@ -47,11 +47,11 @@ export function StockCountsPage(): ReactElement {
   const due = (query.data?.due ?? []).filter((d) => d.due);
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="m-0 t-h1 text-(--text-primary)">Stock count</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">Count what is on the shelf and fix the system where it differs.</p>
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">Count what is on the shelf and fix the system where it differs.</p>
         </div>
         {manage ? (
           <Button icon="plus" onClick={() => setCreating({})}>

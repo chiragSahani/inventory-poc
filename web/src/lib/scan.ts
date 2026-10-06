@@ -59,11 +59,10 @@ export const UNDO_WINDOW_MS = 10_000;
 export const SAME_CODE_MS = 5_000;
 export const OTHER = "__other";
 
-// Only the store creates issue requests; admin and manager approve them on the Requests screen and
-// receive stock. Mechanics can look a part up but not change stock.
+// The store, managers and the owner can all move stock out and in. A request from the store may wait for
+// approval; one from a manager or the owner settles at once. Mechanics can look a part up but not change stock.
 export function modesFor(role: Role): Mode[] {
-  if (role === "store") return ["issue", "receive"];
-  if (role === "admin" || role === "manager") return ["receive"];
+  if (role === "store" || role === "admin" || role === "manager") return ["issue", "receive"];
   return [];
 }
 

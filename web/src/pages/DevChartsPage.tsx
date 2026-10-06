@@ -25,9 +25,9 @@ const LEVEL = Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1} Sep`, val
 export function DevChartsPage(): ReactElement {
   const total = SLICES.reduce((s, x) => s + x.value, 0);
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
       <h1 className="m-0 t-h1 text-(--text-primary)">Chart preview</h1>
-      <p className="m-0 mt-1 t-body text-(--text-secondary)">Development only. Sample numbers for the chart wrappers.</p>
+      <p className="m-0 mt-1 t-small text-(--text-secondary)">Development only. Sample numbers for the chart wrappers.</p>
       <div className="mt-6 grid gap-4 min-[900px]:grid-cols-[1fr_340px]">
         <ChartCard
           title="Consumption by category"

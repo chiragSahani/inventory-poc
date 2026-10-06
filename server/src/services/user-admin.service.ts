@@ -80,7 +80,13 @@ async function mailLink(
           : "Set a new password for Accretion Industries",
       text,
     });
-  } catch {
+  } catch (err) {
+    if ((err as { code?: unknown }).code === "MAIL_NOT_CONFIGURED")
+      throw new AppError(
+        "MAIL_NOT_SET_UP",
+        503,
+        "Email isn't set up on the server yet, so the link can't be sent. Add the email settings, then try again.",
+      );
     throw new AppError(
       "MAIL_FAILED",
       502,

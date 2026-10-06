@@ -39,11 +39,11 @@ export function PurchaseOrdersPage(): ReactElement {
   const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="m-0 t-h1 text-(--text-primary)">Purchase orders</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">What you have ordered from vendors, and what has arrived.</p>
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">What you have ordered from vendors, and what has arrived.</p>
         </div>
         {manage ? (
           <Button icon="plus" onClick={() => void navigate("/purchase-orders/new")}>

@@ -6,6 +6,7 @@ import { DEFAULT_PARAMS, canManage, partsListOptions } from "../../lib/parts";
 import { requestsOptions } from "../../lib/requests";
 import { navGroups } from "../sidebar/NavList";
 import { Icon, type IconName } from "../ui/Icon";
+import { IconButton } from "../ui/IconButton";
 
 interface Result {
   id: string;
@@ -139,7 +140,8 @@ export function CommandPalette({ open, onClose, role }: CommandPaletteProps): Re
           onKeyDown={onKey}
           className="min-h-14 w-full border-0 bg-transparent font-[inherit] t-body text-(--text-primary) placeholder:text-(--text-secondary) focus-visible:outline-none"
         />
-        <kbd className="t-caption rounded-(--radius-sm) bg-(--bg-muted) px-1.5 py-0.5 text-(--text-secondary)">Esc</kbd>
+        <kbd className="t-caption hidden rounded-(--radius-sm) bg-(--bg-muted) px-1.5 py-0.5 text-(--text-secondary) min-[900px]:inline">Esc</kbd>
+        <IconButton label="Close search" icon="close" onClick={onClose} />
       </div>
       <ul id={listId} role="listbox" aria-label="Results" className="m-0 max-h-[50vh] list-none overflow-y-auto p-2">
         {results.map((r, i) => {

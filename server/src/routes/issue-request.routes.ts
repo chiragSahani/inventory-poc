@@ -25,9 +25,8 @@ const anyStaff = requireRole("mechanic", "store", "manager", "admin");
 
 issueRequestsRouter.use(requireAuth);
 
-// Only the store creates requests at the counter. Mechanic requests will come from the WhatsApp
-// handler through a service function, not this route.
-const storeOnly = requireRole("store");
+// The store raises requests at the counter. A manager or the owner can issue too: theirs settle at once.
+const storeOnly = requireRole("store", "manager", "admin");
 
 issueRequestsRouter.post(
   "/",

@@ -13,7 +13,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { Icon } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
 
-const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 const KEYS = ["period", "from", "to", "by", "category", "cls", "type", "sku"];
 interface Row {
   cells: Record<string, Cell>;
@@ -76,7 +76,7 @@ export function ReportPage(): ReactElement {
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-2xl">
           <h1 className="m-0 t-h1 text-(--text-primary)">{table?.title ?? info?.title ?? "Report"}</h1>
-          <p className="m-0 mt-1 t-body text-(--text-secondary)">{table?.period ? `${table.period.label}. ` : ""}{info?.about}</p>
+          <p className="m-0 mt-1 t-small text-(--text-secondary)">{table?.period ? `${table.period.label}. ` : ""}{info?.about}</p>
         </div>
         <div role="group" aria-label="Download this report" className="flex flex-wrap gap-2">
           {(["xlsx", "pdf", "csv"] as const).map((f) => (
@@ -88,7 +88,7 @@ export function ReportPage(): ReactElement {
       </header>
 
       {info ? (
-        <Card className="mt-6 p-4">
+        <Card className="mt-6 p-4 has-[>div:empty]:hidden">
           <ReportControls info={info} params={params} onChange={change} />
         </Card>
       ) : null}
@@ -106,9 +106,10 @@ export function ReportPage(): ReactElement {
           <section aria-label="Key figures" className="mt-6 grid gap-3 min-[600px]:grid-cols-3">
             {table
               ? table.facts.map((f) => (
-                  <Card key={f.label} className="p-4">
+                  <Card key={f.label} className="p-5">
                     <p className="m-0 t-small-medium text-(--text-secondary)">{f.label}</p>
-                    <p className="m-0 mt-1 t-display tabular">{formatCell(f.value, f.type)}</p>
+                    <p className="m-0 mt-2 t-display tabular">{formatCell(f.value, f.type)}</p>
+                    {f.note ? <p className="m-0 mt-1 t-caption text-(--text-tertiary)">{f.note}</p> : null}
                   </Card>
                 ))
               : [0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full" />)}

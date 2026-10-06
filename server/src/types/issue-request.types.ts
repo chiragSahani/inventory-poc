@@ -15,6 +15,8 @@ export interface CreateIssueRequestInput {
   reason?: string;
   via: string;
   requestedBy: string;
+  /** A manager or the owner issuing directly: nobody else needs to approve, so it settles at once. */
+  direct?: boolean;
 }
 
 export interface DecideIssueRequestInput {

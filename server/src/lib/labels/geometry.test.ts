@@ -14,10 +14,10 @@ const total = (version: number): number => 17 + 4 * version + 4;
 
 describe("qrPlacement thermal", () => {
   it.each([
-    [1, 6],
+    [1, 5],
     [2, 5],
     [3, 5],
-  ])("should give whole dots at least 0.6 mm for version %i", (v, dots) => {
+  ])("should give whole dots of at least 0.6 mm for version %i", (v, dots) => {
     const at = qrPlacement("thermal", total(v) - 4);
     expect(at).not.toBeNull();
     const mm = (at?.modulePt ?? 0) / MM_PT;
@@ -61,9 +61,10 @@ describe("a4Slot", () => {
     expect(s.y + A4_CELL_PT.height).toBeLessThan(841.89);
   });
 
-  it("should place the text box beside the QR", () => {
+  it("should place the text box under the QR, across the cell", () => {
     const box = textBox("a4", 0);
-    expect(box.x / MM_PT).toBeCloseTo(7.2 + 31.45, 3);
-    expect(box.width / MM_PT).toBeCloseTo(29.05, 3);
+    expect(box.x / MM_PT).toBeCloseTo(7.2 + 2, 3);
+    expect(box.width / MM_PT).toBeCloseTo(59.5, 3);
+    expect(box.y / MM_PT).toBeCloseTo(15.1 + 17, 3);
   });
 });

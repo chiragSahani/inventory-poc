@@ -17,6 +17,10 @@ const envSchema = z.object({
   SMTP_USER: z.preprocess(blankToUndefined, z.string().optional()),
   SMTP_PASS: z.preprocess(blankToUndefined, z.string().optional()),
   MAIL_FROM: z.preprocess(blankToUndefined, z.string().optional()),
+  // Resend (https://resend.com). When the key is set, mail goes through Resend instead of SMTP.
+  RESEND_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  // Where replies go. Useful when MAIL_FROM is Resend's test address and the real inbox is somewhere else.
+  MAIL_REPLY_TO: z.preprocess(blankToUndefined, z.string().email().optional()),
   LOG_LEVEL: z.preprocess(
     blankToUndefined,
     z

@@ -29,7 +29,7 @@ import { Dialog } from "../components/ui/Dialog";
 import { Icon } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
 
-const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 const CHECK_DELAY_MS = 300;
 const DRAFT_DELAY_MS = 600;
 
@@ -158,12 +158,12 @@ function PartForm({ part, code }: ViewProps): ReactElement {
     <main id="main" tabIndex={-1} className={MAIN}>
       <Back to={back}>{part ? part.name : "Back to parts"}</Back>
       <h1 className="m-0 mt-2 t-h1 text-(--text-primary)">{part ? "Edit part" : "Add new part"}</h1>
-      <p className="m-0 mt-1 t-body text-(--text-secondary)">
+      <p className="m-0 mt-1 t-small text-(--text-secondary)">
         {part ? "Change the details. The stock count changes when you receive, issue or count." : "Fill in what you know. You can add the rest later."}
       </p>
 
       <form ref={formRef} noValidate onSubmit={submit} className="mt-6">
-        <div className="grid gap-4">
+        <div className="mb-4 grid gap-4 empty:hidden">
           {showRestored ? (
             <Alert
               bare
@@ -179,7 +179,7 @@ function PartForm({ part, code }: ViewProps): ReactElement {
           {problem ? <Alert bare message={problem} /> : null}
         </div>
 
-        <div className="mt-4 grid items-start gap-4 min-[1100px]:grid-cols-[1fr_380px]">
+        <div className="grid items-start gap-4 min-[1100px]:grid-cols-[1fr_380px]">
           <div className="grid gap-4">
             <BasicsCard form={form} />
             <ClassificationCard form={form} categories={categories} />
@@ -192,7 +192,7 @@ function PartForm({ part, code }: ViewProps): ReactElement {
           </div>
         </div>
 
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-(--border-subtle) bg-(--bg-surface) px-4 py-3 min-[900px]:-mx-6 min-[900px]:px-6 max-[899px]:bottom-[calc(var(--control-lg)+env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-(--border-subtle) bg-(--bg-surface) px-4 py-3 min-[900px]:-mx-8 min-[900px]:px-8 max-[899px]:bottom-[calc(var(--control-lg)+env(safe-area-inset-bottom))]">
           <Button variant="secondary" onClick={() => (dirty ? setDiscarding(true) : discard())}>
             Discard
           </Button>

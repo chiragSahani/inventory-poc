@@ -21,7 +21,7 @@ export function InvoiceRow({ supplier, number, when, kind }: InvoiceRowProps): R
       >
         <Icon name="invoices" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="m-0 t-body-medium text-(--text-primary)">{supplier}</p>
         <p className="m-0 t-small-medium text-(--text-secondary)">
           <span className="t-mono">{number}</span> · {when}

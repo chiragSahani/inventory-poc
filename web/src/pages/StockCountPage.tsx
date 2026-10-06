@@ -21,7 +21,7 @@ import { Meter } from "../components/ui/Meter";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Skeleton } from "../components/ui/Skeleton";
 
-const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 type Show = "todo" | "done" | "all";
 type Ask = "approve" | "cancel" | null;
 

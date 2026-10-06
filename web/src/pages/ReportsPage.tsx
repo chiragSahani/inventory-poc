@@ -7,7 +7,7 @@ import { Card } from "../components/ui/Card";
 import { Icon } from "../components/ui/Icon";
 import { Skeleton } from "../components/ui/Skeleton";
 
-const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-6 min-[900px]:pt-8";
+const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 
 export function ReportsPage(): ReactElement {
   const query = useQuery(reportsOptions());
@@ -16,7 +16,7 @@ export function ReportsPage(): ReactElement {
     <main id="main" tabIndex={-1} aria-busy={query.isPending} className={MAIN}>
       <header className="max-w-2xl">
         <h1 className="m-0 t-h1 text-(--text-primary)">Reports</h1>
-        <p className="m-0 mt-1 t-body text-(--text-secondary)">Pick a report, choose the dates, then read it here or download it as Excel or PDF.</p>
+        <p className="m-0 mt-1 t-small text-(--text-secondary)">Pick a report, choose the dates, then read it here or download it as Excel or PDF.</p>
       </header>
       {query.isError ? (
         <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
@@ -41,7 +41,7 @@ export function ReportsPage(): ReactElement {
                         <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-lg) bg-(--bg-selected) text-(--text-secondary)">
                           <Icon name="chart" size={20} />
                         </span>
-                        <span className="t-headline">{r.title}</span>
+                        <span className="t-h3">{r.title}</span>
                       </span>
                       <span className="t-body text-(--text-secondary)">{r.about}</span>
                     </Link>

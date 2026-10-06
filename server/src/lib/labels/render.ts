@@ -22,31 +22,10 @@ interface Block {
 
 const PITCH = 1.15;
 
+// The name only, in bold capitals under the QR code: the same as the label on screen.
 function blocksFor(part: LabelPart, size: LabelSize): Block[] {
   const thermal = size === "thermal";
-  const big = thermal ? 8 : 9;
-  const small = thermal ? 7 : 8;
-  const partNo = (part.partNo ?? "").trim();
-  const rack = (part.rack ?? "").trim();
-  const blocks: Block[] = [
-    { font: "Helvetica-Bold", size: big, maxLines: 2, text: part.name },
-    {
-      font: "Helvetica",
-      size: small,
-      maxLines: 1,
-      text: partNo === "" ? "No part number" : `Part no. ${partNo}`,
-    },
-    { font: "Helvetica-Bold", size: big, maxLines: 2, text: part.sku },
-  ];
-  if (rack !== "") {
-    blocks.push({
-      font: "Helvetica",
-      size: small,
-      maxLines: 1,
-      text: `Rack ${rack}`,
-    });
-  }
-  return blocks;
+  return [{ font: "Helvetica-Bold", size: thermal ? 7 : 9, maxLines: 2, text: part.name.toUpperCase() }];
 }
 
 function drawText(
@@ -58,7 +37,11 @@ function drawText(
   const gap = size === "thermal" ? 1.5 : 2;
   let y = box.y;
   doc.fillColor("black");
-  for (const block of blocksFor(part, size)) {
+  for (const wanted of blocksFor(part, size)) {
+    // A tall QR code (a long part code) leaves little room: the name shrinks to fit rather than disappear.
+    const room = box.bottom - y;
+    const fits = room >= wanted.size * PITCH;
+    const block = fits ? wanted : { ...wanted, size: Math.max(5, Math.min(wanted.size, room - 0.5)) };
     doc.font(block.font).fontSize(block.size);
     const lines = fitLines(
       toWinAnsi(block.text),
@@ -68,14 +51,15 @@ function drawText(
     );
     for (const line of lines) {
       if (y + block.size > box.bottom) return;
-      doc.text(line, box.x, y, { lineBreak: false });
+      doc.text(line, box.x + (box.width - doc.widthOfString(line)) / 2, y, { lineBreak: false });
       y += block.size * PITCH;
     }
     y += gap;
   }
 }
 
-function drawQr(doc: Doc, sku: string, size: LabelSize, slot: number): void {
+// Draws the QR code and returns where its bottom edge, quiet zone included, ends on the page.
+function drawQr(doc: Doc, sku: string, size: LabelSize, slot: number): number {
   const matrix = qrMatrix(sku);
   const at = qrPlacement(size, matrix.size, slot);
   if (at === null) throw new Error("Part code does not fit on a label.");
@@ -88,6 +72,7 @@ function drawQr(doc: Doc, sku: string, size: LabelSize, slot: number): void {
     );
   }
   doc.fill("black");
+  return at.y + (matrix.size + 2) * at.modulePt;
 }
 
 function startPage(doc: Doc, size: LabelSize, index: number): void {
@@ -116,8 +101,9 @@ export function renderLabels(
   parts.forEach((part, index) => {
     startPage(doc, size, index);
     const slot = size === "a4" ? index % A4_PER_PAGE : 0;
-    drawQr(doc, part.sku, size, slot);
-    drawText(doc, part, size, textBox(size, slot));
+    const qrBottom = drawQr(doc, part.sku, size, slot);
+    const box = textBox(size, slot);
+    drawText(doc, part, size, { ...box, y: Math.max(box.y, qrBottom) });
   });
   doc.end();
   return done;

@@ -97,14 +97,21 @@ async function decideAuto(
 ): Promise<AutoDecision> {
   const unusual = isUnusual(input.qty, usual);
   const rule = resolveRule(await findSettingValue("auto_approve", session));
-  const auto = shouldAutoApprove({
-    rule,
-    unusual,
-    price: part.price,
-    qty: input.qty,
-    criticality: part.criticality,
-  });
+  const auto =
+    input.direct === true ||
+    shouldAutoApprove({
+      rule,
+      unusual,
+      price: part.price,
+      qty: input.qty,
+      criticality: part.criticality,
+    });
   return { unusual, rule, auto };
+}
+
+function autoReason(input: CreateIssueRequestInput, auto: boolean, value: number, limit: number): string | null {
+  if (!auto) return null;
+  return input.direct ? "Issued directly by a manager or the owner" : `Normal quantity, value ${value} under limit ${limit}`;
 }
 
 async function recordRequest(
@@ -132,9 +139,7 @@ async function recordRequest(
       via: input.via,
       status: auto ? "approved" : "pending",
       unusual,
-      auto_reason: auto
-        ? `Normal quantity, value ${value} under limit ${rule.limit}`
-        : null,
+      auto_reason: autoReason(input, auto, value, rule.limit),
     },
     session,
   );
@@ -171,7 +176,7 @@ async function createInSession(
   const { auto, unusual } = decision;
   const status: RequestStatus = auto ? "approved" : "pending";
   const message = auto
-    ? `${input.qty} × ${part.name} approved. Collect from the store.`
+    ? `${input.qty} × ${part.name} ${input.direct ? "issued" : "approved. Collect from the store"}.`
     : `Request ${id} sent for approval.`;
   return {
     id,
