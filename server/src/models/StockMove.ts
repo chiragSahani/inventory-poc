@@ -30,11 +30,17 @@ const stockMoveSchema = new Schema(
 );
 
 stockMoveSchema.index({ sku: 1, created_at: 1 });
+// Lets the whole-ledger sum per part (parts list, low stock) read the index alone.
+stockMoveSchema.index({ sku: 1, qty: 1 });
 
 stockMoveSchema.post("save", (doc) => announceMovement(doc.sku));
 stockMoveSchema.index({ type: 1, created_at: -1 });
 // A move can be reversed once: a second undo hits this index.
 stockMoveSchema.index({ reverses: 1 }, { unique: true, sparse: true });
+// receivedByPo looks moves up by purchase order id.
+stockMoveSchema.index({ ref: 1, type: 1 });
+// The "my day" receives list.
+stockMoveSchema.index({ by_user: 1, type: 1, created_at: -1, _id: -1 });
 
 export type StockMoveDoc = InferSchemaType<typeof stockMoveSchema>;
 export const StockMove = model("StockMove", stockMoveSchema);
