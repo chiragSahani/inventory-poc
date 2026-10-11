@@ -20,7 +20,7 @@ export interface VendorStats {
   openOrders: number;
   avgLeadDays: number | null;
   onTimePct: number | null;
-  spendThisYear: number;
+  spendThisYear?: number;
 }
 
 export interface VendorList {

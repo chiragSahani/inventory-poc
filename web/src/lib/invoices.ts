@@ -13,7 +13,7 @@ export interface InvoiceRow {
   type: InvoiceType;
   receivedAt: string;
   items: number;
-  amount: number;
+  amount?: number;
   status: InvoiceStatus;
 }
 
@@ -28,7 +28,7 @@ export interface InvoiceLine {
   description: string;
   partId: string | null;
   qty: number;
-  rate: number | null;
+  rate?: number | null;
   hsn?: string | null;
   gstRate?: number | null;
   /** How sure the automatic match was, when it was kept. */
@@ -42,9 +42,9 @@ export interface Suggestion {
 }
 
 export interface InvoiceLineView extends InvoiceLine {
-  taxable: number;
-  gst: number;
-  total: number;
+  taxable?: number;
+  gst?: number;
+  total?: number;
   suggestion: Suggestion | null;
 }
 
@@ -52,7 +52,7 @@ export interface OpenOrder {
   id: string;
   status: string;
   expectedOn?: string;
-  total: number;
+  total?: number;
 }
 
 export interface InvoiceFlag {
@@ -69,7 +69,7 @@ export interface InvoiceRef {
 
 export interface InvoiceDetail extends InvoiceRow {
   lines: InvoiceLineView[];
-  totals: { taxable: number; gst: number; total: number };
+  totals?: { taxable: number; gst: number; total: number };
   poIds: string[];
   orders: OpenOrder[];
   flags: InvoiceFlag[];

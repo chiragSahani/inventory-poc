@@ -21,7 +21,7 @@ export interface PurchaseOrder {
   status: PoStatus;
   overdue: boolean;
   lines: PoLine[];
-  totals: { subtotal: number; gst: number; total: number };
+  totals?: { subtotal: number; gst: number; total: number };
   expectedOn?: string;
   orderedAt?: string;
   receivedAt?: string;
