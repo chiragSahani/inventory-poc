@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUrlParams } from "../hooks/useUrlParams";
 import { useAuth } from "../lib/auth";
+import { PO_KEY } from "../lib/purchaseOrders";
 import { ageOf } from "../lib/format";
 import {
   LOW_STOCK_KEY,
@@ -131,7 +132,7 @@ export function LowStockPage(): ReactElement {
       setQty({});
     },
     onError: (e) => setProblem(e.message),
-    onSettled: () => client.invalidateQueries({ queryKey: LOW_STOCK_KEY }),
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: LOW_STOCK_KEY }), client.invalidateQueries({ queryKey: PO_KEY })]),
   });
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
