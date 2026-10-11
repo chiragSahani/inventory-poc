@@ -45,7 +45,7 @@ invoicesRouter.post("/suggest", staff, validate(suggestSchema, "body"), suggestP
 invoicesRouter.post("/:id/read", staff, validate(readInvoiceSchema, "body"), readInvoiceController);
 invoicesRouter.post("/:id/check", staff, validate(checkInvoiceSchema, "body"), checkInvoiceController);
 invoicesRouter.get("/:id", staff, getInvoiceController);
-invoicesRouter.get("/:id/file", staff, invoiceFileController);
+invoicesRouter.get("/:id/file", requireRole("admin"), invoiceFileController);
 invoicesRouter.post(
   "/:id/apply",
   requireRole("admin"),
