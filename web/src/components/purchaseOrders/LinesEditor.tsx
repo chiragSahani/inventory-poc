@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { canSeeMoney } from "../../lib/auth";
 import { GST_RATES } from "../../lib/partEditor";
 import type { LineValues, PoErrors } from "../../lib/poEditor";
 import type { PartOption } from "../../lib/invoices";
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function LinesEditor({ lines, parts, errors, onChange, onAdd }: Props): ReactElement {
+  const money = canSeeMoney();
   const set = (key: string, patch: Partial<LineValues>): void => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   return (
     <div className="grid gap-4">
@@ -23,7 +25,7 @@ export function LinesEditor({ lines, parts, errors, onChange, onAdd }: Props): R
         {lines.map((l, i) => {
           const e = errors.line[l.key] ?? {};
           return (
-            <li key={l.key} className="grid gap-3 rounded-(--radius-lg) border border-(--border-subtle) p-4 min-[900px]:grid-cols-[minmax(0,2fr)_6rem_8rem_7rem_auto] min-[900px]:items-start">
+            <li key={l.key} className={`grid gap-3 rounded-(--radius-lg) border border-(--border-subtle) p-4 ${money ? "min-[900px]:grid-cols-[minmax(0,2fr)_6rem_8rem_7rem_auto]" : "min-[900px]:grid-cols-[minmax(0,2fr)_6rem_auto]"} min-[900px]:items-start`}>
               <Select
                 label={`Part ${i + 1}`}
                 value={l.sku}
@@ -33,8 +35,12 @@ export function LinesEditor({ lines, parts, errors, onChange, onAdd }: Props): R
                 onChange={(sku) => set(l.key, { sku })}
               />
               <TextField label="Quantity" value={l.qty} error={e.qty} inputMode="numeric" onChange={(ev) => set(l.key, { qty: ev.target.value })} autoComplete="off" />
-              <TextField label="Rate (₹)" value={l.rate} error={e.rate} inputMode="decimal" onChange={(ev) => set(l.key, { rate: ev.target.value })} autoComplete="off" />
-              <Select label="GST" value={l.gstRate} placeholder="None" options={GST_RATES.map((r) => ({ value: String(r), label: `${r}%` }))} onChange={(gstRate) => set(l.key, { gstRate })} />
+              {money ? (
+                <>
+                  <TextField label="Rate (₹)" value={l.rate} error={e.rate} inputMode="decimal" onChange={(ev) => set(l.key, { rate: ev.target.value })} autoComplete="off" />
+                  <Select label="GST" value={l.gstRate} placeholder="None" options={GST_RATES.map((r) => ({ value: String(r), label: `${r}%` }))} onChange={(gstRate) => set(l.key, { gstRate })} />
+                </>
+              ) : null}
               <div className="min-[900px]:mt-6">
                 <IconButton label={`Remove part ${i + 1}`} icon="trash" onClick={() => onChange(lines.filter((x) => x.key !== l.key))} />
               </div>
