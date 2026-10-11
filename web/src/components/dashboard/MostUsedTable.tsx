@@ -5,6 +5,7 @@ import type { Dashboard } from "../../lib/insights";
 import { REORDERS_KEY, requestReorder } from "../../lib/reorders";
 import { formatNumber } from "../../lib/format";
 import { formatINR } from "../../lib/format";
+import { canSeeMoney } from "../../lib/auth";
 import { Sparkline } from "../charts/lazy";
 import { useToast } from "../Toast";
 import { Button } from "../ui/Button";
@@ -32,6 +33,7 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
       void client.invalidateQueries({ queryKey: REORDERS_KEY });
     },
   });
+  const money = canSeeMoney();
   const columns: Column<Row>[] = [
     { id: "rank", header: "#", cell: (r) => <span className="tabular text-(--text-secondary)">{r.rank}</span> },
     {
@@ -46,7 +48,7 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
       ),
     },
     { id: "units", header: "Units issued", align: "right", cell: (r) => <span className="tabular">{formatNumber(r.units)}</span> },
-    { id: "value", header: "Value", align: "right", cell: (r) => <span className="whitespace-nowrap tabular">{formatINR(r.value)}</span> },
+    ...(money ? [{ id: "value", header: "Value", align: "right" as const, cell: (r: Row) => <span className="whitespace-nowrap tabular">{formatINR(r.value ?? 0)}</span> }] : []),
     {
       id: "trend",
       header: "8-week trend",
@@ -90,7 +92,7 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
           ))}
         </ul>
       ) : null}
-      {rows && rows.length === 0 ? <EmptyState icon="parts" title="No parts issued yet" text="The parts used most show here, ranked by the value issued." /> : null}
+      {rows && rows.length === 0 ? <EmptyState icon="parts" title="No parts issued yet" text="The parts used most show here, ranked by how much was issued." /> : null}
       {rows && rows.length > 0 ? <DataTable cards caption={`Most used parts, ${label}`} columns={columns} rows={rows.slice(0, SHOWN)} rowKey={(r) => r.sku} /> : null}
       {rows && rows.length > SHOWN ? (
         <div className="border-t border-(--border-subtle) px-4 py-2">
