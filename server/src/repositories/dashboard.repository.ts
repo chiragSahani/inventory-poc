@@ -4,6 +4,7 @@ import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
+import { withLedgerSum } from "./stock-move.repository.js";
 import type { InvoiceKind } from "../types/invoice-draft.types.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
@@ -89,16 +90,8 @@ export async function lowStockReport(limit: number): Promise<LowStockReport> {
     items: LowStockRow[];
   }>([
     { $match: { min_stock: { $type: "number" } } },
-    {
-      $lookup: {
-        from: "stock_moves",
-        localField: "_id",
-        foreignField: "sku",
-        pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }],
-        as: "ledger",
-      },
-    },
-    { $addFields: { on_hand: { $ifNull: [first("$ledger.total"), 0] } } },
+    { $project: { name: 1, min_stock: 1 } },
+    ...withLedgerSum(["name", "min_stock"], "on_hand"),
     { $match: { $expr: { $lte: ["$on_hand", "$min_stock"] } } },
     {
       $facet: {
@@ -232,16 +225,17 @@ export async function listMyReceives(
         created_at: { $gte: since },
       },
     },
+    { $sort: { created_at: -1, _id: -1 } },
     {
       $lookup: {
         from: "stock_moves",
         localField: "_id",
         foreignField: "reverses",
+        pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }],
         as: "undone",
       },
     },
     { $match: { undone: { $size: 0 } } },
-    { $sort: { created_at: -1, _id: -1 } },
     { $limit: limit },
     {
       $lookup: {
