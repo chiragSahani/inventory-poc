@@ -17,8 +17,8 @@ const ROWS: { key: HealthKey; label: string; tone: Slice["tone"]; dot: string }[
 ];
 
 export function StockHealthCard({ data }: { data: Dashboard | undefined }): ReactElement {
-  const total = data ? ROWS.reduce((s, r) => s + data.health[r.key].value, 0) : 0;
-  const slices: Slice[] = data ? ROWS.map((r) => ({ name: r.label, value: data.health[r.key].value, tone: r.tone })) : [];
+  const total = data ? ROWS.reduce((s, r) => s + (data.health[r.key].value ?? 0), 0) : 0;
+  const slices: Slice[] = data ? ROWS.map((r) => ({ name: r.label, value: data.health[r.key].value ?? 0, tone: r.tone })) : [];
   return (
     <Card as="section" aria-labelledby="health-title" aria-busy={!data} className="flex h-full flex-col">
       <h2 id="health-title" className="m-0 px-4 pt-4 t-h3 text-(--text-primary)">
@@ -44,6 +44,7 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
       <ul className="m-0 mt-4 list-none px-4 p-0">
         {ROWS.map((r) => {
           const h = data?.health[r.key];
+          const value = h?.value ?? 0;
           return (
             <li key={r.key} className="flex items-center justify-between gap-3 border-t border-(--border-subtle) py-2 t-body first:border-t-0">
               <span className="flex items-center gap-2">
@@ -51,7 +52,7 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
                 {r.label}
               </span>
               <span className="text-right tabular text-(--text-secondary)">
-                {h ? `${h.parts} ${h.parts === 1 ? "part" : "parts"} · ${formatINR(h.value)}${total > 0 && h.value > 0 ? ` · ${formatPercent((h.value / total) * 100)}` : ""}` : ""}
+                {h ? `${h.parts} ${h.parts === 1 ? "part" : "parts"} · ${formatINR(value)}${total > 0 && value > 0 ? ` · ${formatPercent((value / total) * 100)}` : ""}` : ""}
               </span>
             </li>
           );
