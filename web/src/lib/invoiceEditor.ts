@@ -1,3 +1,4 @@
+import { canSeeMoney } from "./auth";
 import type { InvoiceLine, InvoiceLineView, Suggestion } from "./invoices";
 
 export interface LineDraft {
@@ -46,9 +47,9 @@ export const toInvoiceLine = (d: LineDraft): InvoiceLine => ({
   description: d.description.trim(),
   partId: d.partId || null,
   qty: Number(d.qty),
-  rate: d.rate.trim() ? Number(d.rate) : null,
+  rate: canSeeMoney() && d.rate.trim() ? Number(d.rate) : null,
   ...(d.hsn.trim() ? { hsn: d.hsn.trim() } : {}),
-  ...(d.gstRate ? { gstRate: Number(d.gstRate) } : {}),
+  ...(canSeeMoney() && d.gstRate ? { gstRate: Number(d.gstRate) } : {}),
   ...(d.partId && d.confidence !== null ? { confidence: d.confidence } : {}),
 });
 
