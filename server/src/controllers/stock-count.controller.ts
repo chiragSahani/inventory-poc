@@ -13,6 +13,7 @@ import {
   reopenCount,
   type CreateCountInput,
 } from "../services/stock-count.service.js";
+import { seesMoney } from "../util/money-mask.js";
 import { AppError } from "../util/app-error.js";
 import { sendBinary, sendOk } from "../util/response.util.js";
 
@@ -39,6 +40,6 @@ export const reopenCountController = handler(async (req, res) => sendOk(res, awa
 export const cancelCountController = handler(async (req, res) => sendOk(res, await cancelCount(id(req))));
 export const approveCountController = handler(async (req, res, user) => sendOk(res, await approveCount(id(req), user)));
 export const exportCountController = handler(async (req, res) => {
-  const { filename, csv } = await countCsv(id(req));
+  const { filename, csv } = await countCsv(id(req), seesMoney(req.user?.role));
   sendBinary(res, csv, "text/csv; charset=utf-8", { "Content-Disposition": `attachment; filename="${filename}"` });
 });
