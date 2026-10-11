@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { stockLevel } from "../components/ui/StockBadge";
 import type { SessionRow } from "../components/scan/SessionPanel";
-import { DASHBOARD_KEY } from "../lib/dashboard";
-import { PO_KEY } from "../lib/purchaseOrders";
+import { invalidateStock } from "../lib/invalidate";
 import { confirmFeedback } from "../lib/feedback";
 import { TODAY_KEY, cancelIssue, todayOptions, undoReceive, type Mode, type MyMovement, type ScanPart } from "../lib/scan";
 import { loadQueue, saveError, saveMove, type Pending, type SaveError, type SavedMove } from "../lib/scanSave";
@@ -94,8 +93,7 @@ export function useScanSession(
   );
 
   const refreshLists = useCallback(async (): Promise<void> => {
-    void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
-    void client.invalidateQueries({ queryKey: PO_KEY });
+    void invalidateStock(client);
     await client.invalidateQueries({ queryKey: TODAY_KEY });
   }, [client]);
 
