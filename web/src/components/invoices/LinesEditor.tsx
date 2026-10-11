@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactElement } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { canSeeMoney } from "../../lib/auth";
 import { formatDate, formatRupees } from "../../lib/format";
 import { checkable, checkLine, isCheckable, newLineDraft, sumDrafts, toInvoiceLine, type LineDraft, type LineErrors } from "../../lib/invoiceEditor";
 import { checkInvoice, suggestParts, type InvoiceDetail, type InvoiceFlag, type InvoiceLine, type PartOption } from "../../lib/invoices";
@@ -66,6 +67,7 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
 
   const n = drafts.length;
   const totals = sumDrafts(drafts);
+  const money = canSeeMoney();
   const action = tax ? `Add ${n} ${n === 1 ? "item" : "items"} to stock` : "Save as proforma";
   const invalid = errors.some((f) => Object.keys(f).length > 0);
 
@@ -90,7 +92,7 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
                 onChange={(e) => setPoIds((prev) => (e.target.checked ? [...prev, o.id] : prev.filter((x) => x !== o.id)))}
                 className="size-5 cursor-pointer accent-(--action-primary)"
               />
-              {`${o.id}${o.expectedOn ? ` · due ${formatDate(o.expectedOn)}` : ""}${o.total > 0 ? ` · ${formatRupees(o.total)}` : ""}`}
+              {`${o.id}${o.expectedOn ? ` · due ${formatDate(o.expectedOn)}` : ""}${money && o.total && o.total > 0 ? ` · ${formatRupees(o.total)}` : ""}`}
             </label>
           ))}
         </fieldset>
@@ -125,6 +127,7 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
           onChange={setReplaces}
         />
       ) : null}
+      {money ? (
       <dl className="m-0 grid gap-1 border-t border-(--border-subtle) pt-4">
         {(
           [
@@ -142,6 +145,7 @@ export function LinesEditor({ invoice, parts, saving, error, onSave }: LinesEdit
           <dd className="tabular m-0">{formatRupees(totals.total)}</dd>
         </div>
       </dl>
+      ) : null}
       <Button type="submit" loading={saving} className="w-full">
         {action}
       </Button>
