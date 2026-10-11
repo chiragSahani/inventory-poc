@@ -9,6 +9,10 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default("15m"),
   WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Proxy hops in front of the API (load balancer, nginx). Leave empty when clients connect directly.
+  TRUST_PROXY: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(5).optional()),
+  // Requests per IP per 15 minutes across /api. A whole factory can share one IP, so keep it generous.
+  API_RATE_LIMIT: z.coerce.number().int().positive().default(5000),
   SMTP_HOST: z.preprocess(blankToUndefined, z.string().optional()),
   SMTP_PORT: z.preprocess(
     blankToUndefined,
@@ -39,7 +43,10 @@ const envSchema = z.object({
   DOCLING_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
   // Mistral OCR (a hosted service: the invoice file is sent to Mistral). Used when no Docling server is set, or when OCR_PROVIDER=mistral.
   MISTRAL_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
-  OCR_PROVIDER: z.preprocess(blankToUndefined, z.enum(["docling", "mistral"]).optional()),
+  // Azure Document Intelligence (hosted; the free F0 tier covers about 500 pages a month). Endpoint and key from the Azure resource.
+  AZURE_DI_ENDPOINT: z.preprocess(blankToUndefined, z.string().url().optional()),
+  AZURE_DI_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  OCR_PROVIDER: z.preprocess(blankToUndefined, z.enum(["docling", "mistral", "azure"]).optional()),
   DOCLING_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(900).default(180),
   INSIGHT_HOUR: z.coerce.number().int().min(0).max(23).default(2),
   SLOW_REQUEST_MS: z.coerce.number().int().min(0).default(1000),
@@ -63,7 +70,15 @@ const checkedSchema = envSchema.refine(
   },
 );
 
-const parsed = checkedSchema.safeParse(process.env);
+const productionSafe = checkedSchema.refine(
+  (env) => env.NODE_ENV !== "production" || env.JWT_SECRET.length >= 32,
+  {
+    message: "JWT_SECRET must be at least 32 characters in production",
+    path: ["JWT_SECRET"],
+  },
+);
+
+const parsed = productionSafe.safeParse(process.env);
 if (!parsed.success) {
   throw new Error(`Invalid environment: ${parsed.error.message}`);
 }
