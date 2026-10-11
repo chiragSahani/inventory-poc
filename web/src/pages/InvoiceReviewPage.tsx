@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../lib/auth";
+import { canSeeMoney, useAuth } from "../lib/auth";
+import { invalidateStock } from "../lib/invalidate";
 import { formatDate, formatNumber, formatRupees } from "../lib/format";
 import {
   INVOICES_KEY,
@@ -19,14 +20,14 @@ import { ReaderBar } from "../components/invoices/ReaderBar";
 import { StatusBadge } from "../components/invoices/badges";
 import { Alert } from "../components/ui/Alert";
 import { Card } from "../components/ui/Card";
-import { DataTable } from "../components/ui/DataTable";
+import { DataTable, type Column } from "../components/ui/DataTable";
 import { Icon } from "../components/ui/Icon";
 import { Panel } from "../components/ui/Panel";
 import { Skeleton } from "../components/ui/Skeleton";
 
 function useFileUrl(invoice: InvoiceDetail | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
-  const id = invoice?.file ? invoice.id : null;
+  const id = invoice?.file && canSeeMoney() ? invoice.id : null;
   useEffect(() => {
     if (!id) return;
     let made: string | null = null;
@@ -53,12 +54,24 @@ function Original({ invoice }: { invoice: InvoiceDetail }): ReactElement {
         The original file isn't available for this invoice.
       </p>
     );
+  // The scan shows prices, so only the owner sees it.
+  else if (!canSeeMoney())
+    body = (
+      <p className="m-0 t-body text-(--text-secondary)">
+        Only the owner can open the original file.
+      </p>
+    );
   else if (!url) body = <Skeleton className="h-[60vh] w-full" />;
   else if (invoice.file.type === "application/pdf")
     body = <iframe title={name} src={url} className="h-[70vh] w-full rounded-(--radius-md) border-0" />;
   else body = <img src={url} alt={name} className="block h-auto w-full rounded-(--radius-md)" />;
   return <Panel title="Original invoice" content={<div className="px-5 pt-2 pb-5">{body}</div>} />;
 }
+
+type LineRow = InvoiceDetail["lines"][number] & { i: number };
+
+const MONEY_COLUMNS = new Set(["rate", "gst", "total"]);
+const dropMoney = <T,>(cols: Column<T>[]): Column<T>[] => (canSeeMoney() ? cols : cols.filter((c) => !MONEY_COLUMNS.has(c.id)));
 
 function ReadOnlyLines({
   invoice,
@@ -88,7 +101,7 @@ function ReadOnlyLines({
             caption="Invoice lines"
             rows={invoice.lines.map((l, i) => ({ ...l, i }))}
             rowKey={(l) => String(l.i)}
-            columns={[
+            columns={dropMoney<LineRow>([
               {
                 id: "description",
                 header: "Description",
@@ -119,13 +132,14 @@ function ReadOnlyLines({
                 align: "right",
                 cell: (l) => (
                   <>
-                    {num(l.total)}
-                    <span className="block t-caption text-(--text-secondary)">{`${formatRupees(l.taxable)} before GST`}</span>
+                    {num(l.total ?? 0)}
+                    <span className="block t-caption text-(--text-secondary)">{`${formatRupees(l.taxable ?? 0)} before GST`}</span>
                   </>
                 ),
               },
-            ]}
+            ])}
           />
+          {invoice.totals && canSeeMoney() ? (
           <dl className="m-0 ml-auto grid max-w-xs gap-1 border-t border-(--border-subtle) p-5">
             <div className="flex justify-between t-body">
               <dt className="text-(--text-secondary)">GST</dt>
@@ -136,6 +150,7 @@ function ReadOnlyLines({
               <dd className="tabular m-0">{formatRupees(invoice.totals.total)}</dd>
             </div>
           </dl>
+          ) : null}
         </>
       }
     />
@@ -154,6 +169,7 @@ export function InvoiceReviewPage(): ReactElement {
     mutationFn: (body: { lines: InvoiceLine[]; replaces?: string; poIds?: string[] }) => applyInvoice(id, body),
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: INVOICES_KEY });
+      void invalidateStock(client);
       toast(result.message);
       navigate("/invoices");
     },
