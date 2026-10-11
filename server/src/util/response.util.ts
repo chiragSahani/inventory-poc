@@ -1,5 +1,6 @@
 import type { Response } from "express";
 
+import { maskFor } from "./money-mask.js";
 import type { ErrorDetails, Meta } from "../types/http.types.js";
 
 export function sendOk<T>(
@@ -8,7 +9,7 @@ export function sendOk<T>(
   meta: Meta | null = null,
   status = 200,
 ): void {
-  res.status(status).json({ success: true, data, error: null, meta });
+  res.status(status).json({ success: true, data: maskFor(res.req?.user?.role, data), error: null, meta });
 }
 
 export function sendError(
