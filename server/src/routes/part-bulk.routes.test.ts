@@ -172,3 +172,37 @@ describe("POST /api/parts/import", () => {
     expect((await Part.findById(res.body.data.newPartIds[0]))?.name).toBe("=SUM(A1)");
   });
 });
+
+describe("price column", () => {
+  const priced = { fields: { ...mapping.fields, price: 8 } };
+  const send = async (rows: ReturnType<typeof sheet>, role: "admin" | "manager" = "admin") =>
+    request(app).post("/api/parts/import").set("Authorization", await bearer(role)).send({ rows, mapping: priced, onExisting: "update" });
+
+  it("should save the price on a new part as an imported price", async () => {
+    const res = await send(sheet(["Bearing", "TST-1", null, null, null, 4, 2, null, "₹1,250.50"]));
+    expect(res.body.data.added).toBe(1);
+    const part = await Part.findById("TST-1").lean();
+    expect(part?.price?.toString()).toBe("1250.50");
+    expect(part?.price_source).toBe("Import");
+  });
+
+  it("should fill a missing price on an existing part but never overwrite one already set", async () => {
+    await Part.create({ _id: "TST-1", name: "Bearing" });
+    await Part.create({ _id: "TST-2", name: "Seal", price: "90.00", price_source: "Invoice" });
+    await send(sheet(["Bearing", "TST-1", null, null, null, 0, null, null, 300], ["Seal", "TST-2", null, null, null, 0, null, null, 999]));
+    expect((await Part.findById("TST-1").lean())?.price?.toString()).toBe("300.00");
+    const kept = await Part.findById("TST-2").lean();
+    expect(kept?.price?.toString()).toBe("90.00");
+    expect(kept?.price_source).toBe("Invoice");
+  });
+
+  it("should flag a price that is not an amount", async () => {
+    const res = await call("post", "/api/parts/import/validate", await bearer("admin"), { rows: sheet(["Pin", null, null, null, null, 1, null, null, "about 50"]), mapping: priced });
+    expect(res.body.data.problems).toEqual([expect.objectContaining({ field: "price" })]);
+  });
+
+  it("should ignore the price column when a manager imports", async () => {
+    await send(sheet(["Bearing", "TST-1", null, null, null, 4, null, null, 500]), "manager");
+    expect((await Part.findById("TST-1").lean())?.price).toBeUndefined();
+  });
+});

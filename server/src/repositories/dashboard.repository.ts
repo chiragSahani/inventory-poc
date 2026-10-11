@@ -4,7 +4,7 @@ import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import { withLedgerSum } from "./stock-move.repository.js";
+import { needsReorder, withLedgerSum, withReorderLevel } from "./stock-move.repository.js";
 import type { InvoiceKind } from "../types/invoice-draft.types.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
@@ -89,10 +89,10 @@ export async function lowStockReport(limit: number): Promise<LowStockReport> {
     counts: { low: number; out: number }[];
     items: LowStockRow[];
   }>([
-    { $match: { min_stock: { $type: "number" } } },
     { $project: { name: 1, min_stock: 1 } },
     ...withLedgerSum(["name", "min_stock"], "on_hand"),
-    { $match: { $expr: { $lte: ["$on_hand", "$min_stock"] } } },
+    ...withReorderLevel("min_stock"),
+    needsReorder("$on_hand", "$min_stock"),
     {
       $facet: {
         counts: [

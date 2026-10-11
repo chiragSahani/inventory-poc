@@ -5,6 +5,7 @@ import {
 } from "../lib/business-metrics.js";
 import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
+import { announceMovement } from "../lib/movement-events.js";
 import { planBulk, type VendorInfo } from "../lib/sheets/bulk-plan.js";
 import { toExistingKey } from "../mappers/part-import.mapper.js";
 import {
@@ -59,9 +60,13 @@ export async function validateBulk(
   };
 }
 
+const priceFields = (price: number | undefined): Pick<PartInsertDoc, "price" | "price_source" | "price_at"> =>
+  price === undefined ? {} : { price: price.toFixed(2), price_source: "Import", price_at: new Date() };
+
 function toInsert(row: BulkPlannedRow, sku: string): PartInsertDoc {
   const { data } = row;
   return {
+    ...priceFields(data.price),
     _id: sku,
     name: data.name ?? "",
     part_no: data.partNo,
@@ -83,6 +88,7 @@ function toUpdate(row: BulkPlannedRow): PartDetailsUpdate {
     min_stock: data.minStock,
     tracking: data.tracking,
     supplier_ids: data.vendors === undefined ? undefined : row.supplierIds,
+    ...priceFields(data.price),
   };
   return {
     sku: row.sku ?? "",
@@ -182,6 +188,9 @@ export async function importBulk(
       newPartIds: codes,
     };
     report(planned, result, input.userId);
+    // New parts need figures even with nothing on the shelf, and a filled price changes what stock is worth.
+    codes.forEach(announceMovement);
+    if (updated > 0) for (const r of planned) if (r.action === "update" && r.data.price !== undefined) announceMovement(r.sku ?? "");
     return result;
   } catch (err) {
     if (!isDuplicateKey(err)) throw err;

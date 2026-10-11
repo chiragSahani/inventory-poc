@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactElement } from "react";
-import { FIELDS, columnLetter, missingRequired, type Field, type Mapping } from "../../../lib/partColumns";
+import { importFields, columnLetter, missingRequired, type Field, type Mapping } from "../../../lib/partColumns";
 import type { ParsedSheet } from "../../../lib/partImport";
 import { Button } from "../../ui/Button";
 import { Select } from "../../ui/Select";
@@ -17,17 +17,17 @@ const PREVIEW_ROWS = 3;
 function errorFor(field: Field, mapping: Mapping): string | undefined {
   const index = mapping[field.key];
   if (index === null) return field.required ? `Choose the column with the ${field.label.toLowerCase()}.` : undefined;
-  const other = FIELDS.find((f) => f.key !== field.key && mapping[f.key] === index);
+  const other = importFields().find((f) => f.key !== field.key && mapping[f.key] === index);
   return other ? `This column is already used for ${other.label.toLowerCase()}.` : undefined;
 }
 
 export function MatchStep({ sheet, mapping, onChange, onBack, onNext }: MatchStepProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  const errors = FIELDS.map((f) => errorFor(f, mapping));
+  const errors = importFields().map((f) => errorFor(f, mapping));
   const blocked = errors.some(Boolean) || missingRequired(mapping).length > 0;
   const options = sheet.headers.map((h, i) => ({ value: String(i), label: h || `Column ${columnLetter(i)}` }));
-  const shown = FIELDS.filter((f) => mapping[f.key] !== null);
+  const shown = importFields().filter((f) => mapping[f.key] !== null);
 
   return (
     <div className="mt-6">
@@ -36,7 +36,7 @@ export function MatchStep({ sheet, mapping, onChange, onBack, onNext }: MatchSte
       </h3>
       <p className="m-0 mt-1 t-small-medium text-(--text-secondary)">We matched what we could from the column names. Check each one.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {FIELDS.map((f, i) => (
+        {importFields().map((f, i) => (
           <Select
             key={f.key}
             label={f.required ? `${f.label} (required)` : f.label}

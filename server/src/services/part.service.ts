@@ -1,5 +1,6 @@
 import { recordStockUnits } from "../lib/business-metrics.js";
 import { withTransaction } from "../lib/db.js";
+import { announceMovement } from "../lib/movement-events.js";
 import {
   toCreateOpeningMove,
   toPartDto,
@@ -100,6 +101,8 @@ export async function createPart(
       return created;
     });
     if (input.openingStock > 0) recordStockUnits("opening", input.openingStock);
+    // Even with nothing on the shelf a new part needs its figures, or it is missing from the dashboard until night.
+    announceMovement(doc._id);
     return { ...toPartDto(doc), onHand: input.openingStock };
   } catch (err) {
     if (!isIdDuplicate(err)) throw err;
@@ -126,6 +129,8 @@ export async function updatePart(
   const hasWrite = Object.keys(set).length + Object.keys(unset).length > 0;
   const doc = hasWrite ? await updatePartFields(sku, set, unset) : current;
   if (!doc) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  // A new price changes what the stock is worth, so its figures are worked out again like after a movement.
+  if (changed) announceMovement(sku);
   return { ...toPartDto(doc), onHand: await sumQtyBySku(sku) };
 }
 

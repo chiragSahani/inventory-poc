@@ -131,6 +131,8 @@ function decide(row: BulkPlannedRow, index: Index, seen: Seen): void {
   if (found) {
     row.action = "update";
     row.sku = found.sku;
+    // An import only fills a missing price; one already set by hand or by an invoice stays.
+    if (found.hasPrice) delete row.data.price;
     return;
   }
   row.action = "add";

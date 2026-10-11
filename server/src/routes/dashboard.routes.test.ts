@@ -160,25 +160,27 @@ describe("GET /api/requests", () => {
 });
 
 describe("GET /api/stock/low", () => {
-  it("should sort out of stock first, then by on hand against reorder level, and skip parts with no level", async () => {
+  it("should sort out of stock first, then by on hand against reorder level, and count an empty part with no level as out", async () => {
     await stock("OK", "Fine", 40, 5);
     await stock("NONE", "No level", 0);
+    await stock("SOME", "No level, some left", 7);
     await stock("L2", "Half", 3, 6);
     await stock("L1", "Almost gone", 1, 10);
     await stock("OUT", "Empty", 0, 4);
-    const res = await get("/api/stock/low?limit=3");
+    const res = await get("/api/stock/low?limit=4");
     expect(res.body.data.map((r: { sku: string }) => r.sku)).toEqual([
+      "NONE",
       "OUT",
       "L1",
       "L2",
     ]);
-    expect(res.body.data[0]).toEqual({
+    expect(res.body.data[1]).toEqual({
       sku: "OUT",
       name: "Empty",
       onHand: 0,
       reorderAt: 4,
     });
-    expect(res.body.meta.total).toBe(3);
+    expect(res.body.meta.total).toBe(4);
   });
 });
 

@@ -1,7 +1,7 @@
 import { Types, type PipelineStage } from "mongoose";
 
 import { Part } from "../models/Part.js";
-import { withLedgerSum } from "./stock-move.repository.js";
+import { withLedgerSum, withReorderLevel } from "./stock-move.repository.js";
 import type { PartCounts, PartFilter, PartSort } from "../types/part.types.js";
 import { escapeRegex } from "../util/regex.util.js";
 
@@ -80,9 +80,8 @@ function pipeline(q: PartListQuery): PipelineStage[] {
     { $match: matchStage(q) },
     { $project: { name: 1, category: 1, printed_at: 1, min_stock: 1 } },
     ...withLedgerSum(["name", "category", "printed_at", "min_stock"], "onHand"),
-    {
-      $addFields: { reorderAt: { $ifNull: ["$min_stock", 0] } },
-    },
+    ...withReorderLevel("min_stock"),
+    { $addFields: { reorderAt: "$min_stock" } },
     { $addFields: { level: LEVEL } },
     { $project: { reorderAt: 0 } },
     {

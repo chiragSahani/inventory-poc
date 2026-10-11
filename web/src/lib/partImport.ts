@@ -1,5 +1,5 @@
 import { sendJson } from "./http";
-import { FIELDS, columnLetter, type FieldKey, type Mapping } from "./partColumns";
+import { importFields, columnLetter, type FieldKey, type Mapping } from "./partColumns";
 
 export type Cell = string | number | null;
 export interface SheetRow {
@@ -128,7 +128,7 @@ export async function parseSheet(file: File): Promise<ParsedSheet> {
 
 function fieldsOf(mapping: Mapping): Partial<Record<FieldKey, number>> {
   const fields: Partial<Record<FieldKey, number>> = {};
-  for (const { key } of FIELDS) {
+  for (const { key } of importFields()) {
     const index = mapping[key];
     if (index !== null) fields[key] = index;
   }
@@ -206,11 +206,12 @@ export async function downloadProblemRows(sheet: ParsedSheet, problems: Problem[
 
 export async function templateBook(): Promise<import("xlsx").WorkBook> {
   const XLSX = await import("xlsx");
-  const sheet = XLSX.utils.aoa_to_sheet([FIELDS.map((f) => f.label), FIELDS.map((f) => f.example), FIELDS.map((f) => BIG_EXAMPLE[f.key] ?? f.example)]);
-  sheet["!cols"] = FIELDS.map(() => ({ wch: 22 }));
+  const fields = importFields();
+  const sheet = XLSX.utils.aoa_to_sheet([fields.map((f) => f.label), fields.map((f) => f.example), fields.map((f) => BIG_EXAMPLE[f.key] ?? f.example)]);
+  sheet["!cols"] = fields.map(() => ({ wch: 22 }));
   const help = XLSX.utils.aoa_to_sheet([
     ["Column", "Rule", "Example"],
-    ...FIELDS.map((f) => [`${columnLetter(FIELDS.indexOf(f))}: ${f.label}`, f.rule, f.example]),
+    ...fields.map((f, i) => [`${columnLetter(i)}: ${f.label}`, f.rule, f.example]),
     [],
     ["Delete the two example rows before you upload."],
   ]);

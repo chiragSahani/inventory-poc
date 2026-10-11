@@ -283,6 +283,31 @@ describe("keeping figures fresh", () => {
     expect(seen).toEqual(["SP-1", "SP-2"]);
   });
 
+  it("should announce a new part even when it is added with nothing on the shelf", async () => {
+    const seen: string[] = [];
+    const stop = onMovementRecorded((sku) => seen.push(sku));
+    const auth = `Bearer ${await signToken(new Types.ObjectId().toHexString(), "admin")}`;
+    const one = await request(app).post("/api/parts").set("Authorization", auth).send({ sku: "TST-1", name: "Empty one", openingStock: 0 });
+    expect(one.status).toBe(201);
+    const bulk = await request(app).post("/api/parts/import").set("Authorization", auth)
+      .send({ rows: [{ row: 2, cells: ["Empty two", "TST-2", 0] }], mapping: { fields: { name: 0, code: 1, qty: 2 } }, onExisting: "skip" });
+    expect(bulk.body.data.added).toBe(1);
+    stop();
+    expect(seen).toEqual(["TST-1", "TST-2"]);
+  });
+
+  it("should announce a part when its price changes, so its stock value is worked out again", async () => {
+    await Part.create({ _id: "SP-1", name: "Pin", price: "10.00" });
+    const seen: string[] = [];
+    const stop = onMovementRecorded((sku) => seen.push(sku));
+    const patch = async (body: object): Promise<request.Response> =>
+      request(app).patch("/api/parts/SP-1").set("Authorization", `Bearer ${await signToken(new Types.ObjectId().toHexString(), "admin")}`).send(body);
+    expect((await patch({ name: "Pin" })).status).toBe(200);
+    expect((await patch({ price: 25 })).status).toBe(200);
+    stop();
+    expect(seen).toEqual(["SP-1"]);
+  });
+
   it("should refresh just one part, keeping its ABC class from the last full run", async () => {
     await steadyPart("SP-1", { perDay: 5, cost: 400, onHand: 100 });
     await steadyPart("SP-2", { perDay: 1, cost: 20, onHand: 100 });

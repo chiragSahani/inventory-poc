@@ -6,15 +6,16 @@ import type {
   BulkValidateInput,
   OnExisting,
 } from "../types/parts-bulk.types.js";
+import { maskFor } from "../util/money-mask.js";
 import { sendOk } from "../util/response.util.js";
 
 export async function validateBulkController(
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
-    sendOk(res, await validateBulk(res.locals.validated as BulkValidateInput));
+    sendOk(res, await validateBulk(maskFor(req.user?.role, res.locals.validated as BulkValidateInput)));
   } catch (err) {
     next(err);
   }
@@ -26,9 +27,10 @@ export async function importBulkController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const input = res.locals.validated as BulkValidateInput & {
+    // Only the owner may set prices; anyone else's Price column is dropped.
+    const input = maskFor(req.user?.role, res.locals.validated as BulkValidateInput & {
       onExisting: OnExisting;
-    };
+    });
     sendOk(res, await importBulk({ ...input, userId: String(req.user?.sub) }));
   } catch (err) {
     next(err);

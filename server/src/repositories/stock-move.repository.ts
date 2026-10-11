@@ -27,6 +27,29 @@ export function withLedgerSum(keep: string[], as: string): PipelineStage[] {
   ];
 }
 
+// Sets `field` to the level a part is reordered at: the one typed in, else the one worked out from its use (0
+// before there is any). Every low-stock list uses this, so they all agree with the dashboard.
+export function withReorderLevel(field: string): PipelineStage[] {
+  return [
+    {
+      $lookup: {
+        from: "part_insights",
+        localField: "_id",
+        foreignField: "_id",
+        pipeline: [{ $project: { reorder_point: 1 } }],
+        as: "insight",
+      },
+    },
+    { $addFields: { [field]: { $ifNull: [`$${field}`, { $ifNull: [{ $first: "$insight.reorder_point" }, 0] }] } } },
+    { $project: { insight: 0 } },
+  ];
+}
+
+// Out of stock, or at or below a reorder level above zero.
+export const needsReorder = (onHand: string, level: string): PipelineStage.Match => ({
+  $match: { $expr: { $and: [{ $lte: [onHand, level] }, { $or: [{ $gt: [level, 0] }, { $lte: [onHand, 0] }] }] } },
+});
+
 async function sumRows(
   match: Record<string, unknown>,
   session?: DbSession,
