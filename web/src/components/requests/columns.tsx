@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { formatNumber, isOlderThanADay, whenOf } from "../../lib/format";
-import { availability, type RequestRow, type Sort, type Tab } from "../../lib/requests";
+import { availability, isReceive, partLabel, partyName, type RequestRow, type Sort, type Tab } from "../../lib/requests";
 import { UNDO_WINDOW_MS } from "../../lib/scan";
 import type { LocalStatus } from "../../hooks/useDecisions";
 import { Avatar } from "../ui/Avatar";
@@ -70,11 +70,15 @@ function StockCell({ row }: { row: RequestRow }): ReactElement {
 
 function PendingActions({ row, ctx }: { row: RequestRow; ctx: RowContext }): ReactElement {
   const local = ctx.local[row.id];
-  const label = `${row.partName} for ${row.mechanic}`;
+  const label = partLabel(row);
   if (local === "approved") return <Badge tone="success" icon="check">Approved</Badge>;
   if (local === "declined") return <Badge tone="danger" icon="alert">Declined</Badge>;
   if (local === "waiting" || row.approvedBy.includes(ctx.myRole)) {
     return <Badge tone="info" icon="check">Awaiting second approval</Badge>;
+  }
+  // Only the owner decides a manager's request, and nobody decides their own.
+  if ((row.requestedByRole === "manager" && ctx.myRole !== "admin") || row.requestedById === ctx.myId) {
+    return <Badge tone="info">Waiting for the owner</Badge>;
   }
   // A delivery has nothing to check against stock: it only adds.
   const level = row.kind === "receive" ? "enough" : availability(row.onHand, row.qty);
@@ -123,12 +127,18 @@ const partCell = (row: RequestRow): ReactElement => (
   </div>
 );
 
-const mechanicCell = (row: RequestRow): ReactElement => (
-  <span className="inline-flex items-center gap-2 whitespace-nowrap">
-    <Avatar name={row.mechanic} />
-    <span className="t-body text-(--text-primary)">{row.mechanic}</span>
-  </span>
-);
+const partyCell = (row: RequestRow): ReactElement => {
+  const name = partyName(row);
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      {name ? <Avatar name={name} /> : null}
+      <span>
+        <span className="block t-footnote text-(--text-secondary)">{isReceive(row) ? "Vendor" : "Customer"}</span>
+        <span className="block t-body text-(--text-primary)">{name || "—"}</span>
+      </span>
+    </span>
+  );
+};
 
 const qtyCell = (row: RequestRow): ReactElement => (
   <span className="t-h3 font-semibold tabular text-(--text-primary)">
@@ -155,7 +165,7 @@ function HandledActions({ row, ctx }: { row: RequestRow; ctx: RowContext }): Rea
   const fresh = row.handledAt !== undefined && ctx.now - Date.parse(row.handledAt) < UNDO_WINDOW_MS;
   if (row.status !== "approved" || row.handledById !== ctx.myId || !fresh) return null;
   return (
-    <Button variant="secondary" size="sm" icon="undo" aria-label={`Undo ${row.partName} for ${row.mechanic}`} onClick={() => ctx.onUndo(row)}>
+    <Button variant="secondary" size="sm" icon="undo" aria-label={`Undo ${partLabel(row)}`} onClick={() => ctx.onUndo(row)}>
       Undo
     </Button>
   );
@@ -165,7 +175,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
   const pending = ctx.tab === "pending";
   const base: Column<RequestRow>[] = [
     { id: "part", header: "Part", rowHeader: true, sort: sortOn(sort, "part"), cell: partCell },
-    { id: "mechanic", header: "Customer", sort: sortOn(sort, "mechanic"), cell: mechanicCell },
+    { id: "mechanic", header: "Customer or vendor", sort: sortOn(sort, "mechanic"), cell: partyCell },
     { id: "qty", header: "Qty", align: "right", cell: qtyCell },
   ];
   const requested: Column<RequestRow> = {
@@ -191,7 +201,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
         cell: (row) => (
           <Checkbox
             checked={ctx.selected.has(row.id)}
-            label={`Select ${row.partName} for ${row.mechanic}`}
+            label={`Select ${partLabel(row)}`}
             onChange={(on) => ctx.onToggle(row.id, on)}
           />
         ),

@@ -17,6 +17,9 @@ export const ok = (data: unknown, meta: unknown = null): Response => HttpRespons
 
 export interface Seen {
   issued: unknown[];
+  /** What POST /api/customers received. */
+  customers: unknown[];
+  receipts: unknown[];
   cancelled: string[];
   /** What GET /api/movements?by=me returns: POSTs add to it and undo removes from it. */
   rows: MyMovement[];
@@ -35,18 +38,25 @@ export const todayRow = (overrides: Partial<MyMovement> = {}): MyMovement => ({
 });
 
 export function serve(found: ScanPart | null = part()): Seen {
-  const seen: Seen = { issued: [], cancelled: [], rows: [] };
+  const seen: Seen = { issued: [], customers: [], receipts: [], cancelled: [], rows: [] };
   server.use(
     http.get("/api/dashboard/summary", () => ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 })),
     http.get("/api/parts/by-code/:code", ({ params }) =>
       found && String(params.code).toUpperCase() === found.sku ? ok(found) : failure(`No part has the code ${String(params.code)}.`, 404),
     ),
-    http.get("/api/users", () => ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 })),
+    http.get("/api/customers", () => ok([{ id: "c1", name: "Rahul Verma", createdAt: "2026-10-01T00:00:00.000Z" }], { page: 1, limit: 100, total: 1 })),
+    http.get("/api/suppliers", () => ok([{ id: "v1", name: "Lohia Corp", leadDays: 7, blacklisted: false }], { page: 1, limit: 100, total: 1 })),
+    http.post("/api/customers", async ({ request }) => {
+      const body = (await request.json()) as { name: string };
+      seen.customers.push(body);
+      return HttpResponse.json({ success: true, data: { id: "c-new", ...body, createdAt: "2026-10-11T00:00:00.000Z" }, error: null, meta: null }, { status: 201 });
+    }),
     http.get("/api/movements", () => ok(seen.rows, { page: 1, limit: 50, total: seen.rows.length })),
     http.post("/api/issue-requests", async ({ request }) => {
-      const body = (await request.json()) as { qty: number; requestedByName: string };
-      seen.issued.push(body);
-      seen.rows.unshift(todayRow({ qty: body.qty, who: body.requestedByName }));
+      const body = (await request.json()) as { qty: number; kind?: string; customerId?: string };
+      if (body.kind === "receive") seen.receipts.push(body);
+      else seen.issued.push(body);
+      seen.rows.unshift(todayRow({ qty: body.qty, who: body.customerId === "c1" ? "Rahul Verma" : "New Customer" }));
       return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
     }),
     http.post("/api/issue-requests/:id/undo", ({ params }) => {

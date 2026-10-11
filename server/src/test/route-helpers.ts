@@ -6,6 +6,7 @@ import { app } from "../app.js";
 import { signToken } from "../lib/jwt.js";
 import { AppUser } from "../models/AppUser.js";
 import { Part } from "../models/Part.js";
+import { Customer } from "../models/Customer.js";
 import { Supplier } from "../models/Supplier.js";
 import type { Role } from "../types/auth.types.js";
 
@@ -42,6 +43,21 @@ export async function supplierBearer(
 
 export async function seedSupplier(name = "Acme"): Promise<string> {
   return (await Supplier.create({ name })).id as string;
+}
+
+export async function seedCustomer(name = "Walk-in Customer"): Promise<string> {
+  const existing = await Customer.findOne({ name, active: true });
+  return (existing ?? (await Customer.create({ name }))).id as string;
+}
+
+/** Fills in the customer (stock out) or vendor (stock in) the app route now requires. */
+export async function withParty(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (body.kind === "receive") {
+    if (body.supplierId) return body;
+    const vendor = await Supplier.findOne({ name: "Test Vendor" });
+    return { ...body, supplierId: (vendor ?? (await Supplier.create({ name: "Test Vendor" }))).id as string };
+  }
+  return body.customerId ? body : { ...body, customerId: await seedCustomer() };
 }
 
 export async function seedPart(sku = "P-1"): Promise<void> {

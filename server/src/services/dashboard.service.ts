@@ -61,7 +61,10 @@ function toRequestDto(r: RequestListRow): PendingRequestDto {
     reorderAt: r.min_stock ?? null,
     onOrder: r.on_order,
     requestedById: r.requested_by.toString(),
+    requestedByRole: r.requested_by_role,
   };
+  if (r.customer_id && r.customer_name) dto.customer = { id: r.customer_id.toString(), name: r.customer_name };
+  if (r.supplier_id && r.vendor_name) dto.vendor = { id: r.supplier_id.toString(), name: r.vendor_name };
   if (r.ref) dto.ref = r.ref;
   if (r.handled_by) dto.handledBy = r.handled_by;
   if (r.handled_by_id) dto.handledById = r.handled_by_id.toString();

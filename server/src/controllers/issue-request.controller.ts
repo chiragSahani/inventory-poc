@@ -33,11 +33,16 @@ export async function createIssueRequestController(
       reason?: string;
       kind?: "issue" | "receive";
       ref?: string;
+      customerId?: string;
+      supplierId?: string;
     };
+    const user = currentUser(req);
     const result = await createIssueRequest({
       ...body,
       via: "app",
-      requestedBy: currentUser(req).sub,
+      requireVendor: true,
+      requestedBy: user.sub,
+      requesterRole: user.role === "admin" || user.role === "manager" ? user.role : "store",
     });
     sendOk(res, result, null, 201);
   } catch (err) {

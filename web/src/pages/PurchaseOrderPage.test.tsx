@@ -76,7 +76,8 @@ describe("purchase order page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cancel order" }));
     const dialog = await screen.findByRole("dialog", { name: "Cancel this order?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel order" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Some of it arrived");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Some of it arrived");
+    expect(dialog).toBeInTheDocument();
   });
 
   it("should let a storekeeper receive but not edit, send, close or share", async () => {

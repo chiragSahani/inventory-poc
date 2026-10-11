@@ -5,9 +5,12 @@ import {
   reopenRequest,
   transitionRequest,
 } from "../repositories/issue-request.repository.js";
-import { insertMove, sumQtyBySku } from "../repositories/stock-move.repository.js";
+import {
+  insertMove,
+  sumQtyBySku,
+} from "../repositories/stock-move.repository.js";
 import { syncPoReceipts } from "./purchase-order-flow.service.js";
-import type { UndoResult }  from "../types/dashboard.types.js";
+import type { UndoResult } from "../types/dashboard.types.js";
 import { AppError } from "../util/app-error.js";
 
 export const UNDO_WINDOW_MS = 10_000;
@@ -24,9 +27,23 @@ async function reverseReceipt(
   session: DbSession,
 ): Promise<void> {
   if ((await sumQtyBySku(req.sku, session)) < req.qty)
-    throw new AppError("NOT_ENOUGH_STOCK", 409, "Some of this has already been issued, so it can't be undone.");
-  await insertMove({ sku: req.sku, qty: -req.qty, type: "reversal", ref: `${String(req._id)} · undone`, by_user: userId }, session);
-  if (req.ref && /^PO-\d+$/.test(req.ref)) await syncPoReceipts(req.ref, session, true);
+    throw new AppError(
+      "NOT_ENOUGH_STOCK",
+      409,
+      "Some of this has already been issued, so it can't be undone.",
+    );
+  await insertMove(
+    {
+      sku: req.sku,
+      qty: -req.qty,
+      type: "reversal",
+      ref: `${String(req._id)} · undone`,
+      by_user: userId,
+    },
+    session,
+  );
+  if (req.ref && /^PO-\d+$/.test(req.ref))
+    await syncPoReceipts(req.ref, session, true);
 }
 
 export async function undoIssueDecision(
@@ -41,7 +58,8 @@ export async function undoIssueDecision(
       throw tooLate();
 
     if (req.status !== "pending") {
-      if (req.status === "approved" && req.kind === "receive") await reverseReceipt(req, userId, session);
+      if (req.status === "approved" && req.kind === "receive")
+        await reverseReceipt(req, userId, session);
       else if (req.status === "approved")
         await insertMove(
           {
@@ -76,8 +94,14 @@ export async function undoIssueRequest(
     if (Date.now() - req.created_at.getTime() > UNDO_WINDOW_MS) throw tooLate();
     if (req.status !== "pending" && req.status !== "approved") throw tooLate();
     // A delivery that was approved in the meantime is taken back by the approver's own undo, not here.
-    if (req.status === "approved" && req.kind === "receive") throw tooLate();
-    if (req.status === "approved")
+    // The owner's own stock-in went in at once, so the owner takes it back here.
+    const ownReceipt =
+      req.kind === "receive" && req.requested_by_role === "admin";
+    if (req.status === "approved" && req.kind === "receive" && !ownReceipt)
+      throw tooLate();
+    if (req.status === "approved" && ownReceipt)
+      await reverseReceipt(req, userId, session);
+    else if (req.status === "approved")
       await insertMove(
         {
           sku: req.sku,

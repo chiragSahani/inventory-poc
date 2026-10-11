@@ -27,6 +27,7 @@ export function AddUserDialog({ onClose }: { onClose: () => void }): ReactElemen
   const [errors, setErrors] = useState<Errors>({});
   const invite = useMutation({
     mutationFn: inviteUser,
+    meta: { inlineError: true },
     onSuccess: (user) => {
       void client.invalidateQueries({ queryKey: USERS_KEY });
       toast(`Invite sent to ${user.email ?? user.name}.`);

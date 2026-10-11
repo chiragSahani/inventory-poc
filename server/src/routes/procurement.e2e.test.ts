@@ -4,6 +4,7 @@ import { Part } from "../models/Part.js";
 import {
   bearer,
   call,
+  seedCustomer,
   seedSupplier,
   supplierBearer,
 } from "../test/route-helpers.js";
@@ -80,6 +81,7 @@ async function runFlow(
     {
       sku,
       qty: 2,
+      customerId: await seedCustomer(),
     },
   );
   expect(issue.status).toBe(201);

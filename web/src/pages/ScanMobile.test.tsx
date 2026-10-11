@@ -77,7 +77,7 @@ describe("scan on a phone", () => {
     await open();
     await typeCode("SP-0001");
     const sheet = await screen.findByRole("region", { name: "Scan result" });
-    await userEvent.selectOptions(await within(sheet).findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.selectOptions(await within(sheet).findByLabelText("Customer"), "Rahul Verma");
     await userEvent.click(within(sheet).getByRole("button", { name: "Issue 1 to Rahul Verma" }));
     expect(await screen.findByRole("status")).toHaveTextContent("1 × Brake pad set, front issued to Rahul Verma");
     expect(seen.issued).toHaveLength(1);

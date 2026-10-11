@@ -1,7 +1,10 @@
 import { api } from "./auth";
 
 export const NETWORK_MESSAGE = "Can't reach the server. Check your connection and try again.";
-const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
+export const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
+const FORM_MESSAGE = "Some details aren't right. Check them and try again.";
+// Zod's own wording ("Invalid input: expected string, received null") is for developers, not the store.
+const DEV_WORDING = /^(invalid|too (small|big)|expected|required|unrecognized|unknown)/i;
 
 export class HttpError extends Error {
   readonly status: number;
@@ -13,20 +16,30 @@ export class HttpError extends Error {
   }
 }
 
-// Contract: errors are { error: string }. A { error: { message } } shape is read too, so a
-// backend that wraps its errors still shows its own words.
+// The server writes its errors for people, except validation, which comes as "field: zod wording".
+// Keep a sentence the server wrote; swap zod's own wording for plain words.
+export function friendlyMessage(code: string | undefined, message: string): string {
+  if (code !== "VALIDATION_ERROR") return message;
+  const first = message.split("; ")[0].replace(/^[\w.[\]-]+: /, "");
+  return DEV_WORDING.test(first) ? FORM_MESSAGE : first;
+}
+
+// Contract: errors are { error: { code, message } }. A bare { error: string } is read too.
 async function failure(res: Response): Promise<HttpError> {
   let message = FALLBACK_MESSAGE;
+  let code: string | undefined;
   try {
     const body = (await res.json()) as { error?: unknown };
     if (typeof body.error === "string") message = body.error;
     else if (body.error && typeof body.error === "object" && "message" in body.error) {
-      message = String((body.error as { message: unknown }).message);
+      const err = body.error as { message: unknown; code?: unknown };
+      message = String(err.message);
+      if (typeof err.code === "string") code = err.code;
     }
   } catch {
     // Not JSON: keep the fallback.
   }
-  return new HttpError(res.status, message);
+  return new HttpError(res.status, friendlyMessage(code, message));
 }
 
 // The backend wraps replies as { success, data, error, meta }. Lists come back as data: [] plus

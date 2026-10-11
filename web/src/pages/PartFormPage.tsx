@@ -65,7 +65,6 @@ function PartForm({ part, code }: ViewProps): ReactElement {
   const [submitted, setSubmitted] = useState(false);
   const [taken, setTaken] = useState(false);
   const [printAfter, setPrintAfter] = useState(true);
-  const [problem, setProblem] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -109,7 +108,6 @@ function PartForm({ part, code }: ViewProps): ReactElement {
     },
     onError: (err) => {
       if (err.status === 409) setTaken(true);
-      setProblem(err.message);
     },
   });
 
@@ -126,7 +124,6 @@ function PartForm({ part, code }: ViewProps): ReactElement {
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     setSubmitted(true);
-    setProblem(null);
     if (Object.keys(errors).length > 0) {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
@@ -176,7 +173,6 @@ function PartForm({ part, code }: ViewProps): ReactElement {
               }
             />
           ) : null}
-          {problem ? <Alert bare message={problem} /> : null}
         </div>
 
         <div className="grid items-start gap-4 min-[1100px]:grid-cols-[1fr_380px]">

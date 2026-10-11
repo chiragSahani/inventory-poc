@@ -46,6 +46,7 @@ function Form({ abc, onClose, onQueue }: Props): ReactElement {
 
   const create = useMutation({
     mutationFn: () => createCount(body),
+    meta: { inlineError: true },
     onSuccess: (c) => {
       void client.invalidateQueries({ queryKey: COUNTS_KEY });
       onClose();

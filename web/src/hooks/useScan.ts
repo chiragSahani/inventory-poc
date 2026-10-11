@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import type { Customer } from "../lib/customers";
 import { useAuth, type Role } from "../lib/auth";
 import { formatNumber } from "../lib/format";
 import { HttpError } from "../lib/http";
@@ -9,17 +10,20 @@ import { requestReorder, type ReorderState } from "../lib/reorders";
 import {
   SAME_CODE_MS,
   lookupPart,
-  mechanicsOptions,
+  NEW_CUSTOMER,
   modesFor,
   viewModesFor,
   remember,
-  type Mechanic,
   type Mode,
+  type Party,
   type ScanPart,
 } from "../lib/scan";
+import { customerChoicesOptions } from "../lib/customers";
+import { poOptions } from "../lib/purchaseOrders";
+import { vendorsOptions } from "../lib/vendors";
 import { stockLevel } from "../components/ui/StockBadge";
 import { clampQty } from "../components/ui/Stepper";
-import { whoName, type Lookup } from "../components/scan/PartCard";
+import { customerName, type Lookup } from "../components/scan/PartCard";
 import { CODE_FIELD_ID } from "../components/scan/ScannerCard";
 import { useListening, useScannerBurst } from "./useScanner";
 import { useNow } from "./useNow";
@@ -53,14 +57,26 @@ export function useScan() {
   const [text, setText] = useState("");
   const [lookup, setLookup] = useState<Lookup>({ kind: "idle" });
   const [qty, setQty] = useState(1);
-  const [who, setWho] = useState(() => remember("scan.mechanic") ?? "");
-  const [otherName, setOtherName] = useState("");
+  const [customerPick, setCustomerPick] = useState(() => remember("scan.customer") ?? "");
+  const [vendorPick, setVendorPick] = useState(() => remember("scan.vendor") ?? "");
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
   const [reorder, setReorder] = useState<ReorderState>({ kind: "idle" });
   const session = useScanSession(lookupPart, canScan);
   const listening = useListening(CODE_FIELD_ID);
   const now = useNow(session.rows.length > 0);
-  const mechanicList = useQuery({ ...mechanicsOptions(), enabled: canScan }).data;
-  const mechanics: Mechanic[] = useMemo(() => mechanicList?.items ?? [], [mechanicList]);
+  const customerList = useQuery({ ...customerChoicesOptions(), enabled: canScan }).data;
+  const vendorList = useQuery({ ...vendorsOptions(), enabled: canScan && !poId }).data;
+  const orderVendor = useQuery({ ...poOptions(poId ?? ""), enabled: canScan && Boolean(poId) }).data?.supplierName;
+  const [added, setAdded] = useState<Customer[]>([]);
+  const customers = useMemo(() => {
+    const listed = customerList?.items ?? [];
+    return [...listed, ...added.filter((a) => !listed.some((c) => c.id === a.id))];
+  }, [customerList, added]);
+  const vendors = useMemo(() => (vendorList?.items ?? []).filter((v) => !v.blacklisted), [vendorList]);
+  // A remembered choice only counts while it is still in the list.
+  const customerId = customerPick === NEW_CUSTOMER || customers.some((c) => c.id === customerPick) ? customerPick : "";
+  const vendorId = vendors.some((v) => v.id === vendorPick) ? vendorPick : "";
   const part: ScanPart | null = lookup.kind === "result" ? lookup.part : null;
   const { announce, clearError } = session;
 
@@ -111,16 +127,39 @@ export function useScan() {
 
   useScannerBurst((code) => void submitCode(code), focusField);
 
+  const pickCustomer = useCallback((id: string): void => {
+    setCustomerPick(id);
+    remember("scan.customer", id);
+  }, []);
+
   const confirm = useCallback(async (): Promise<void> => {
-    if (!canScan || !part || !mode || session.saving) return;
-    const name = whoName(who, mechanics, otherName);
-    if (mode === "issue" && !name) return;
-    const result = await session.confirm({ part, mode, qty, name, ...(poId && mode === "receive" ? { ref: poId } : {}) });
+    if (!canScan || !part || !mode || session.saving || qty < 1) return;
+    const issuing = mode === "issue";
+    const customerArg = customerId === NEW_CUSTOMER ? { name: newName.trim(), phone: newPhone } : { id: customerId, name: customerName(customerId, customers, newName) };
+    if (issuing && !customerArg.name) return;
+    const byOrder = poId && mode === "receive";
+    if (mode === "receive" && !byOrder && !vendorId) return;
+    const onCustomerAdded = (c: Customer): void => {
+      setAdded((a) => [...a, c]);
+      pickCustomer(c.id);
+    };
+    const receiptSource = byOrder ? { ref: poId } : { supplierId: vendorId };
+    const result = await session.confirm({
+      part,
+      mode,
+      qty,
+      ...(issuing ? { customer: customerArg, onCustomerAdded } : {}),
+      ...(issuing ? {} : receiptSource),
+    });
     if (result.status === "error") return;
     if (result.status === "saved" && result.part) setLookup({ kind: "result", part: result.part });
+    if (issuing) {
+      setNewName("");
+      setNewPhone("");
+    }
     setQty(1);
     focusField();
-  }, [canScan, part, mode, session, who, mechanics, otherName, qty, focusField, poId]);
+  }, [canScan, part, mode, session, customerId, customers, newName, newPhone, vendorId, qty, focusField, poId, pickCustomer]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -156,8 +195,26 @@ export function useScan() {
     void submitCode(code);
   };
 
+  const party: Party = {
+    customers,
+    customerId,
+    onCustomer: pickCustomer,
+    newName,
+    onNewName: setNewName,
+    newPhone,
+    onNewPhone: setNewPhone,
+    vendors,
+    vendorId,
+    onVendor: (id: string): void => {
+      setVendorPick(id);
+      remember("scan.vendor", id);
+    },
+    orderVendor: orderVendor ? { name: orderVendor } : null,
+  };
+
   return {
     signedIn: auth.status === "signedIn",
+    role,
     poId,
     allowed,
     canScan,
@@ -169,14 +226,7 @@ export function useScan() {
     dismiss: (): void => setLookup({ kind: "idle" }),
     qty,
     setQty,
-    who,
-    onWho: (v: string): void => {
-      setWho(v);
-      remember("scan.mechanic", v);
-    },
-    otherName,
-    setOtherName,
-    mechanics,
+    party,
     session,
     listening,
     now,

@@ -146,6 +146,9 @@ export const partMovesOptions = (sku: string, page: number, limit = 25) =>
 export const acceptSuggestedReorder = (sku: string): Promise<PartInsight> =>
   sendJson<PartInsight>(`/api/insights/parts/${encodeURIComponent(sku)}/accept-reorder`, "POST", {});
 
+// Works the figures out again for every part now, instead of waiting for the nightly run. Owner only.
+export const refreshInsights = (): Promise<{ parts: number }> => sendJson<{ parts: number }>("/api/insights/run", "POST", {});
+
 // The movement types in the words the store uses.
 export const MOVE_LABEL: Record<string, string> = {
   opening: "Opening stock",

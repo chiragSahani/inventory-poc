@@ -37,6 +37,12 @@ describe("manager dashboard", () => {
     expect(document.body).not.toHaveTextContent(/NaN|undefined/);
   });
 
+  it("should not offer Refresh figures to a manager", async () => {
+    serveDashboard({ dashboard: operational() });
+    await openAs("manager");
+    expect(screen.queryByRole("button", { name: "Refresh figures" })).not.toBeInTheDocument();
+  });
+
   it("should show the money cards and charts when the owner opens it", async () => {
     serveDashboard();
     await openAs("admin");

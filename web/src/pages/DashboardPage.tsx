@@ -1,10 +1,10 @@
 import { Suspense, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUrlParams } from "../hooks/useUrlParams";
 import { canSeeMoney, useAuth } from "../lib/auth";
 import { pendingRequestsOptions, summaryOptions, type PendingRequest } from "../lib/dashboard";
-import { PERIOD_OPTIONS, dashboardOptions, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
+import { PERIOD_OPTIONS, dashboardOptions, refreshInsights, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
 import { ageOf, countOf, formatDeltaPct, formatINR, formatRelative } from "../lib/format";
 import { useDecisions, type LocalStatus } from "../hooks/useDecisions";
 import { Sparkline } from "../components/charts/lazy";
@@ -138,6 +138,8 @@ export function DashboardPage(): ReactElement {
   const summary = useQuery(summaryOptions());
   const dash = useQuery(dashboardOptions(params));
   const requests = useQuery(pendingRequestsOptions());
+  const queryClient = useQueryClient();
+  const refresh = useMutation({ mutationFn: refreshInsights, onSuccess: () => queryClient.invalidateQueries() });
   if (auth.status !== "signedIn") return <></>;
 
   const { user } = auth;
@@ -163,14 +165,21 @@ export function DashboardPage(): ReactElement {
             <Skeleton className="mt-1 h-4.5 w-72 max-w-full" />
           )}
         </div>
-        <Select
-          label="Period"
-          size="sm"
-          className="[&>label]:sr-only [&>div]:mt-0 min-w-40"
-          value={params.period}
-          options={PERIOD_OPTIONS}
-          onChange={(p) => change({ period: p === "month" ? null : p })}
-        />
+        <div className="flex items-center gap-2">
+          {user.role === "admin" ? (
+            <Button variant="secondary" size="sm" loading={refresh.isPending} onClick={() => refresh.mutate()}>
+              Refresh figures
+            </Button>
+          ) : null}
+          <Select
+            label="Period"
+            size="sm"
+            className="[&>label]:sr-only [&>div]:mt-0 min-w-40"
+            value={params.period}
+            options={PERIOD_OPTIONS}
+            onChange={(p) => change({ period: p === "month" ? null : p })}
+          />
+        </div>
       </header>
 
       {decisions.error ? (

@@ -12,6 +12,12 @@ export interface CreateIssueRequestInput {
   qty: number;
   machine?: string;
   requestedByName?: string;
+  /** Stock out: who the parts go to. Its name becomes requestedByName. */
+  customerId?: string;
+  /** Stock in: the vendor. A purchase order ref supplies it. */
+  supplierId?: string;
+  /** The app route needs a vendor on every receipt; other callers may leave it out. */
+  requireVendor?: boolean;
   channel?: RequestChannel;
   reason?: string;
   via: string;
@@ -20,6 +26,8 @@ export interface CreateIssueRequestInput {
   kind?: RequestKind;
   /** The purchase order a receipt counts against. */
   ref?: string;
+  /** Who scanned it: the owner's scan needs no approval, a manager's waits for the owner. */
+  requesterRole?: "store" | "manager" | "admin";
 }
 
 export interface DecideIssueRequestInput {
@@ -90,6 +98,9 @@ export interface RequestInsertDoc {
   requested_by: string;
   machine?: string;
   requested_by_name?: string;
+  requested_by_role?: "store" | "manager" | "admin";
+  customer_id?: string;
+  supplier_id?: string;
   channel: RequestChannel;
   reason?: string;
   via: string;

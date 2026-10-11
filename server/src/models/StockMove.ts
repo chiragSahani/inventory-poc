@@ -15,12 +15,23 @@ const stockMoveSchema = new Schema(
     },
     type: {
       type: String,
-      enum: ["opening", "receive", "issue", "return", "adjust", "reversal", "count", "transfer"],
+      enum: [
+        "opening",
+        "receive",
+        "issue",
+        "return",
+        "adjust",
+        "reversal",
+        "count",
+        "transfer",
+      ],
       required: true,
     },
     ref: { type: String },
     unit_cost: { type: Schema.Types.Decimal128 },
     by_user: { type: Types.ObjectId, ref: "AppUser" },
+    customer_id: { type: Types.ObjectId, ref: "Customer" },
+    supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     reverses: { type: Types.ObjectId, ref: "StockMove" },
   },
   {
@@ -34,6 +45,10 @@ stockMoveSchema.index({ sku: 1, created_at: 1 });
 stockMoveSchema.index({ sku: 1, qty: 1 });
 
 stockMoveSchema.post("save", (doc) => announceMovement(doc.sku));
+// insertMany skips save hooks; bulk part adds and register imports write opening stock this way.
+stockMoveSchema.post("insertMany", (docs: { sku: string }[]) =>
+  docs.forEach((d) => announceMovement(d.sku)),
+);
 stockMoveSchema.index({ type: 1, created_at: -1 });
 // A move can be reversed once: a second undo hits this index.
 stockMoveSchema.index({ reverses: 1 }, { unique: true, sparse: true });

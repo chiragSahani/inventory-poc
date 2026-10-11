@@ -8,7 +8,6 @@ import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
 import { BarSeriesChart, LineSeriesChart } from "../charts/lazy";
 import { CoverNote } from "../dashboard/CoverNote";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { BarcodeLabel } from "../ui/BarcodeLabel";
@@ -90,7 +89,6 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
       <h2 id="reorder-title" className="m-0 t-h3">
         Reorder
       </h2>
-      {accept.isError ? <Alert bare message={accept.error.message} /> : null}
       <dl className="m-0 mt-4 grid grid-cols-2 gap-4">
         <Fact label="Your level" value={rp.manual ?? reorderAt(part)} hint="Order when stock reaches this" />
         <Fact label="Suggested" value={rp.suggested} hint={insight.reasons.reorderPoint} />

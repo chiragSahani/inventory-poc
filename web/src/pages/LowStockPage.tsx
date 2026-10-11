@@ -122,7 +122,6 @@ export function LowStockPage(): ReactElement {
   const query = useQuery(lowStockOptions(tab));
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
-  const [problem, setProblem] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const order = useMutation({
     mutationFn: placeOrders,
@@ -131,7 +130,6 @@ export function LowStockPage(): ReactElement {
       setPicked(null);
       setQty({});
     },
-    onError: (e) => setProblem(e.message),
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: LOW_STOCK_KEY }), client.invalidateQueries({ queryKey: PO_KEY })]),
   });
 
@@ -152,23 +150,21 @@ export function LowStockPage(): ReactElement {
 
   const copy = (): void => {
     if (chosen.length === 0) {
-      setProblem("Pick at least one part to put on the list.");
+      toast("Pick at least one part to put on the list.", "error");
       return;
     }
     navigator.clipboard
       .writeText(message)
       .then(() => {
-        setProblem(null);
         toast("List copied. Paste it in WhatsApp or an email.");
       })
-      .catch(() => setProblem("Couldn't copy the list. Select the text in the preview and copy it instead."));
+      .catch(() => toast("Couldn't copy the list. Select the text in the preview and copy it instead.", "error"));
   };
   const markOrdered = (): void => {
     if (chosen.length === 0) {
-      setProblem("Pick the parts you ordered first.");
+      toast("Pick the parts you ordered first.", "error");
       return;
     }
-    setProblem(null);
     order.mutate(chosen.map(({ partId, qty: n }) => ({ partId, qty: n })));
   };
   const ctx: PickContext = {
@@ -207,11 +203,6 @@ export function LowStockPage(): ReactElement {
 
       <Stats data={data} />
 
-      {problem ? (
-        <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
-          <Alert bare message={problem} />
-        </div>
-      ) : null}
       {query.isError && !data ? (
         <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.error.message} onRetry={() => void query.refetch()} />

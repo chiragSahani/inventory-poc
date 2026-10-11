@@ -38,6 +38,14 @@ describe("a purchase order from draft to received", () => {
     expect(res.body.data.lines[0]).toMatchObject({ sku: "P-1", name: "Part P-1", qty: 4, rate: 250, gstRate: 18, receivedQty: 0 });
   });
 
+  it("should create a draft when the form leaves the date and notes empty", async () => {
+    const { id } = await draft({ expectedOn: null, notes: null });
+    const res = await call("get", `/api/purchase-orders/${id}`, await as("admin"));
+    expect(res.body.data.status).toBe("draft");
+    expect(res.body.data.expectedOn ?? null).toBeNull();
+    expect(res.body.data.notes ?? null).toBeNull();
+  });
+
   it("should let a draft be changed but not a sent order", async () => {
     const { id } = await draft();
     const edit = await call("patch", `/api/purchase-orders/${id}`, await as("admin"), { lines: [{ sku: "P-1", qty: 9, rate: 300 }], expectedOn: "2026-12-01" });

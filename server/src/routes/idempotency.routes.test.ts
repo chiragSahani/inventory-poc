@@ -7,25 +7,28 @@ import { signToken } from "../lib/jwt.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
+import { seedCustomer } from "../test/route-helpers.js";
 import type { Role } from "../types/auth.types.js";
 
 const userA = new Types.ObjectId().toHexString();
 const userB = new Types.ObjectId().toHexString();
 const as = async (role: Role, id: string): Promise<string> => `Bearer ${await signToken(id, role)}`;
 
+let customerId = "";
 async function seed(): Promise<void> {
+  customerId = await seedCustomer();
   await Part.create({ _id: "SP-1", name: "Pad", criticality: "Vital" });
   await StockMove.create({ sku: "SP-1", qty: 20, type: "receive" });
 }
 const issue = async (key: string | undefined, id = userA, qty = 2): Promise<request.Response> => {
   const req = request(app).post("/api/issue-requests").set("Authorization", await as("store", id));
   if (key) req.set("Idempotency-Key", key);
-  return req.send({ sku: "SP-1", qty });
+  return req.send({ sku: "SP-1", qty, customerId });
 };
 const receive = async (key: string, qty = 5): Promise<request.Response> =>
   request(app)
     .post("/api/parts/SP-1/moves")
-    .set("Authorization", await as("manager", userA))
+    .set("Authorization", await as("admin", userA))
     .set("Idempotency-Key", key)
     .send({ type: "receive", qty });
 

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { INVOICES_KEY, uploadInvoice, type InvoiceType } from "../../lib/invoices";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { SegmentedControl } from "../ui/SegmentedControl";
@@ -56,7 +55,6 @@ export function UploadDialog({ open, onClose }: { open: boolean; onClose: () => 
     <Dialog open={open} onClose={onClose} title="Upload invoice">
       <form ref={form} noValidate onSubmit={submit} className="mt-4 grid gap-5">
         <p className="m-0 t-body text-(--text-secondary)">Add an invoice that didn't come in through the mailbox.</p>
-        {upload.isError ? <Alert bare message={upload.error.message} /> : null}
         <div data-field="file">
           <TextField label="File" name="file" type="file" accept={ACCEPT} hint="PDF, JPG, PNG or WebP, up to 10 MB" error={errors.file} required className="[&_input]:py-2" />
         </div>

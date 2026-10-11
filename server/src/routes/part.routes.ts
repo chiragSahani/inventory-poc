@@ -95,17 +95,17 @@ partsRouter.get(
 
 const moveRoles = requireRole("admin", "manager", "store");
 
-// The store never adds stock directly: it scans a delivery as a receipt, and a manager or the owner approves it.
+// Only the owner adds stock directly. Everyone else scans a delivery as a receipt that waits for approval.
 partsRouter.post(
   "/:sku/moves",
-  requireRole("admin", "manager"),
+  requireRole("admin"),
   idempotent,
   validate(recordMoveSchema, "body"),
   recordMoveController,
 );
 partsRouter.post(
   "/:sku/moves/:moveId/undo",
-  requireRole("admin", "manager"),
+  requireRole("admin"),
   validate(emptyBodySchema, "body"),
   undoMoveController,
 );

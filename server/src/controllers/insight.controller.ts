@@ -1,6 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
-import { getDashboard, type DashboardQuery } from "../services/insight-dashboard.service.js";
+import { clearDashboardCache, getDashboard, type DashboardQuery } from "../services/insight-dashboard.service.js";
 import { getPartHistory, getPartPurchases } from "../services/insight-part.service.js";
 import { acceptSuggestedReorder, getInsight, getSummary, recomputeAll } from "../services/insight.service.js";
 import { sendOk } from "../util/response.util.js";
@@ -24,7 +24,9 @@ export const summaryController = handler(async (_req, res) => {
 });
 
 export const runController = handler(async (_req, res) => {
-  sendOk(res, await recomputeAll());
+  const result = await recomputeAll();
+  clearDashboardCache();
+  sendOk(res, result);
 });
 
 export const dashboardController = handler(async (_req, res) => {

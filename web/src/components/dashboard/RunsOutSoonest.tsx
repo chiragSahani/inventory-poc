@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RunsOutSoonest as Row } from "../../lib/insights";
 import { REORDERS_KEY, requestReorder } from "../../lib/reorders";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Panel, rowClass } from "../ui/Panel";
@@ -32,7 +31,6 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
       link={{ to: "/low-stock", label: "Order list" }}
       busy={!rows}
       limit={5}
-      alert={add.isError ? <Alert message={add.error.message} /> : undefined}
       emptyText={
         rows && rows.length === 0
           ? "Nothing is running down. Usage figures appear once parts have been issued."

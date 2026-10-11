@@ -335,7 +335,7 @@ describe("profile page: notifications", () => {
     await open("admin");
     const sw = within(box()).getByRole("switch", { name: "A part drops to its reorder level, in the app" });
     await userEvent.click(sw);
-    expect(await within(box()).findByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
   });
 
@@ -430,7 +430,7 @@ describe("profile page: sessions", () => {
     server.use(http.delete("/api/me/sessions/:id", () => failure("That device is not signed in any more.", 404)));
     await open();
     await userEvent.click(within(box()).getByRole("button", { name: "Sign out Safari on iOS" }));
-    expect(await within(box()).findByRole("alert")).toHaveTextContent("not signed in any more");
+    expect(await screen.findByRole("alert")).toHaveTextContent("not signed in any more");
   });
 });
 

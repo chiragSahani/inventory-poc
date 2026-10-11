@@ -19,6 +19,7 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ defa
 const ScanPage = lazy(() => import("./pages/ScanPage").then((m) => ({ default: m.ScanPage })));
 const RequestsPage = lazy(() => import("./pages/RequestsPage").then((m) => ({ default: m.RequestsPage })));
 const PartsPage = lazy(() => import("./pages/PartsPage").then((m) => ({ default: m.PartsPage })));
+const CustomersPage = lazy(() => import("./pages/CustomersPage").then((m) => ({ default: m.CustomersPage })));
 const VendorsPage = lazy(() => import("./pages/VendorsPage").then((m) => ({ default: m.VendorsPage })));
 const PartDetailPage = lazy(() => import("./pages/PartDetailPage").then((m) => ({ default: m.PartDetailPage })));
 const PartFormPage = lazy(() => import("./pages/PartFormPage").then((m) => ({ default: m.PartFormPage })));
@@ -180,6 +181,14 @@ export function AppRoutes(): ReactElement {
               element={
                 <RequireRole roles={["admin", "manager", "store"]}>
                   <VendorsPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/customers"
+              element={
+                <RequireRole roles={["admin", "manager", "store"]}>
+                  <CustomersPage />
                 </RequireRole>
               }
             />

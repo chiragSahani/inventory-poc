@@ -4,6 +4,7 @@ import { stockLevel } from "../components/ui/StockBadge";
 import type { SessionRow } from "../components/scan/SessionPanel";
 import { invalidateStock } from "../lib/invalidate";
 import { confirmFeedback } from "../lib/feedback";
+import { createCustomer, CUSTOMERS_KEY, type Customer } from "../lib/customers";
 import { TODAY_KEY, cancelIssue, todayOptions, undoReceive, type Mode, type MyMovement, type ScanPart } from "../lib/scan";
 import { loadQueue, saveError, saveMove, type Pending, type SaveError, type SavedMove } from "../lib/scanSave";
 import { useOfflineQueue } from "./useOfflineQueue";
@@ -21,8 +22,13 @@ interface ConfirmArgs {
   part: ScanPart;
   mode: Mode;
   qty: number;
-  name: string;
+  /** Stock out: an existing customer, or a new one to add first. */
+  customer?: { id: string; name: string } | { id?: undefined; name: string; phone: string };
+  /** Stock in without an order. */
+  supplierId?: string;
   ref?: string;
+  /** Called once a new customer is saved, so a retry uses it instead of adding it twice. */
+  onCustomerAdded?: (customer: Customer) => void;
 }
 
 const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
@@ -32,7 +38,7 @@ const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
   sync: state,
   sku: p.sku,
   part: p.partName,
-  who: p.mode === "issue" ? p.requestedByName : "you",
+  who: p.mode === "issue" ? (p.customerName ?? "") : "you",
   qty: p.qty,
   at: p.at,
 });
@@ -134,27 +140,53 @@ export function useScanSession(
     [refreshLists],
   );
 
+  // A new customer is saved first. If the request that follows fails, the customer is already there and the
+  // card switches to it, so trying again does not add the name twice.
+  const addCustomer = useCallback(
+    async ({ customer, onCustomerAdded }: ConfirmArgs): Promise<{ id?: string; name: string } | null> => {
+      if (!customer || customer.id !== undefined) return customer ?? null;
+      const made = await createCustomer({ name: customer.name, ...(customer.phone.trim() ? { phone: customer.phone.trim() } : {}) });
+      onCustomerAdded?.(made);
+      void client.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+      return made;
+    },
+    [client],
+  );
+
   const confirm = useCallback(
-    async ({ part, mode, qty, name, ref }: ConfirmArgs): Promise<ConfirmResult> => {
-      const signature = `${mode}|${part.sku}|${qty}|${name}|${ref ?? ""}`;
-      // The same entry sent again (a retry) keeps its key; any change makes a new request.
-      if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
-      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, requestedByName: name, at: Date.now(), ...(ref ? { ref } : {}) };
+    async (args: ConfirmArgs): Promise<ConfirmResult> => {
+      const { part, mode, qty, supplierId, ref } = args;
       setSaving(true);
       setError(null);
+      let pending: Pending | null = null;
       try {
+        const customer = await addCustomer(args);
+        const signature = `${mode}|${part.sku}|${qty}|${customer?.id ?? ""}|${supplierId ?? ""}|${ref ?? ""}`;
+        // The same entry sent again (a retry) keeps its key; any change makes a new request.
+        if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
+        pending = {
+          key: attempt.current.key,
+          mode,
+          sku: part.sku,
+          partName: part.name,
+          qty,
+          at: Date.now(),
+          ...(customer ? { customerId: customer.id, customerName: customer.name } : {}),
+          ...(supplierId ? { supplierId } : {}),
+          ...(ref ? { ref } : {}),
+        };
         if (!navigator.onLine) return queueOffline(pending);
         return await settle(pending, part, await saveMove(pending));
       } catch (e) {
         const failure = saveError(e);
-        if (failure.retry && !navigator.onLine) return queueOffline(pending);
+        if (pending && failure.retry && !navigator.onLine) return queueOffline(pending);
         setError(failure);
         return { status: "error" };
       } finally {
         setSaving(false);
       }
     },
-    [queueOffline, settle],
+    [addCustomer, queueOffline, settle],
   );
 
   const undoMove = useCallback(

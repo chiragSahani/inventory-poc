@@ -106,6 +106,15 @@ describe("sidebar", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  it("should list Customers in a Sales group between Inventory and Purchasing for the store", () => {
+    setWide(true);
+    open("store");
+    const labels = screen.getAllByText(/^(Inventory|Sales|Purchasing)$/).map((n) => n.textContent);
+    expect(labels).toEqual(["Inventory", "Sales", "Purchasing"]);
+    const sales = screen.getByRole("list", { name: "Sales" });
+    expect(within(sales).getByRole("link", { name: "Customers" })).toHaveAttribute("href", "/customers");
+  });
+
   it("should hide the Admin group, not disable it, for roles with nothing in it", () => {
     setWide(true);
     open("store", { requests: 0, lowStock: 14 });

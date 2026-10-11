@@ -41,17 +41,15 @@ export function ScanDesktop({ scan }: { scan: Scan }): ReactElement {
           mode={mode}
           qty={scan.qty}
           onQty={scan.setQty}
-          mechanics={scan.mechanics}
-          who={scan.who}
-          onWho={scan.onWho}
-          otherName={scan.otherName}
-          onOtherName={scan.setOtherName}
+          party={scan.party}
+          orderScoped={scan.poId !== null}
           saving={session.saving}
           saveError={session.error}
           onConfirm={() => void scan.confirm()}
           onTryAgain={scan.tryAgain}
           onAddPart={scan.onAddPart}
           readOnly={!scan.canScan}
+          role={scan.role}
           onSwitchToReceive={scan.onSwitchToReceive}
           onReorder={scan.onReorder}
           reorder={scan.reorder}

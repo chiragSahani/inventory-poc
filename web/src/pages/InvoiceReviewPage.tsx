@@ -167,6 +167,7 @@ export function InvoiceReviewPage(): ReactElement {
   const parts = useQuery(partOptionsQuery());
   const apply = useMutation({
     mutationFn: (body: { lines: InvoiceLine[]; replaces?: string; poIds?: string[] }) => applyInvoice(id, body),
+    meta: { inlineError: true },
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: INVOICES_KEY });
       void invalidateStock(client);

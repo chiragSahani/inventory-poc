@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { HttpError } from "../../lib/http";
 import { formatRelative } from "../../lib/format";
 import { checkMailbox } from "../../lib/invoices";
 import { LABEL_SIZES, getLabelSize, setLabelSize, type LabelSizeKey } from "../../lib/labelSize";
@@ -51,15 +50,12 @@ function mailboxBadge(m: Services["mailbox"]): { tone: BadgeTone; text: string }
 function MailboxTile({ services, canCheck }: { services: Services["mailbox"]; canCheck: boolean }): ReactElement {
   const client = useQueryClient();
   const toast = useToast();
-  const [problem, setProblem] = useState<string | null>(null);
   const check = useMutation({
     mutationFn: checkMailbox,
-    onMutate: () => setProblem(null),
     onSuccess: async (result) => {
       toast(result.message);
       await client.invalidateQueries({ queryKey: SERVICES_KEY });
     },
-    onError: (err) => setProblem(err instanceof HttpError ? err.message : "Couldn't check the mailbox. Please try again."),
   });
   return (
     <Tile icon="mail" name="Invoice mailbox" note="Reads supplier invoices and separates tax invoices from proformas." badge={mailboxBadge(services)}>
@@ -70,7 +66,6 @@ function MailboxTile({ services, canCheck }: { services: Services["mailbox"]; ca
         <p className="m-0 t-caption text-(--text-secondary)">The mailbox is set up on the server by whoever installed the app.</p>
       )}
       {services.error ? <Alert bare tone="warning" message={services.error} /> : null}
-      {problem ? <Alert bare message={problem} /> : null}
       {canCheck && services.configured ? (
         <div>
           <Button variant="secondary" size="sm" loading={check.isPending} onClick={() => check.mutate()}>

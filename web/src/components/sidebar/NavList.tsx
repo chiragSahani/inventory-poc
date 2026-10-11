@@ -35,6 +35,7 @@ export const navGroups: NavGroup[] = [
       { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"], countWord: "low" },
     ],
   },
+  { label: "Sales", items: [{ to: "/customers", label: "Customers", icon: "customers", roles: ["admin", "manager", "store"] }] },
   {
     label: "Purchasing",
     items: [

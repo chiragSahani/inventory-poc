@@ -9,7 +9,12 @@ export interface RequestRow {
   id: string;
   sku: string;
   partName: string;
+  /** Holds the customer's name for stock out. */
   mechanic: string;
+  /** Stock out: who the parts go to. */
+  customer?: { id: string; name: string };
+  /** Stock in: who the parts come from. */
+  vendor?: { id: string; name: string };
   /** "receive" is a delivery waiting to be added to stock. */
   kind: "issue" | "receive";
   ref?: string;
@@ -21,6 +26,7 @@ export interface RequestRow {
   reorderAt: number | null;
   onOrder: boolean;
   requestedById: string;
+  requestedByRole: "store" | "manager" | "admin";
   handledBy?: string;
   handledById?: string;
   handledAt?: string;
@@ -50,6 +56,18 @@ export const SORTS: { value: Sort; label: string }[] = [
   { value: "mechanic", label: "Customer" },
   { value: "part", label: "Part" },
 ];
+
+export const isReceive = (r: RequestRow): boolean => r.kind === "receive";
+
+// The customer for stock out, the vendor for stock in. Empty when an older request never recorded one.
+export const partyName = (r: RequestRow): string => (isReceive(r) ? (r.vendor?.name ?? "") : (r.customer?.name ?? r.mechanic));
+
+// "Brake pad for Rahul" going out, "Brake pad from Lohia" coming in.
+export function partLabel(r: RequestRow): string {
+  const who = partyName(r);
+  if (!who) return r.partName;
+  return `${r.partName} ${isReceive(r) ? "from" : "for"} ${who}`;
+}
 
 // What a request needs against what is on the shelf right now.
 export type Availability = "enough" | "partial" | "none";

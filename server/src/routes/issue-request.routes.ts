@@ -25,12 +25,13 @@ const anyStaff = requireRole("mechanic", "store", "manager", "admin");
 
 issueRequestsRouter.use(requireAuth);
 
-// Only the store creates requests at the counter. A manager or the owner approves them.
-const storeOnly = requireRole("store");
+// The store, a manager or the owner scans at the counter. The store's scans wait for a manager or the owner,
+// a manager's for the owner, and the owner's need no approval.
+const scanners = requireRole("store", "manager", "admin");
 
 issueRequestsRouter.post(
   "/",
-  storeOnly,
+  scanners,
   idempotent,
   validate(createIssueRequestSchema, "body"),
   createIssueRequestController,
@@ -44,7 +45,7 @@ issueRequestsRouter.get(
 issueRequestsRouter.get("/:id", anyStaff, getIssueRequestController);
 issueRequestsRouter.post(
   "/:id/undo",
-  storeOnly,
+  scanners,
   validate(emptyBodySchema, "body"),
   undoRequestController,
 );

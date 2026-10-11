@@ -16,7 +16,7 @@ import { Dialog } from "../components/ui/Dialog";
 import { Icon } from "../components/ui/Icon";
 import { Select } from "../components/ui/Select";
 import { Skeleton } from "../components/ui/Skeleton";
-import { TextField } from "../components/ui/TextField";
+import { DateField } from "../components/ui/DateField";
 
 const MAIN = "mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8";
 
@@ -29,7 +29,6 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
   const [baseline] = useState<PoValues>(() => (po ? valuesFromPo(po) : emptyPo(supplier)));
   const [values, setValues] = useState<PoValues>(baseline);
   const [submitted, setSubmitted] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const errors = validatePo(values);
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
   const guard = useUnsavedGuard(dirty);
@@ -42,13 +41,11 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
       toast(po ? "Changes saved" : `${done.id} created as a draft`);
       void navigate(`/purchase-orders/${encodeURIComponent(done.id)}`);
     },
-    onError: (e) => setProblem(e.message),
   });
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     setSubmitted(true);
-    setProblem(null);
     if (!hasErrors(errors)) save.mutate();
   };
 
@@ -62,7 +59,6 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
       <p className="m-0 mt-1 t-small text-(--text-secondary)">It is saved as a draft. Mark it as sent after you have sent it to the vendor.</p>
 
       <form noValidate onSubmit={submit} className="mt-6 grid max-w-4xl gap-4">
-        {problem ? <Alert bare message={problem} /> : null}
         <Card as="section" aria-labelledby="po-details" className="p-5">
           <h2 id="po-details" className="m-0 t-h3">
             Details
@@ -76,7 +72,7 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
               options={vendors.map((v) => ({ value: v.id, label: v.name }))}
               onChange={(supplierId) => setValues((v) => ({ ...v, supplierId }))}
             />
-            <TextField label="Expected delivery date" type="date" value={values.expectedOn} onChange={(e) => setValues((v) => ({ ...v, expectedOn: e.target.value }))} hint="Optional. The vendor's usual lead time is used when it is sent." />
+            <DateField label="Expected delivery date" value={values.expectedOn} onChange={(expectedOn) => setValues((v) => ({ ...v, expectedOn }))} hint="Optional. The vendor's usual lead time is used when it is sent." />
           </div>
           <div className="mt-4">
             <label htmlFor="po-notes" className="block t-small-medium text-(--text-secondary)">

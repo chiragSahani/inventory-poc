@@ -17,6 +17,7 @@ import { reportsRouter } from "./report.routes.js";
 import { storeRouter } from "./store.routes.js";
 import { stockCountsRouter } from "./stock-count.routes.js";
 import { suppliersRouter } from "./supplier.routes.js";
+import { customersRouter } from "./customer.routes.js";
 import { usersRouter } from "./user.routes.js";
 
 export const apiRouter = Router();
@@ -32,6 +33,7 @@ apiRouter.use(
   issueRequestsRouter,
 );
 apiRouter.use("/suppliers", markRouteBase("/api/suppliers"), suppliersRouter);
+apiRouter.use("/customers", markRouteBase("/api/customers"), customersRouter);
 apiRouter.use(
   "/purchase-orders",
   markRouteBase("/api/purchase-orders"),

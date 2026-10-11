@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useUrlParams } from "../hooks/useUrlParams";
@@ -49,7 +49,6 @@ function download(blob: Blob, name: string): void {
 export function ReportPage(): ReactElement {
   const { id = "" } = useParams();
   const [search, change] = useUrlParams();
-  const [problem, setProblem] = useState<string | null>(null);
   const params: ReportParams = Object.fromEntries(KEYS.map((k) => [k, search.get(k) ?? ""]));
   const custom = params.period === "custom";
   const ready = !custom || (params.from !== "" && params.to !== "" && params.from <= params.to);
@@ -62,8 +61,6 @@ export function ReportPage(): ReactElement {
       const blob = await fetchReportFile(id, params, format);
       download(blob, `${id}.${format}`);
     },
-    onMutate: () => setProblem(null),
-    onError: (e) => setProblem(e.message),
   });
 
   const unknown = report.isError && /doesn.t exist/i.test(report.error.message);
@@ -93,7 +90,6 @@ export function ReportPage(): ReactElement {
         </Card>
       ) : null}
 
-      {problem ? <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)"><Alert bare message={problem} /></div> : null}
       {custom && !ready ? <p className="m-0 mt-4 t-body text-(--text-secondary)">Pick the first and last date. The first can't come after the last.</p> : null}
       {report.isError ? (
         <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">

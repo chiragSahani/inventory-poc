@@ -116,14 +116,14 @@ describe("low stock page", () => {
     serve([fanBelt, airFilter]);
     open();
     const user = userEvent.setup();
-    expect(await screen.findByRole("spinbutton", { name: "Order quantity for Fan belt" })).toHaveValue(8);
-    expect(screen.getByRole("spinbutton", { name: "Order quantity for Air filter" })).toHaveValue(7);
+    expect(await screen.findByRole("textbox", { name: "Order quantity for Fan belt" })).toHaveValue("8");
+    expect(screen.getByRole("textbox", { name: "Order quantity for Air filter" })).toHaveValue("7");
     expect(preview().textContent).toBe(
       "Accretion Industries – parts to order (1)\n\n1. Fan belt × 8\n   FB-220",
     );
 
     await user.click(screen.getByRole("checkbox", { name: "Select Air filter" }));
-    const qty = screen.getByRole("spinbutton", { name: "Order quantity for Air filter" });
+    const qty = screen.getByRole("textbox", { name: "Order quantity for Air filter" });
     await user.clear(qty);
     await user.type(qty, "12");
     expect(preview().textContent).toBe(

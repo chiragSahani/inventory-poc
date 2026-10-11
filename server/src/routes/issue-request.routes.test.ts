@@ -7,6 +7,7 @@ import { signToken } from "../lib/jwt.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
+import { seedCustomer, withParty } from "../test/route-helpers.js";
 import type { Role } from "../types/auth.types.js";
 
 const uid = (): string => new Types.ObjectId().toHexString();
@@ -44,7 +45,7 @@ async function createRaw(
   return request(app)
     .post("/api/issue-requests")
     .set("Authorization", token)
-    .send(body);
+    .send(await withParty(body));
 }
 
 describe("POST /api/issue-requests", () => {
@@ -62,7 +63,7 @@ describe("POST /api/issue-requests", () => {
     });
   });
 
-  it.each(["admin", "manager", "mechanic", "supplier"] as const)(
+  it.each(["mechanic", "supplier"] as const)(
     "should return 403 and create nothing when a %s tries to create a request",
     async (role) => {
       await seed();
@@ -77,7 +78,7 @@ describe("POST /api/issue-requests", () => {
     const res = await createRaw(await bearer("store"), {
       sku: "P-1",
       qty: 1,
-      requestedByName: "Rahul Verma",
+      customerId: await seedCustomer("Rahul Verma"),
     });
     expect(res.status).toBe(201);
     const stored = await IssueRequest.findById("R-0001");
@@ -454,5 +455,58 @@ describe("stock in: a delivery the store scans waits for one approval", () => {
   it("should refuse a bad order number", async () => {
     await seed(10);
     expect((await receipt(await bearer("store"), { sku: "P-1", qty: 1, ref: "nope" })).status).toBe(400);
+  });
+});
+
+describe("who approves a scan", () => {
+  const stock = async (): Promise<number> =>
+    (await StockMove.find({ sku: "P-1" })).reduce((sum, m) => sum + m.qty, 0);
+  const decide = async (role: Role, id = uid()): Promise<request.Response> =>
+    request(app).post("/api/issue-requests/R-0001/decision").set("Authorization", await bearer(role, id)).send({ approve: true });
+
+  it("should move stock at once with no approval when the owner issues or receives", async () => {
+    await seed();
+    const out = await createRaw(await bearer("admin"), { sku: "P-1", qty: 2 });
+    expect(out.status).toBe(201);
+    expect(out.body.data).toMatchObject({ status: "approved", message: "2 × Bearing issued." });
+    expect(await stock()).toBe(8);
+
+    const back = await createRaw(await bearer("admin"), { sku: "P-1", qty: 5, kind: "receive" });
+    expect(back.body.data).toMatchObject({ status: "approved", message: "5 × Bearing added to stock." });
+    expect(await stock()).toBe(13);
+    expect((await IssueRequest.findById("R-0002"))?.requested_by_role).toBe("admin");
+  });
+
+  it("should send a manager's scan to the owner, and refuse another manager's approval", async () => {
+    await seed();
+    const made = await createRaw(await bearer("manager"), { sku: "P-1", qty: 3 });
+    expect(made.body.data).toMatchObject({ status: "pending", message: "Request R-0001 sent to the owner for approval." });
+    expect(await stock()).toBe(10);
+
+    const byManager = await decide("manager");
+    expect(byManager.status).toBe(403);
+    expect(byManager.body.error.message).toBe("Only the owner approves or declines a manager's request.");
+
+    const byOwner = await decide("admin");
+    expect(byOwner.status).toBe(200);
+    expect(byOwner.body.data.outcome).toBe("approved");
+    expect(await stock()).toBe(7);
+  });
+
+  it("should let a manager or the owner approve the store's scan", async () => {
+    await seed();
+    await createRaw(await bearer("store"), { sku: "P-1", qty: 4 });
+    expect((await decide("manager")).body.data.outcome).toBe("approved");
+    expect(await stock()).toBe(6);
+  });
+
+  it("should let the owner undo their own stock-in within 10 seconds", async () => {
+    await seed();
+    const owner = uid();
+    await createRaw(await bearer("admin", owner), { sku: "P-1", qty: 5, kind: "receive" });
+    expect(await stock()).toBe(15);
+    const undo = await request(app).post("/api/issue-requests/R-0001/undo").set("Authorization", await bearer("admin", owner)).send({});
+    expect(undo.status).toBe(200);
+    expect(await stock()).toBe(10);
   });
 });

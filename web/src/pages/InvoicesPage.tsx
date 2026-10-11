@@ -80,14 +80,9 @@ export function InvoicesPage(): ReactElement {
   const query = useQuery({ ...invoicesOptions(filters), placeholderData: keepPreviousData });
   const client = useQueryClient();
   const toast = useToast();
-  const [mailError, setMailError] = useState<string | null>(null);
   const check = useMutation({
     mutationFn: checkMailbox,
-    onSuccess: (r) => {
-      setMailError(null);
-      toast(r.message);
-    },
-    onError: (e) => setMailError(e.message),
+    onSuccess: (r) => toast(r.message),
     onSettled: () => client.invalidateQueries({ queryKey: INVOICES_KEY }),
   });
   const data = query.data;
@@ -124,11 +119,6 @@ export function InvoicesPage(): ReactElement {
           <Skeleton className="h-12 w-full rounded-(--radius-lg)" />
         )}
       </div>
-      {mailError ? (
-        <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
-          <Alert bare message={mailError} />
-        </div>
-      ) : null}
       {query.isError && !data ? (
         <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.error.message} onRetry={() => void query.refetch()} />

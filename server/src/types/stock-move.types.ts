@@ -37,6 +37,8 @@ export interface MoveInsertDoc {
   ref?: string;
   by_user?: string;
   reverses?: string;
+  customer_id?: string;
+  supplier_id?: string;
   unit_cost?: string;
   created_at?: Date;
 }
