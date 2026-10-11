@@ -23,9 +23,10 @@ const FILTERS: { key: FilterKey; label: string; all: string; list: "categories" 
 ];
 
 function summaryOf(d: Dashboard): string {
-  const top = d.byCategory[0];
-  if (!top) return "Nothing was issued in this period.";
-  return `${top.category} led with ${formatINR(top.current)} issued ${d.period.label.toLowerCase()}. Total ${formatINR(d.kpis.consumption.value)}, against ${formatINR(d.kpis.consumption.previous)} ${d.period.previousLabel}.`;
+  const top = d.byCategory?.[0];
+  const total = d.kpis.consumption;
+  if (!top || !total) return "Nothing was issued in this period.";
+  return `${top.category} led with ${formatINR(top.current)} issued ${d.period.label.toLowerCase()}. Total ${formatINR(total.value)}, against ${formatINR(total.previous)} ${d.period.previousLabel}.`;
 }
 
 // Value issued by category: this period in red, the same stretch before in grey. Filters narrow it.
