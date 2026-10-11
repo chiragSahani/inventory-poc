@@ -20,7 +20,7 @@ export class HttpError extends Error {
 // Keep a sentence the server wrote; swap zod's own wording for plain words.
 export function friendlyMessage(code: string | undefined, message: string): string {
   if (code !== "VALIDATION_ERROR") return message;
-  const first = message.split("; ")[0].replace(/^[\w.[\]-]+: /, "");
+  const first = message.split("; ")[0].replace(/^[\w.[\]-]*: /, "");
   return DEV_WORDING.test(first) ? FORM_MESSAGE : first;
 }
 

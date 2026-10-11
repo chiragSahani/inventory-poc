@@ -112,36 +112,38 @@ function Calendar({
         onKeyDown={keys}
         className="mt-2 grid grid-cols-7 gap-0.5"
       >
-        {WEEKDAYS.map((w, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className="grid h-8 place-items-center t-caption text-(--text-secondary)"
-          >
-            {w}
-          </span>
+        <div role="row" aria-hidden="true" className="contents">
+          {WEEKDAYS.map((w, i) => (
+            <span key={i} className="grid h-8 place-items-center t-caption text-(--text-secondary)">
+              {w}
+            </span>
+          ))}
+        </div>
+        {[0, 1, 2, 3, 4, 5].map((week) => (
+          <div key={week} role="row" className="contents">
+            {days.slice(week * 7, week * 7 + 7).map((d) => {
+              const iso = isoOf(d);
+              const picked = iso === value;
+              const outside = d.getMonth() !== first.getMonth();
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  role="gridcell"
+                  data-day={iso}
+                  tabIndex={iso === focus ? 0 : -1}
+                  aria-label={dayName.format(d)}
+                  aria-selected={picked}
+                  aria-current={iso === today ? "date" : undefined}
+                  onClick={() => onPick(iso)}
+                  className={`grid size-9 cursor-pointer place-items-center rounded-(--radius-pill) border-0 font-[inherit] t-body tabular outline-none focus-visible:shadow-[0_0_0_2px_var(--focus-ring)] ${picked ? "bg-(--action-primary) font-semibold text-(--text-inverse)" : `bg-transparent hover:bg-(--bg-hover) ${outside ? "text-(--text-tertiary)" : "text-(--text-primary)"}`} ${iso === today && !picked ? "font-semibold text-(--text-brand) ring-1 ring-(--border-strong) ring-inset" : ""}`}
+                >
+                  {d.getDate()}
+                </button>
+              );
+            })}
+          </div>
         ))}
-        {days.map((d) => {
-          const iso = isoOf(d);
-          const picked = iso === value;
-          const outside = d.getMonth() !== first.getMonth();
-          return (
-            <button
-              key={iso}
-              type="button"
-              role="gridcell"
-              data-day={iso}
-              tabIndex={iso === focus ? 0 : -1}
-              aria-label={dayName.format(d)}
-              aria-selected={picked}
-              aria-current={iso === today ? "date" : undefined}
-              onClick={() => onPick(iso)}
-              className={`grid size-9 cursor-pointer place-items-center rounded-(--radius-pill) border-0 font-[inherit] t-body tabular outline-none focus-visible:shadow-[0_0_0_2px_var(--focus-ring)] ${picked ? "bg-(--action-primary) font-semibold text-(--text-inverse)" : `bg-transparent hover:bg-(--bg-hover) ${outside ? "text-(--text-tertiary)" : "text-(--text-primary)"}`} ${iso === today && !picked ? "font-semibold text-(--text-brand) ring-1 ring-(--border-strong) ring-inset" : ""}`}
-            >
-              {d.getDate()}
-            </button>
-          );
-        })}
       </div>
       <div className="mt-2 flex justify-between border-t border-(--border-subtle) pt-2">
         <Button variant="tertiary" size="sm" onClick={() => onPick("")}>
