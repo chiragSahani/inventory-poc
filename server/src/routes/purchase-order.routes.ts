@@ -53,7 +53,7 @@ purchaseOrdersRouter.get(
 );
 purchaseOrdersRouter.post("/from-low-stock", staff, validate(fromLowStockSchema, "body"), fromLowStockController);
 purchaseOrdersRouter.get("/:id", readers, getPurchaseOrderController);
-purchaseOrdersRouter.get("/:id/share", staff, validate(shareQuerySchema, "query"), sharePoController);
+purchaseOrdersRouter.get("/:id/share", adminOnly, validate(shareQuerySchema, "query"), sharePoController);
 purchaseOrdersRouter.patch("/:id", staff, validate(updatePurchaseOrderSchema, "body"), updatePoController);
 purchaseOrdersRouter.post("/:id/send", staff, validate(supplierActionSchema, "body"), sendPoController);
 purchaseOrdersRouter.post("/:id/cancel", staff, validate(emptyBodySchema, "body"), cancelPoController);
