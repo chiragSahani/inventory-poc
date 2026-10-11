@@ -1,3 +1,4 @@
+import { canSeeMoney } from "./auth";
 import type { GstRate } from "./parts";
 import type { PoBody, PurchaseOrder } from "./purchaseOrders";
 
@@ -56,13 +57,14 @@ export function validatePo(v: PoValues): PoErrors {
 export const hasErrors = (e: PoErrors): boolean => Boolean(e.supplierId || e.lines || Object.keys(e.line).length > 0);
 
 export function poBody(v: PoValues): PoBody & { supplierId: string } {
+  const money = canSeeMoney();
   return {
     supplierId: v.supplierId,
     lines: v.lines.map((l) => ({
       sku: l.sku,
       qty: Number(l.qty),
-      ...(l.rate.trim() ? { rate: Number(l.rate) } : {}),
-      ...(l.gstRate ? { gstRate: Number(l.gstRate) as GstRate } : {}),
+      ...(money && l.rate.trim() ? { rate: Number(l.rate) } : {}),
+      ...(money && l.gstRate ? { gstRate: Number(l.gstRate) as GstRate } : {}),
     })),
     expectedOn: v.expectedOn || null,
     notes: v.notes.trim() || null,

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { startSession } from "./auth";
 import { emptyPo, hasErrors, newLine, poBody, validatePo } from "./poEditor";
 
 describe("validatePo", () => {
@@ -23,6 +24,10 @@ describe("validatePo", () => {
 });
 
 describe("poBody", () => {
+  beforeEach(() => {
+    startSession({ accessToken: "t", user: { id: "u1", name: "Asha", role: "admin" } });
+  });
+
   it("should send numbers as numbers and leave out an empty rate or GST", () => {
     const body = poBody({ supplierId: "v1", expectedOn: "2026-12-01", notes: " Gate 2 ", lines: [{ ...newLine("P-1"), qty: "4", rate: "250", gstRate: "18" }, { ...newLine("P-2"), qty: "2" }] });
     expect(body).toEqual({
@@ -31,5 +36,11 @@ describe("poBody", () => {
       notes: "Gate 2",
       lines: [{ sku: "P-1", qty: 4, rate: 250, gstRate: 18 }, { sku: "P-2", qty: 2 }],
     });
+  });
+
+  it("should leave out the rate and GST when a manager saves an order", () => {
+    startSession({ accessToken: "t", user: { id: "u1", name: "Asha", role: "manager" } });
+    const body = poBody({ supplierId: "v1", expectedOn: "", notes: "", lines: [{ ...newLine("P-1"), qty: "4", rate: "250", gstRate: "18" }] });
+    expect(body.lines).toEqual([{ sku: "P-1", qty: 4 }]);
   });
 });
