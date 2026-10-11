@@ -55,7 +55,8 @@ const issueRequestSchema = new Schema(
 issueRequestSchema.index({ sku: 1, status: 1 });
 issueRequestSchema.index({ requested_by: 1, created_at: -1 });
 issueRequestSchema.index({ created_at: -1 });
-issueRequestSchema.index({ status: 1, created_at: 1 });
+// Request tabs: filter by status, page by time with _id as the tie-break.
+issueRequestSchema.index({ status: 1, created_at: 1, _id: 1 });
 
 export type IssueRequestDoc = InferSchemaType<typeof issueRequestSchema>;
 export const IssueRequest = model("IssueRequest", issueRequestSchema);
