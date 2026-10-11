@@ -13,6 +13,7 @@ import type {
   ListInvoiceDraftsQuery,
 } from "../types/invoice-draft.types.js";
 import { AppError } from "../util/app-error.js";
+import { maskFor } from "../util/money-mask.js";
 import { sendOk } from "../util/response.util.js";
 
 type CreateBody = Omit<CreateInvoiceDraftInput, "receivedFrom">;
@@ -23,7 +24,7 @@ export async function createInvoiceDraftController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const body = res.locals.validated as CreateBody;
+    const body = maskFor(req.user?.role, res.locals.validated as CreateBody);
     sendOk(
       res,
       await createInvoiceDraft({ ...body, receivedFrom: "app" }),
