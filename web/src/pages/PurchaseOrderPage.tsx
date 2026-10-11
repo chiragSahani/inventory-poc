@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "../lib/auth";
+import { canSeeMoney, useAuth } from "../lib/auth";
 import { formatDate, formatNumber, formatRupees } from "../lib/format";
 import { HttpError } from "../lib/http";
 import { poInvoicesOptions } from "../lib/invoices";
@@ -52,6 +52,9 @@ const lineColumns: Column<PoLine>[] = [
         <span className="tabular t-body">{`${formatNumber(l.receivedQty)} of ${formatNumber(l.qty)}`}</span>
       ),
   },
+];
+
+const moneyColumns: Column<PoLine>[] = [
   { id: "rate", header: "Rate", align: "right", cell: (l) => <span className="tabular t-body">{l.rate === undefined ? "—" : formatRupees(l.rate)}</span> },
   { id: "gst", header: "GST", align: "right", cell: (l) => <span className="tabular t-body">{l.gstRate === undefined ? "—" : `${l.gstRate}%`}</span> },
   { id: "amount", header: "Amount", align: "right", cell: (l) => <span className="tabular t-body">{l.rate === undefined ? "—" : formatRupees(lineTotal(l))}</span> },
@@ -102,6 +105,7 @@ export function PurchaseOrderPage(): ReactElement {
   const query = useQuery(poOptions(id));
   const [sharing, setSharing] = useState<string | null>(null);
   const po = query.data;
+  const money = canSeeMoney();
   const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
 
   if (query.isError) {
@@ -163,9 +167,9 @@ export function PurchaseOrderPage(): ReactElement {
           Parts
         </h2>
         <div className="mt-2">
-          <DataTable cards caption={`Parts on ${po.id}`} columns={lineColumns} rows={po.lines} rowKey={(l) => l.sku} />
+          <DataTable cards caption={`Parts on ${po.id}`} columns={money ? [...lineColumns, ...moneyColumns] : lineColumns} rows={po.lines} rowKey={(l) => l.sku} />
         </div>
-        {po.totals.total > 0 ? (
+        {money && po.totals && po.totals.total > 0 ? (
           <dl className="m-0 ml-auto grid max-w-xs gap-1 border-t border-(--border-subtle) p-5">
             <div className="flex justify-between gap-6 t-body">
               <dt className="text-(--text-secondary)">Before GST</dt>
