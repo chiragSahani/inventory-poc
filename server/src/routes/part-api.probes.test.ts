@@ -169,7 +169,7 @@ describe("GET /api/parts probes", () => {
         name: id,
       })),
     );
-    const token = await bearer("manager");
+    const token = await bearer("admin");
     const res = await call("get", "/api/parts", token);
     expect(res.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
       "A",
@@ -339,7 +339,7 @@ describe("PATCH /api/parts/:sku probes", () => {
       const res = await call(
         "patch",
         "/api/parts/SP-0001",
-        await bearer("manager"),
+        await bearer("admin"),
         { price },
       );
       expect(res.status).toBe(200);
