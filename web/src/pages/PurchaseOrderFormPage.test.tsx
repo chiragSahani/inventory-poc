@@ -26,7 +26,7 @@ function serve(): void {
   );
 }
 
-async function open(route: string, role: "admin" | "manager" | "store" = "manager"): Promise<void> {
+async function open(route: string, role: "admin" | "manager" | "store" = "admin"): Promise<void> {
   serve();
   signIn(role);
   renderApp(route);
@@ -99,5 +99,21 @@ describe("edit purchase order", () => {
     serveOrder(order());
     await open("/purchase-orders/PO-001/edit").catch(() => undefined);
     expect(await screen.findByText("Only a draft can be changed. This one has been sent.")).toBeInTheDocument();
+  });
+});
+
+describe("money on the order form", () => {
+  it("should hide rate and GST on each line when a manager writes an order", async () => {
+    await open("/purchase-orders/new", "manager");
+    await screen.findByRole("combobox", { name: "Part 1" });
+    expect(screen.getByRole("textbox", { name: "Quantity" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Rate (₹)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "GST" })).not.toBeInTheDocument();
+  });
+
+  it("should show rate and GST on each line when the owner writes an order", async () => {
+    await open("/purchase-orders/new", "admin");
+    expect(await screen.findByRole("textbox", { name: "Rate (₹)" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "GST" })).toBeInTheDocument();
   });
 });

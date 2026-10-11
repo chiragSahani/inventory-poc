@@ -7,7 +7,7 @@ import { signIn } from "../test/parts";
 import { consumption, serveReports, valuation } from "../test/reports";
 import { renderApp } from "../test/utils";
 
-async function open(path: string, role: "admin" | "manager" | "store" = "manager"): Promise<void> {
+async function open(path: string, role: "admin" | "manager" | "store" = "admin"): Promise<void> {
   signIn(role);
   renderApp(path);
   await screen.findByRole("heading", { level: 1 });
@@ -92,5 +92,17 @@ describe("a report", () => {
     await open("/reports/valuation");
     expect(await screen.findByText("The report couldn't be made.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Try again|Retry/ })).toBeInTheDocument();
+  });
+});
+
+describe("money in a report", () => {
+  it("should show no money columns, figures or chart when a manager opens the valuation report", async () => {
+    serveReports(valuation);
+    await open("/reports/valuation", "manager");
+    const table = await screen.findByRole("table", { name: "Stock valuation" });
+    expect(within(table).getByRole("columnheader", { name: "On hand" })).toBeInTheDocument();
+    for (const name of ["Average cost", "Value"]) expect(within(table).queryByRole("columnheader", { name })).not.toBeInTheDocument();
+    expect(screen.queryByText("Stock value")).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).not.toHaveTextContent("₹");
   });
 });

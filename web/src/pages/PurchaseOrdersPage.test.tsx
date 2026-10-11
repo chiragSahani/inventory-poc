@@ -13,7 +13,7 @@ const all = [
   order({ id: "PO-005", status: "cancelled", totals: { subtotal: 0, gst: 0, total: 0 } }),
 ];
 
-async function open(role: "admin" | "manager" | "store" = "manager", route = "/purchase-orders"): Promise<void> {
+async function open(role: "admin" | "manager" | "store" = "admin", route = "/purchase-orders"): Promise<void> {
   signIn(role);
   renderApp(route);
   await screen.findByRole("heading", { level: 1, name: "Purchase orders" });

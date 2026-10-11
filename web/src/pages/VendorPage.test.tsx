@@ -16,7 +16,7 @@ const overview = {
   invoices: [{ id: "i1", number: "INV-77", type: "tax", status: "posted", receivedAt: "2026-09-20T00:00:00.000Z" }],
 };
 
-async function open(role: "admin" | "manager" | "store" = "manager", data: unknown = overview): Promise<void> {
+async function open(role: "admin" | "manager" | "store" = "admin", data: unknown = overview): Promise<void> {
   server.use(
     http.get("/api/suppliers/v1/overview", () => ok(data)),
     http.get("/api/dashboard/summary", () => ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 })),
@@ -59,5 +59,17 @@ describe("vendor page", () => {
     signIn("manager");
     renderApp("/vendors/v1");
     expect(await screen.findByText("We can't find that vendor.")).toBeInTheDocument();
+  });
+});
+
+describe("money on the vendor page", () => {
+  it("should hide spend, last cost and order totals when a manager opens a vendor", async () => {
+    const stats = { openOrders: 2, avgLeadDays: 6.5, onTimePct: 80 };
+    await open("manager", { ...overview, stats, parts: [{ sku: "SP-1", name: "Brake pad set", supplierPartNo: "B-100" }], orders: [order({ totals: undefined })] });
+    expect(screen.queryByText("Spend this year")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Last cost" })).not.toBeInTheDocument();
+    expect(screen.getByText("B-100")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("₹");
+    expect(document.body).not.toHaveTextContent(/NaN|undefined/);
   });
 });

@@ -179,8 +179,8 @@ describe("review and approval", () => {
     lines: [line("SP-1", "Brake pad set", { counted: 8, expected: 10, variance: -2, valueDelta: -100 }), line("SP-2", "Oil filter", { counted: 4, expected: 4, variance: 0, valueDelta: 0 }), line("SP-3", "Fan belt")],
   });
 
-  it("should show the differences in quantity and rupees, the accuracy, and what was left uncounted", async () => {
-    await open(reviewed, "manager");
+  it("should show the differences in quantity and rupees, the accuracy, and what was left uncounted when the owner reviews", async () => {
+    await open(reviewed, "admin");
     const table = await screen.findByRole("table", { name: "Counted parts" });
     const pad = within(table).getByRole("rowheader", { name: /Brake pad set/ }).closest("tr") as HTMLElement;
     expect(within(pad).getByText("Short 2")).toBeInTheDocument();
@@ -210,5 +210,22 @@ describe("review and approval", () => {
     signIn("manager");
     renderApp("/stock-counts/CNT-404");
     expect(await screen.findByText("We can't find that stock count.")).toBeInTheDocument();
+  });
+});
+
+describe("money in a count review", () => {
+  it("should show no rupee tiles or Value column when a manager reviews a count", async () => {
+    const reviewed = count({
+      status: "review",
+      countedCount: 2,
+      lines: [line("SP-1", "Brake pad set", { counted: 8, expected: 10, variance: -2 }), line("SP-2", "Oil filter", { counted: 4, expected: 4, variance: 0 }), line("SP-3", "Fan belt")],
+    });
+    await open(reviewed, "manager");
+    const table = await screen.findByRole("table", { name: "Counted parts" });
+    expect(within(table).queryByRole("columnheader", { name: "Value" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Net difference")).not.toBeInTheDocument();
+    expect(screen.getByText("Accuracy")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("₹");
+    expect(document.body).not.toHaveTextContent(/NaN|undefined/);
   });
 });
