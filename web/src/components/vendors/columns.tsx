@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { canSeeMoney } from "../../lib/auth";
 import { formatNumber, formatRupees } from "../../lib/format";
 import type { Vendor } from "../../lib/vendors";
 import { ActionMenu, type MenuItem } from "../ui/ActionMenu";
@@ -25,7 +26,7 @@ function menu(v: Vendor, ctx: VendorContext): MenuItem[] {
 }
 
 export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
-  const columns: Column<Vendor>[] = [
+  const all: Column<Vendor>[] = [
     {
       id: "name",
       header: "Vendor",
@@ -67,7 +68,7 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
       id: "spend",
       header: "Spend this year",
       align: "right",
-      cell: (v) => <span className="tabular t-body">{v.stats && v.stats.spendThisYear > 0 ? formatRupees(v.stats.spendThisYear) : "—"}</span>,
+      cell: (v) => <span className="tabular t-body">{v.stats?.spendThisYear ? formatRupees(v.stats.spendThisYear) : "—"}</span>,
     },
     {
       id: "status",
@@ -75,6 +76,7 @@ export function vendorColumns(ctx: VendorContext): Column<Vendor>[] {
       cell: (v) => (v.blacklisted ? <Badge tone="danger" icon="alert">Blacklisted</Badge> : <Badge tone="success" icon="check">Active</Badge>),
     },
   ];
+  const columns = canSeeMoney() ? all : all.filter((c) => c.id !== "spend");
   if (!ctx.canManage) return columns;
   return [
     ...columns,
