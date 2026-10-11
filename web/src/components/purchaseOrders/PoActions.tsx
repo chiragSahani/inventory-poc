@@ -1,7 +1,9 @@
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PO_KEY, cancelPo, closePo, sendPo, type PurchaseOrder } from "../../lib/purchaseOrders";
+import { canSeeMoney } from "../../lib/auth";
+import { invalidateStock } from "../../lib/invalidate";
+import { cancelPo, closePo, sendPo, type PurchaseOrder } from "../../lib/purchaseOrders";
 import { useToast } from "../Toast";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -39,7 +41,7 @@ export function PoActions({ po, manage, onShare }: Props): ReactElement {
       setProblem(null);
     },
     onError: (e) => setProblem(e.message),
-    onSettled: () => client.invalidateQueries({ queryKey: PO_KEY }),
+    onSettled: () => invalidateStock(client),
   });
 
   const close = (): void => {
@@ -50,7 +52,8 @@ export function PoActions({ po, manage, onShare }: Props): ReactElement {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {manage && po.status !== "cancelled" ? (
+        {/* The shared order carries prices, so only the owner sends it. */}
+        {manage && canSeeMoney() && po.status !== "cancelled" ? (
           <Button variant="secondary" icon="share" onClick={onShare}>
             Share
           </Button>
