@@ -11,6 +11,7 @@ import {
   sumNewerThan,
   sumQtyBySku,
   sumReceiveCost,
+  sumReceiveCostBySkus,
 } from "../repositories/stock-move.repository.js";
 import type {
   RecordedMoveDto,
@@ -45,6 +46,15 @@ export async function partCost(
   const row = await sumReceiveCost(sku, session);
   if (!row || row.den === 0) return null;
   return Math.round((Number(row.num.toString()) / row.den) * 100) / 100;
+}
+
+export async function partCosts(skus: string[]): Promise<Map<string, number>> {
+  const rows = await sumReceiveCostBySkus(skus);
+  const out = new Map<string, number>();
+  for (const [sku, { num, den }] of rows) {
+    if (den !== 0) out.set(sku, Math.round((Number(num.toString()) / den) * 100) / 100);
+  }
+  return out;
 }
 
 async function requirePart(sku: string): Promise<void> {
