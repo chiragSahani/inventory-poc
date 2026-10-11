@@ -1,33 +1,35 @@
 import { lazy, Suspense, useEffect, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { homeFor, refresh, useAuth } from "./lib/auth";
+import { queryClient } from "./lib/queryClient";
 import { LoginPage } from "./pages/LoginPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { LowStockPage } from "./pages/LowStockPage";
-import { InvoicesPage } from "./pages/InvoicesPage";
-import { InvoiceReviewPage } from "./pages/InvoiceReviewPage";
 import { InvitePage } from "./pages/InvitePage";
-import { UsersPage } from "./pages/UsersPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { ScanPage } from "./pages/ScanPage";
-import { RequestsPage } from "./pages/RequestsPage";
-import { PartsPage } from "./pages/PartsPage";
-import { VendorsPage } from "./pages/VendorsPage";
-import { PartDetailPage } from "./pages/PartDetailPage";
-import { PartFormPage } from "./pages/PartFormPage";
-import { PurchaseOrderFormPage } from "./pages/PurchaseOrderFormPage";
-import { PurchaseOrderPage } from "./pages/PurchaseOrderPage";
-import { PurchaseOrdersPage } from "./pages/PurchaseOrdersPage";
-import { StockCountPage } from "./pages/StockCountPage";
-import { StockCountsPage } from "./pages/StockCountsPage";
-import { VendorPage } from "./pages/VendorPage";
 import { ToastProvider } from "./components/Toast";
 import { AppShell } from "./components/AppShell";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { ReportPage } from "./pages/ReportPage";
-import { ReportsPage } from "./pages/ReportsPage";
 import { RequireAuth, RequireRole } from "./components/RequireAuth";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const LowStockPage = lazy(() => import("./pages/LowStockPage").then((m) => ({ default: m.LowStockPage })));
+const InvoicesPage = lazy(() => import("./pages/InvoicesPage").then((m) => ({ default: m.InvoicesPage })));
+const InvoiceReviewPage = lazy(() => import("./pages/InvoiceReviewPage").then((m) => ({ default: m.InvoiceReviewPage })));
+const UsersPage = lazy(() => import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })));
+const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const ScanPage = lazy(() => import("./pages/ScanPage").then((m) => ({ default: m.ScanPage })));
+const RequestsPage = lazy(() => import("./pages/RequestsPage").then((m) => ({ default: m.RequestsPage })));
+const PartsPage = lazy(() => import("./pages/PartsPage").then((m) => ({ default: m.PartsPage })));
+const VendorsPage = lazy(() => import("./pages/VendorsPage").then((m) => ({ default: m.VendorsPage })));
+const PartDetailPage = lazy(() => import("./pages/PartDetailPage").then((m) => ({ default: m.PartDetailPage })));
+const PartFormPage = lazy(() => import("./pages/PartFormPage").then((m) => ({ default: m.PartFormPage })));
+const PurchaseOrderFormPage = lazy(() => import("./pages/PurchaseOrderFormPage").then((m) => ({ default: m.PurchaseOrderFormPage })));
+const PurchaseOrderPage = lazy(() => import("./pages/PurchaseOrderPage").then((m) => ({ default: m.PurchaseOrderPage })));
+const PurchaseOrdersPage = lazy(() => import("./pages/PurchaseOrdersPage").then((m) => ({ default: m.PurchaseOrdersPage })));
+const StockCountPage = lazy(() => import("./pages/StockCountPage").then((m) => ({ default: m.StockCountPage })));
+const StockCountsPage = lazy(() => import("./pages/StockCountsPage").then((m) => ({ default: m.StockCountsPage })));
+const VendorPage = lazy(() => import("./pages/VendorPage").then((m) => ({ default: m.VendorPage })));
+const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
+const ReportsPage = lazy(() => import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
 
 function Home(): ReactElement {
   const auth = useAuth();
@@ -219,7 +221,6 @@ export function AppRoutes(): ReactElement {
 
 const DevChartsPage = lazy(() => import("./pages/DevChartsPage").then((m) => ({ default: m.DevChartsPage })));
 
-const queryClient = new QueryClient();
 
 export function App(): ReactElement {
   return (
