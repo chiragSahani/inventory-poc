@@ -57,6 +57,7 @@ const allLimiters = [
   limiters.codeVerifyLimiter,
   limiters.refreshLimiter,
   limiters.passwordChangeLimiter,
+  limiters.apiLimiter,
 ];
 
 beforeEach(async () => {
