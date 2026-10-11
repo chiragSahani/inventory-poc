@@ -1,8 +1,31 @@
-import { isObjectIdOrHexString, type HydratedDocument, type Types } from "mongoose";
+import { isObjectIdOrHexString, type HydratedDocument, type PipelineStage, type Types } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
 import { StockMove, type StockMoveDoc } from "../models/StockMove.js";
+import type { StockMoveLean } from "../mappers/stock-move.mapper.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
+
+/**
+ * Pipeline stages for a parts aggregate: puts the ledger sum on every part as `as`, working out all stock in
+ * one pass over stock_moves instead of one lookup per part. Only `keep` is carried through, so a caller that
+ * needs the full document looks it up again for the rows it shows. Stock for codes that are not parts is dropped.
+ */
+export function withLedgerSum(keep: string[], as: string): PipelineStage[] {
+  return [
+    { $addFields: { isPart: 1 } },
+    { $unionWith: { coll: "stock_moves", pipeline: [{ $group: { _id: "$sku", total: { $sum: "$qty" } } }] } },
+    {
+      $group: {
+        _id: "$_id",
+        isPart: { $max: "$isPart" },
+        ...Object.fromEntries(keep.map((f) => [f, { $max: `$${f}` }])),
+        [as]: { $sum: "$total" },
+      },
+    },
+    { $match: { isPart: 1 } },
+    { $project: { isPart: 0 } },
+  ];
+}
 
 async function sumRows(
   match: Record<string, unknown>,
@@ -46,13 +69,14 @@ export async function listMovesBySku(
   page: number,
   limit: number,
   session?: DbSession,
-): Promise<{ docs: HydratedDocument<StockMoveDoc>[]; total: number }> {
+): Promise<{ docs: StockMoveLean[]; total: number }> {
   const [docs, total] = await Promise.all([
     StockMove.find({ sku })
       .sort({ created_at: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .session(session ?? null),
+      .session(session ?? null)
+      .lean<StockMoveLean[]>(),
     StockMove.countDocuments({ sku }).session(session ?? null),
   ]);
   return { docs, total };
@@ -77,6 +101,22 @@ export async function sumReceiveCost(
     },
   ]).session(session ?? null);
   return row ? { num: row.num, den: row.den } : null;
+}
+
+export async function sumReceiveCostBySkus(
+  skus: string[],
+): Promise<Map<string, { num: Types.Decimal128; den: number }>> {
+  const rows = await StockMove.aggregate<{ _id: string; num: Types.Decimal128; den: number }>([
+    { $match: { sku: { $in: skus }, type: "receive", unit_cost: { $ne: null } } },
+    {
+      $group: {
+        _id: "$sku",
+        num: { $sum: { $multiply: ["$qty", "$unit_cost"] } },
+        den: { $sum: "$qty" },
+      },
+    },
+  ]);
+  return new Map(rows.map((r) => [r._id, { num: r.num, den: r.den }]));
 }
 
 export async function insertMoves(
