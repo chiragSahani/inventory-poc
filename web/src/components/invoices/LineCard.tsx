@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { canSeeMoney } from "../../lib/auth";
 import { formatRupees } from "../../lib/format";
 import { draftAmounts, type LineDraft, type LineErrors } from "../../lib/invoiceEditor";
 import type { InvoiceFlag } from "../../lib/invoices";
@@ -42,6 +43,7 @@ function Match({ draft, index, onAcceptGuess }: Pick<Props, "draft" | "index" | 
 export function LineCard(p: Props): ReactElement {
   const { draft: d, index: i, errors } = p;
   const a = draftAmounts(d);
+  const money = canSeeMoney();
   return (
     <fieldset className="m-0 grid gap-4 rounded-(--radius-lg) border border-(--border-subtle) p-4">
       <legend className="px-1 t-small-medium font-semibold text-(--text-primary)">Line {i + 1}</legend>
@@ -50,10 +52,11 @@ export function LineCard(p: Props): ReactElement {
       <Match draft={d} index={i} onAcceptGuess={p.onAcceptGuess} />
       <div className="grid grid-cols-2 gap-4">
         <TextField label="Qty" inputMode="numeric" value={d.qty} error={errors.qty} onChange={(e) => p.onEdit("qty", e.target.value)} />
-        <TextField label="Rate (₹)" inputMode="decimal" value={d.rate} error={errors.rate} onChange={(e) => p.onEdit("rate", e.target.value)} />
+        {money ? <TextField label="Rate (₹)" inputMode="decimal" value={d.rate} error={errors.rate} onChange={(e) => p.onEdit("rate", e.target.value)} /> : null}
         <TextField label="HSN code" inputMode="numeric" mono value={d.hsn} error={errors.hsn} onChange={(e) => p.onEdit("hsn", e.target.value)} />
-        <Select label="GST" value={d.gstRate} placeholder="None" options={GST_RATES.map((r) => ({ value: String(r), label: `${r}%` }))} onChange={(v) => p.onEdit("gstRate", v)} />
+        {money ? <Select label="GST" value={d.gstRate} placeholder="None" options={GST_RATES.map((r) => ({ value: String(r), label: `${r}%` }))} onChange={(v) => p.onEdit("gstRate", v)} /> : null}
       </div>
+      {money ? (
       <dl className="m-0 grid grid-cols-3 gap-3 rounded-(--radius-md) bg-(--bg-sunken) p-3">
         {(
           [
@@ -68,6 +71,7 @@ export function LineCard(p: Props): ReactElement {
           </div>
         ))}
       </dl>
+      ) : null}
       {p.flags.map((f) => (
         <p key={f.message} className="m-0 flex items-start gap-2 t-body text-(--warning-fg)">
           <Badge tone="warning" icon="alert">
