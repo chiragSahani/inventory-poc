@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { fetchBlob, getJson } from "./http";
+import { canSeeMoney } from "./auth";
 import { formatDate, formatNumber, formatRupees } from "./format";
 
 export type ColType = "text" | "int" | "decimal" | "money" | "pct" | "date" | "datetime";
@@ -64,10 +65,26 @@ const query = (params: ReportParams, extra: Record<string, string> = {}): string
 
 export const reportsOptions = () => queryOptions({ queryKey: ["reports", "list"], queryFn: async () => (await getJson<{ items: ReportInfo[] }>("/api/reports")).items });
 
+// The server already leaves money out for non-owners; this keeps a stray money column from showing.
+export function withoutMoney(t: ReportTable): ReportTable {
+  if (canSeeMoney()) return t;
+  const gone = new Set(t.columns.filter((c) => c.type === "money").map((c) => c.key));
+  const rest = (r: Record<string, Cell>): Record<string, Cell> => Object.fromEntries(Object.entries(r).filter(([k]) => !gone.has(k)));
+  const { chart, totals, ...keep } = t;
+  return {
+    ...keep,
+    columns: t.columns.filter((c) => !gone.has(c.key)),
+    rows: t.rows.map(rest),
+    facts: t.facts.filter((f) => f.type !== "money"),
+    ...(totals ? { totals: rest(totals) } : {}),
+    ...(chart && chart.unit !== "money" ? { chart } : {}),
+  };
+}
+
 export const reportOptions = (id: string, params: ReportParams, enabled = true) =>
   queryOptions({
     queryKey: ["reports", "one", id, params],
-    queryFn: () => getJson<ReportTable>(`/api/reports/${encodeURIComponent(id)}?${query(params)}`),
+    queryFn: async () => withoutMoney(await getJson<ReportTable>(`/api/reports/${encodeURIComponent(id)}?${query(params)}`)),
     placeholderData: keepPreviousData,
     enabled,
   });
