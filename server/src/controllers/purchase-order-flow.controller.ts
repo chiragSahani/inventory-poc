@@ -12,6 +12,7 @@ import { createFromLowStock, type LowStockPoItem } from "../services/purchase-or
 import { poPdf, poText } from "../services/purchase-order-share.service.js";
 import { viewOf } from "../services/purchase-order-view.service.js";
 import { AppError } from "../util/app-error.js";
+import { maskFor } from "../util/money-mask.js";
 import { sendBinary, sendOk } from "../util/response.util.js";
 import type { AuthUser } from "../types/auth.types.js";
 
@@ -25,7 +26,7 @@ function handler(run: (req: Request, res: Response, user: AuthUser) => Promise<v
 const id = (req: Request): string => String(req.params.id);
 
 export const updatePoController = handler(async (req, res, user) => {
-  sendOk(res, await updateDraft(id(req), res.locals.validated as PoDraftInput, user));
+  sendOk(res, await updateDraft(id(req), maskFor(user.role, res.locals.validated as PoDraftInput), user));
 });
 
 export const sendPoController = handler(async (req, res, user) => {
