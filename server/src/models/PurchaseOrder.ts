@@ -53,6 +53,9 @@ const purchaseOrderSchema = new Schema(
 
 purchaseOrderSchema.index({ supplier_id: 1, created_at: -1 });
 purchaseOrderSchema.index({ created_at: -1 });
+// Status tabs filter on stage and list newest first; the part page finds orders by line sku.
+purchaseOrderSchema.index({ stage: 1, created_at: -1 });
+purchaseOrderSchema.index({ "lines.sku": 1 });
 
 export type PurchaseOrderDoc = InferSchemaType<typeof purchaseOrderSchema>;
 export const PurchaseOrder = model("PurchaseOrder", purchaseOrderSchema);
