@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { canSeeMoney } from "../../lib/auth";
 import { formatDate, formatNumber, formatRupees } from "../../lib/format";
 import type { InvoiceRow } from "../../lib/invoices";
 import { Button } from "../ui/Button";
@@ -15,7 +16,7 @@ function SupplierCell({ row }: { row: InvoiceRow }): ReactElement {
 }
 
 export function invoiceColumns(canApply: boolean, open: (row: InvoiceRow) => void): Column<InvoiceRow>[] {
-  return [
+  const columns: Column<InvoiceRow>[] = [
     { id: "supplier", header: "Supplier", rowHeader: true, cell: (r) => <SupplierCell row={r} /> },
     { id: "type", header: "Type", cell: (r) => <TypeBadge type={r.type} /> },
     {
@@ -28,7 +29,7 @@ export function invoiceColumns(canApply: boolean, open: (row: InvoiceRow) => voi
       id: "amount",
       header: "Amount",
       align: "right",
-      cell: (r) => <span className="whitespace-nowrap t-body tabular">{formatRupees(r.amount)}</span>,
+      cell: (r) => <span className="whitespace-nowrap t-body tabular">{formatRupees(r.amount ?? 0)}</span>,
     },
     { id: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
     {
@@ -48,4 +49,5 @@ export function invoiceColumns(canApply: boolean, open: (row: InvoiceRow) => voi
         ),
     },
   ];
+  return canSeeMoney() ? columns : columns.filter((c) => c.id !== "amount");
 }
