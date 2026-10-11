@@ -1,9 +1,10 @@
 import { useState, type FormEvent, type ReactElement } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateStock } from "../lib/invalidate";
 import { partOptionsQuery } from "../lib/invoices";
 import { emptyPo, hasErrors, newLine, poBody, validatePo, valuesFromPo, type PoValues } from "../lib/poEditor";
-import { PO_KEY, createPo, poOptions, updatePo, type PurchaseOrder } from "../lib/purchaseOrders";
+import { createPo, poOptions, updatePo, type PurchaseOrder } from "../lib/purchaseOrders";
 import { vendorsOptions } from "../lib/vendors";
 import { LinesEditor } from "../components/purchaseOrders/LinesEditor";
 import { useUnsavedGuard } from "../components/partForm/useUnsavedGuard";
@@ -37,7 +38,7 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
   const save = useMutation<PurchaseOrder, Error, void>({
     mutationFn: () => (po ? updatePo(po.id, poBody(values)) : createPo(poBody(values))),
     onSuccess: (done) => {
-      void client.invalidateQueries({ queryKey: PO_KEY });
+      void invalidateStock(client);
       toast(po ? "Changes saved" : `${done.id} created as a draft`);
       void navigate(`/purchase-orders/${encodeURIComponent(done.id)}`);
     },
