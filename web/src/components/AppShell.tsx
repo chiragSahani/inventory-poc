@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { Suspense, useEffect, useState, type ReactElement } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
@@ -6,12 +6,13 @@ import { summaryOptions } from "../lib/dashboard";
 import { invoicesOptions } from "../lib/invoices";
 import { AppErrorBoundary } from "./AppErrorBoundary";
 import { OfflineBanner } from "./OfflineBanner";
-import { RouteFocus } from "./RouteFocus";
+import { PageReady, RouteFocus } from "./RouteFocus";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Icon, type IconName } from "./ui/Icon";
 import { Sidebar } from "./ui/Sidebar";
+import { Skeleton } from "./ui/Skeleton";
 import { NavDrawer } from "./sidebar/NavDrawer";
 import { CommandPalette } from "./topbar/CommandPalette";
 import { TopBar } from "./topbar/TopBar";
@@ -25,12 +26,22 @@ const tabs: { to: string; label: string; icon: IconName; manage?: boolean }[] = 
 const tabClass = ({ isActive }: { isActive: boolean }): string =>
   `flex min-h-(--control-lg) flex-1 flex-col items-center justify-center gap-0.5 t-caption font-medium no-underline ${isActive ? "text-(--text-brand)" : "text-(--text-secondary)"}`;
 
+function PageLoading(): ReactElement {
+  return (
+    <main id="main" tabIndex={-1} aria-busy="true" className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="mt-6 h-40 w-full" />
+    </main>
+  );
+}
+
 export function AppShell(): ReactElement {
   const auth = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const { pathname } = useLocation();
+  const [readyPath, setReadyPath] = useState(pathname);
   const manages = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const summary = useQuery({ ...summaryOptions(), enabled: manages });
   const toReview = useQuery({ ...invoicesOptions({ tab: "to-review", q: "", supplier: "", period: "" }), enabled: manages, refetchInterval: 60_000 });
@@ -59,7 +70,7 @@ export function AppShell(): ReactElement {
       >
         Skip to main content
       </a>
-      <RouteFocus />
+      <RouteFocus pathname={readyPath} />
       <Sidebar user={user} counts={counts} onSignOut={() => void signOut()} />
       <NavDrawer open={menuOpen} onClose={() => setMenuOpen(false)} user={user} counts={counts} onSignOut={() => void signOut()} />
       <div className="min-w-0 flex-1 pb-[calc(var(--control-lg)+env(safe-area-inset-bottom))] min-[900px]:pb-0">
@@ -78,7 +89,10 @@ export function AppShell(): ReactElement {
         />
         <OfflineBanner />
         <AppErrorBoundary key={pathname}>
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+            <PageReady pathname={pathname} onReady={setReadyPath} />
+          </Suspense>
         </AppErrorBoundary>
       </div>
       <nav
