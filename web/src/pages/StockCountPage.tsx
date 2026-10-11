@@ -5,6 +5,7 @@ import { useCountQueue } from "../hooks/useCountQueue";
 import { useCountSave } from "../hooks/useCountSave";
 import { useAuth } from "../lib/auth";
 import { HttpError } from "../lib/http";
+import { invalidateStock } from "../lib/invalidate";
 import { formatDate } from "../lib/format";
 import { COUNTS_KEY, STATUS_LABEL, approveCount, cancelCount, countOptions, fetchCountCsv, finishCount, flushMessage, isOfflineError, reopenCount, type CountLine } from "../lib/stockCounts";
 import { CountingPanel } from "../components/stockCount/CountingPanel";
@@ -80,7 +81,7 @@ export function StockCountPage(): ReactElement {
       setProblem(null);
     },
     onError: (e) => setProblem(e.message),
-    onSettled: () => client.invalidateQueries({ queryKey: COUNTS_KEY }),
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: COUNTS_KEY }), invalidateStock(client)]),
   });
 
   if (query.isError) {
