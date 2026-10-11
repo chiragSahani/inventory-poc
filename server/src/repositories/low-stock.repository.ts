@@ -1,5 +1,6 @@
 import type { DbSession } from "../lib/db.js";
 import { Part } from "../models/Part.js";
+import { withLedgerSum } from "./stock-move.repository.js";
 import { ReorderRequest } from "../models/ReorderRequest.js";
 
 export interface LowPartRow {
@@ -13,22 +14,12 @@ export interface LowPartRow {
   price?: { toString(): string };
 }
 
-const first = (field: string): { $first: string } => ({ $first: field });
-
 // Parts at or below their reorder level that are not already on order. Out of stock first.
 export async function listPartsToOrder(): Promise<LowPartRow[]> {
   return Part.aggregate<LowPartRow>([
     { $match: { min_stock: { $type: "number" } } },
-    {
-      $lookup: {
-        from: "stock_moves",
-        localField: "_id",
-        foreignField: "sku",
-        pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }],
-        as: "ledger",
-      },
-    },
-    { $addFields: { on_hand: { $ifNull: [first("$ledger.total"), 0] } } },
+    { $project: { name: 1, min_stock: 1 } },
+    ...withLedgerSum(["name", "min_stock"], "on_hand"),
     { $match: { $expr: { $lte: ["$on_hand", "$min_stock"] } } },
     {
       $lookup: {
@@ -44,6 +35,8 @@ export async function listPartsToOrder(): Promise<LowPartRow[]> {
       $addFields: { out_rank: { $cond: [{ $lte: ["$on_hand", 0] }, 0, 1] } },
     },
     { $sort: { out_rank: 1, name: 1, _id: 1 } },
+    { $lookup: { from: "parts", localField: "_id", foreignField: "_id", as: "doc" } },
+    { $replaceRoot: { newRoot: { $mergeObjects: [{ $first: "$doc" }, { on_hand: "$on_hand" }] } } },
     { $project: { name: 1, part_no: 1, on_hand: 1, min_stock: 1, supplier_id: 1, supplier_ids: 1, price: 1 } },
   ]);
 }
