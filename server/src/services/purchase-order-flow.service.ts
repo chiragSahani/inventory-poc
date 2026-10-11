@@ -75,9 +75,20 @@ export async function createDraft(input: PoDraftInput & { supplierId: string }, 
 
 const conflict = (message: string): AppError => new AppError("PO_STAGE_CONFLICT", 409, message);
 
+// Non-admin bodies carry no rates; the replacement must not wipe the ones already on the order.
+async function keepRates(id: string, lines: PoLine[]): Promise<PoLine[]> {
+  const current = await findPoById(id, ANY);
+  const rates = new Map((current?.lines ?? []).map((l) => [l.sku, l.rate]));
+  return lines.map((l) => {
+    const rate = rates.get(l.sku);
+    return rate != null ? { ...l, rate: Number(rate.toString()) } : l;
+  });
+}
+
 export async function updateDraft(id: string, input: PoDraftInput, user: AuthUser): Promise<PurchaseOrderViewDto> {
   const names = await requireParts(input.lines.map((l) => l.sku));
-  const set: Record<string, unknown> = { lines: toDocLines(input.lines), summary: buildSummary(input.lines, names) };
+  const lines = user.role === "admin" ? input.lines : await keepRates(id, input.lines);
+  const set: Record<string, unknown> = { lines: toDocLines(lines), summary: buildSummary(input.lines, names) };
   const unset: Record<string, 1> = {};
   if (input.expectedOn) set.expected_on = parseDateOnly(input.expectedOn);
   else if (input.expectedOn === null) unset.expected_on = 1;
