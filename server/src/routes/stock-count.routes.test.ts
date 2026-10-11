@@ -16,7 +16,7 @@ const put = async (id: string, sku: string, counted: number, role: "admin" | "ma
   call("put" as "post", `/api/stock-counts/${id}/lines/${sku}`, await bearer(role), { counted });
 const act = async (id: string, action: string, role: "admin" | "manager" | "store" = "manager") =>
   call("post", `/api/stock-counts/${id}/${action}`, await bearer(role), {});
-const get = async (id: string, role: "admin" | "manager" | "store" = "manager") => call("get", `/api/stock-counts/${id}`, await bearer(role));
+const get = async (id: string, role: "admin" | "manager" | "store" = "admin") => call("get", `/api/stock-counts/${id}`, await bearer(role));
 
 describe("choosing what to count", () => {
   it("should pick the parts of a location (rack or bin), a category, an ABC class, or 20 at random", async () => {
@@ -54,8 +54,11 @@ describe("counting blind, then reviewing", () => {
     expect(before.lines.every((l: { expected?: number }) => l.expected === undefined)).toBe(true);
     expect(before.lines.every((l: { counted: number | null }) => l.counted === null)).toBe(true);
 
-    const line = (await put(id, "A-1", 8)).body.data;
+    const line = (await put(id, "A-1", 8, "admin")).body.data;
     expect(line).toMatchObject({ sku: "A-1", counted: 8, expected: 10, variance: -2, valueDelta: -100 });
+    const asStore = (await put(id, "A-1", 8)).body.data;
+    expect(asStore).toMatchObject({ sku: "A-1", counted: 8, variance: -2 });
+    expect(asStore).not.toHaveProperty("valueDelta");
     const after = (await get(id)).body.data;
     expect(after.countedCount).toBe(1);
     expect(after.lines.find((l: { sku: string }) => l.sku === "A-2").expected).toBeUndefined();
@@ -109,7 +112,7 @@ describe("export, summary and cadence", () => {
     await stock("A-2", 3, { rack: "R1" });
     const id = (await mk({ type: "location", value: "R1" })).body.data.id as string;
     await put(id, "A-1", 9);
-    const res = await call("get", `/api/stock-counts/${id}/export.csv`, await bearer("manager"));
+    const res = await call("get", `/api/stock-counts/${id}/export.csv`, await bearer("admin"));
     expect(res.headers["content-type"]).toContain("text/csv");
     const lines = res.text.trim().split("\r\n");
     expect(lines[0]).toBe("Code,Part,Rack,Bin,Expected,Counted,Difference,Value of difference (Rs)");

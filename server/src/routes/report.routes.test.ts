@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const ago = (days: number): Date => new Date(Date.now() - days * DAY);
 // The last 30 days, so a test does not depend on which day of the month it runs.
 const RECENT = `period=custom&from=${dayKey(ago(30))}&to=${dayKey(new Date())}`;
-const get = async (path: string, role: "admin" | "manager" | "store" = "manager"): Promise<Awaited<ReturnType<typeof call>>> => call("get", path, await bearer(role));
+const get = async (path: string, role: "admin" | "manager" | "store" = "admin"): Promise<Awaited<ReturnType<typeof call>>> => call("get", path, await bearer(role));
 
 async function seed(): Promise<{ supplier: string }> {
   const supplier = await seedSupplier("Acme Bearings");
