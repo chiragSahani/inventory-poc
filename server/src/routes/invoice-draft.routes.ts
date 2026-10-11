@@ -38,7 +38,7 @@ invoiceDraftsRouter.get(
 invoiceDraftsRouter.get("/:id", staff, getInvoiceDraftController);
 invoiceDraftsRouter.patch(
   "/:id/lines/:index",
-  staff,
+  requireRole("admin", "manager"),
   validate(matchLineSchema, "body"),
   matchLineController,
 );
