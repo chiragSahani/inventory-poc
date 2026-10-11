@@ -21,6 +21,15 @@ export function errorHandler(
   const maybeStatus =
     (err as { status?: number; statusCode?: number } | undefined) ?? {};
   const status = maybeStatus.status ?? maybeStatus.statusCode;
+  if (status === 413) {
+    sendError(
+      res,
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "This is too much to send at once.",
+    );
+    return;
+  }
   if (status !== undefined && status >= 400 && status < 500) {
     sendError(res, 400, "BAD_REQUEST", "The request could not be read.");
     return;
