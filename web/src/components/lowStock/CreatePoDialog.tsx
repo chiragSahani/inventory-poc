@@ -64,7 +64,7 @@ function Body({ items, onClose }: Props): ReactElement {
 
   return (
     <div className="mt-2 grid gap-4">
-      <p className="m-0 t-body text-(--text-secondary)">Choose who to order from. One draft order is made for each vendor, with each part's last cost filled in. You can change it before sending.</p>
+      <p className="m-0 t-body text-(--text-secondary)">Choose who to order from. One draft order is made for each vendor. You can change it before sending.</p>
       {problem ? <Alert bare message={problem} /> : null}
       <Select
         label="Order everything from"
