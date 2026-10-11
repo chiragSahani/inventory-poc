@@ -74,4 +74,5 @@ export const requestsOptions = (params: RequestsParams) =>
     queryFn: () => getJson<RequestsPage>(path(params)),
     placeholderData: keepPreviousData,
     refetchInterval: POLL_MS,
+    staleTime: 0,
   });

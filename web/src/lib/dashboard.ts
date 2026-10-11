@@ -76,7 +76,7 @@ const POLL_MS = 60_000;
 
 // Refetches on window focus (the client default) and every minute. The previous data stays on
 // screen while a refetch runs, so the layout does not jump.
-const live = { refetchInterval: POLL_MS, placeholderData: keepPreviousData } as const;
+const live = { refetchInterval: POLL_MS, staleTime: 0, placeholderData: keepPreviousData } as const;
 
 export const summaryOptions = () =>
   queryOptions({
