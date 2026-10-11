@@ -10,6 +10,7 @@ import type {
   PoLine,
 } from "../types/purchase-order.types.js";
 import { AppError } from "../util/app-error.js";
+import { maskFor } from "../util/money-mask.js";
 import { sendOk } from "../util/response.util.js";
 
 function currentUser(req: Request): AuthUser {
@@ -24,12 +25,15 @@ export async function createPurchaseOrderController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const body = res.locals.validated as {
-      supplierId: string;
-      lines: PoLine[];
-      expectedOn?: string;
-      notes?: string;
-    };
+    const body = maskFor(
+      req.user?.role,
+      res.locals.validated as {
+        supplierId: string;
+        lines: PoLine[];
+        expectedOn?: string;
+        notes?: string;
+      },
+    );
     const po = await createDraft(body, currentUser(req).sub);
     sendOk(res, po, null, 201);
   } catch (err) {
