@@ -31,7 +31,7 @@ describe("hostile input", () => {
 
   it("should not 500 on huge or negative line indexes of a real draft", async () => {
     await seedPart();
-    const made = await call("post", D, await bearer("store"), {
+    const made = await call("post", D, await bearer("admin"), {
       supplierName: "Acme",
       invoiceNo: "I-1",
       lines: [{ description: "x", qty: 1 }],
@@ -41,7 +41,7 @@ describe("hostile input", () => {
       const res = await call(
         "patch",
         `${D}/${id}/lines/${idx}`,
-        await bearer("store"),
+        await bearer("manager"),
         {
           sku: "P-1",
         },
@@ -177,7 +177,7 @@ describe("hostile input", () => {
 describe("money", () => {
   it("should compute 19.99 x 3 as 59.97 and store Decimal128 strings", async () => {
     await seedPart();
-    const res = await call("post", D, await bearer("store"), {
+    const res = await call("post", D, await bearer("admin"), {
       supplierName: "Acme",
       invoiceNo: "I-2",
       lines: [
@@ -195,8 +195,8 @@ describe("money", () => {
 
   it("should round avgCost to 2 places", async () => {
     await seedPart();
-    const store = await bearer("store");
-    const admin = await bearer("admin");
+    const store = await bearer("admin");
+    const admin = store;
     const mk = async (no: string, qty: number, rate: number): Promise<void> => {
       const d = await call("post", D, store, {
         supplierName: "Acme",

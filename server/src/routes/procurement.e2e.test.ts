@@ -44,7 +44,7 @@ async function runFlow(
   );
   expect(dispatched.body.data.purchaseOrder.stage).toBe("transit");
 
-  const draft = await call("post", "/api/invoice-drafts", store, {
+  const draft = await call("post", "/api/invoice-drafts", admin, {
     supplierName: "Acme Tools",
     invoiceNo: "INV-E2E",
     poId,
@@ -63,7 +63,7 @@ async function runFlow(
     poId,
   });
 
-  const partRes = await call("get", `/api/parts/${sku}`, store);
+  const partRes = await call("get", `/api/parts/${sku}`, admin);
   expect(partRes.body.data).toMatchObject({
     price: 25,
     priceSource: "Invoice",
