@@ -8,6 +8,7 @@ import {
   listParts,
   updatePart,
 } from "../services/part.service.js";
+import { maskFor } from "../util/money-mask.js";
 import { sendBinary, sendOk } from "../util/response.util.js";
 import type {
   CreatePartInput,
@@ -21,7 +22,7 @@ export async function createPartController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const input = res.locals.validated as CreatePartInput;
+    const input = maskFor(req.user?.role, res.locals.validated as CreatePartInput);
     const result = await createPart(input, String(req.user?.sub));
     sendOk(res, result, null, 201);
   } catch (err) {
@@ -66,7 +67,7 @@ export async function updatePartController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const input = res.locals.validated as UpdatePartInput;
+    const input = maskFor(req.user?.role, res.locals.validated as UpdatePartInput);
     sendOk(res, await updatePart(String(req.params.sku), input));
   } catch (err) {
     next(err);
