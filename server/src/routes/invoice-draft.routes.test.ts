@@ -22,7 +22,7 @@ describe("role matrix", () => {
     ["post", D, [...staff]],
     ["get", D, [...staff]],
     ["get", ID, [...staff]],
-    ["patch", `${ID}/lines/0`, [...staff]],
+    ["patch", `${ID}/lines/0`, ["admin", "manager"]],
     ["post", `${ID}/reject`, ["admin", "manager"]],
     ["post", `${ID}/post`, ["admin"]],
   ]);
@@ -42,14 +42,14 @@ function body(lines: Line[] = [matched], extra: object = {}): object {
 }
 
 async function make(lines?: Line[], extra: object = {}): Promise<string> {
-  const res = await call("post", D, await bearer("store"), body(lines, extra));
+  const res = await call("post", D, await bearer("admin"), body(lines, extra));
   return res.body.data.draft.id as string;
 }
 
 describe("POST /api/invoice-drafts", () => {
   it("should return 201 staged with a ready message", async () => {
     await seedPart();
-    const res = await call("post", D, await bearer("store"), body());
+    const res = await call("post", D, await bearer("admin"), body());
     expect(res.status).toBe(201);
     expect(res.body.data.message).toBe("Invoice INV-1 saved. Ready to post.");
     expect(res.body.data.draft).toMatchObject({
@@ -176,7 +176,7 @@ describe("PATCH /api/invoice-drafts/:id/lines/:index", () => {
     const res = await call(
       "patch",
       `${D}/${id}/lines/0`,
-      await bearer("store"),
+      await bearer("manager"),
       { sku: "P-1" },
     );
     expect(res.status).toBe(200);
@@ -191,7 +191,7 @@ describe("PATCH /api/invoice-drafts/:id/lines/:index", () => {
       const res = await call(
         "patch",
         `${D}/${id}/lines/${i}`,
-        await bearer("store"),
+        await bearer("manager"),
         { sku: "P-1" },
       );
       expect(res.status).toBe(404);
@@ -202,7 +202,7 @@ describe("PATCH /api/invoice-drafts/:id/lines/:index", () => {
   it("should return 404 for an unknown part and 400 for a bad body", async () => {
     await seedPart();
     const id = await make();
-    const token = await bearer("store");
+    const token = await bearer("manager");
     expect(
       (await call("patch", `${D}/${id}/lines/0`, token, { sku: "NOPE" }))
         .status,
@@ -223,7 +223,7 @@ describe("PATCH /api/invoice-drafts/:id/lines/:index", () => {
     const res = await call(
       "patch",
       `${D}/${id}/lines/0`,
-      await bearer("store"),
+      await bearer("manager"),
       { sku: null },
     );
     expect(res.status).toBe(409);
@@ -365,5 +365,31 @@ describe("POST /api/invoice-drafts/:id/post", () => {
       message: `${po2} can't be received now.`,
     });
     expect(await StockMove.countDocuments()).toBe(1);
+  });
+});
+
+describe("money masking", () => {
+  it("should drop the rate a storekeeper types when creating a draft", async () => {
+    await seedPart();
+    const res = await call("post", D, await bearer("store"), body());
+    expect(res.status).toBe(201);
+    const stored = await InvoiceDraft.findById(res.body.data.draft.id).lean();
+    expect(stored?.lines[0].rate).toBeFalsy();
+    expect(JSON.stringify(res.body)).not.toMatch(/"rate"|totalBeforeTax/);
+  });
+
+  it("should hide rates and totals from a manager and show them to the owner when reading a draft", async () => {
+    await seedPart();
+    const id = await make();
+    const mgr = await call("get", `${D}/${id}`, await bearer("manager"));
+    const owner = await call("get", `${D}/${id}`, await bearer("admin"));
+    expect(JSON.stringify(mgr.body.data)).not.toMatch(/"rate"|totalBeforeTax/);
+    expect(owner.body.data.totalBeforeTax).toBe(250);
+    expect(owner.body.data.lines[0].rate).toBe(25);
+  });
+
+  it("should return 403 when a storekeeper matches a line", async () => {
+    const res = await call("patch", `${ID}/lines/0`, await bearer("store"), { sku: "P-1" });
+    expect(res.status).toBe(403);
   });
 });

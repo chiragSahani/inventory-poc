@@ -122,9 +122,9 @@ describe("POST /api/invoices/upload", () => {
 describe("review: amounts, suggestions, mismatch flags and the purchase order link", () => {
   async function order(sku: string, qty: number, extra: Record<string, unknown> = {}): Promise<string> {
     const sid = await seedSupplier("Bosch India");
-    const res = await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: sid, lines: [{ sku, qty, rate: 250 }], ...extra });
+    const res = await call("post", "/api/purchase-orders", await bearer("admin"), { supplierId: sid, lines: [{ sku, qty, rate: 250 }], ...extra });
     const id = res.body.data.id as string;
-    await call("post", `/api/purchase-orders/${id}/send`, await bearer("manager"), {});
+    await call("post", `/api/purchase-orders/${id}/send`, await bearer("admin"), {});
     return id;
   }
 
@@ -203,7 +203,7 @@ describe("what a part last cost, for the rate check", () => {
     await Part.create([{ _id: "SP-A", name: "Pad" }, { _id: "SP-B", name: "Filter" }]);
     await StockMove.create({ sku: "SP-A", qty: 10, type: "receive", unit_cost: "200.00" });
     const sid = await seedSupplier("Bosch India");
-    await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: sid, lines: [{ sku: "SP-B", qty: 2, rate: 100 }] });
+    await call("post", "/api/purchase-orders", await bearer("admin"), { supplierId: sid, lines: [{ sku: "SP-B", qty: 2, rate: 100 }] });
     const id = await draft("T-1", "tax");
     const lines = [{ description: "Pad", partId: "SP-A", qty: 1, rate: 300 }, { description: "Filter", partId: "SP-B", qty: 1, rate: 120 }];
     const flags = (await post(`/api/invoices/${id}/check`, { lines })).body.data.flags;
