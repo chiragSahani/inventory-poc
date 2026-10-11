@@ -1,6 +1,7 @@
 import { Suspense, useState, type ReactElement, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INSIGHTS_KEY, acceptSuggestedReorder, partHistoryOptions, type PartInsight } from "../../lib/insights";
+import { canSeeMoney } from "../../lib/auth";
 import { formatDate, formatNumber, formatRupees } from "../../lib/format";
 import { reorderAt, type Part } from "../../lib/parts";
 import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
@@ -43,7 +44,7 @@ export function StockCard({ part, insight }: { part: Part; insight: PartInsight 
         <Fact label="Reserved" value={insight ? formatNumber(insight.reserved) : "—"} hint={insight && insight.reserved > 0 ? "In requests waiting" : undefined} />
         <Fact label="Available" value={insight ? formatNumber(insight.available) : formatNumber(part.onHand)} />
       </dl>
-      {insight?.avgCost ? (
+      {canSeeMoney() && insight?.avgCost && insight.stockValue !== undefined ? (
         <p className="m-0 mt-4 border-t border-(--border-subtle) pt-3 t-body text-(--text-secondary)">
           Worth {formatRupees(insight.stockValue)} at an average cost of {formatRupees(insight.avgCost)}.
         </p>
@@ -222,7 +223,7 @@ export function DetailsCard({ part }: { part: Part }): ReactElement {
     ["Expected life", part.lifeDays == null ? null : `${part.lifeDays} days`],
     ["Criticality", part.criticality],
     ["Tracking", part.tracking ? TRACKING_TEXT[part.tracking] : null],
-    ["Price", part.price == null ? null : formatRupees(part.price)],
+    ["Price", canSeeMoney() && part.price != null ? formatRupees(part.price) : null],
   ];
   const shown = rows.filter((r): r is [string, string | number] => r[1] !== null && r[1] !== undefined && r[1] !== "");
   return (
