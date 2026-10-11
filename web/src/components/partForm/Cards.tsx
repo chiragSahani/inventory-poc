@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { canSeeMoney } from "../../lib/auth";
 import { GST_RATES, NEW_CATEGORY, UNITS, type PartValues } from "../../lib/partEditor";
 import { Select } from "../ui/Select";
 import { TextField } from "../ui/TextField";
@@ -155,8 +156,8 @@ export function SuppliersCard({ form, vendors }: { form: FormApi; vendors: { id:
         options={vendors.map((v) => ({ value: v.id, label: v.name }))}
       />
       <Text form={form} name="supplierPartNo" label="Supplier part number" mono />
-      <div className="grid gap-4 min-[600px]:grid-cols-3">
-        <Text form={form} name="price" label="Last cost (₹)" inputMode="decimal" />
+      <div className={`grid gap-4 ${canSeeMoney() ? "min-[600px]:grid-cols-3" : "min-[600px]:grid-cols-2"}`}>
+        {canSeeMoney() ? <Text form={form} name="price" label="Last cost (₹)" inputMode="decimal" /> : null}
         <Text form={form} name="leadDays" label="Lead time (days)" inputMode="numeric" />
         <Text form={form} name="moq" label="Smallest order" inputMode="numeric" />
       </div>
