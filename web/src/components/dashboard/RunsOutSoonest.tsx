@@ -33,7 +33,11 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
       busy={!rows}
       limit={5}
       alert={add.isError ? <Alert message={add.error.message} /> : undefined}
-      emptyText={rows && rows.length === 0 ? "Nothing is running down. Usage figures appear once parts have been issued." : undefined}
+      emptyText={
+        rows && rows.length === 0
+          ? "Nothing is running down. Usage figures appear once parts have been issued."
+          : undefined
+      }
     >
       {rows
         ? rows.map((r) => (
@@ -45,8 +49,13 @@ export function RunsOutSoonest({ rows }: RunsOutSoonestProps): ReactElement {
                 </p>
               </div>
               <div className="flex items-center gap-2 t-body">
-                {r.daysOfCover <= r.leadTimeDays ? <Badge tone="warning" icon="alert">Before a delivery</Badge> : null}
-                <span>
+                {r.daysOfCover <= r.leadTimeDays ? (
+                  <Badge tone="warning" icon="alert">
+                    Before a delivery
+                  </Badge>
+                ) : null}
+                {/* Fixed width so "Runs out in" lines up from row to row whatever the badge and value. */}
+                <span className="flex w-32 shrink-0 flex-col items-start">
                   Runs out in <CoverNote days={r.daysOfCover} reason={r.reason} />
                 </span>
               </div>
