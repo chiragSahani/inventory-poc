@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { queryClient } from "./queryClient";
 
 export type Role = "admin" | "manager" | "store" | "mechanic" | "supplier";
 
@@ -68,6 +69,8 @@ export function startSession(session: Session): void {
 
 export function endSession(): void {
   accessToken = null;
+  // The next person on a shared device must not see the last user's cached data, money included.
+  queryClient.clear();
   setState({ status: "signedOut" });
 }
 
@@ -81,6 +84,11 @@ export function resetAuth(): void {
 export function homeFor(): string {
   const manages = state.status === "signedIn" && (state.user.role === "admin" || state.user.role === "manager");
   return manages ? "/dashboard" : "/scan";
+}
+
+// Only the Owner sees prices, costs and totals; the server leaves them out for everyone else.
+export function canSeeMoney(): boolean {
+  return state.status === "signedIn" && state.user.role === "admin";
 }
 
 // Concurrent 401s share one refresh request.
