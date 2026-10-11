@@ -6,9 +6,9 @@ import { PartAlias } from "../models/PartAlias.js";
 import { PurchaseOrder } from "../models/PurchaseOrder.js";
 import { Supplier } from "../models/Supplier.js";
 import { findInvoice, hasOtherWithNumber, listPartOptions } from "../repositories/invoice.repository.js";
-import { partCost } from "./stock.service.js";
+import { partCosts } from "./stock.service.js";
 import { findPartsByIds } from "../repositories/part.repository.js";
-import { findPoById } from "../repositories/purchase-order.repository.js";
+import { findPoById, latestRateBySkus } from "../repositories/purchase-order.repository.js";
 import type { InvoiceLineDto, InvoiceLineView, OpenOrderRef } from "../types/invoice.types.js";
 import { AppError } from "../util/app-error.js";
 import { escapeRegex } from "../util/regex.util.js";
@@ -107,15 +107,14 @@ export async function lastCosts(parts: { _id: unknown; price?: { toString(): str
     if (p.price) out.set(String(p._id), Number(p.price.toString()));
     else missing.push(String(p._id));
   }
+  const avgs = missing.length > 0 ? await partCosts(missing) : new Map<string, number>();
+  const unpriced = missing.filter((sku) => !avgs.has(sku));
+  const rates = await latestRateBySkus(unpriced);
   for (const sku of missing) {
-    const avg = await partCost(sku);
-    if (avg !== null) {
-      out.set(sku, avg);
-      continue;
-    }
-    const po = await PurchaseOrder.findOne({ lines: { $elemMatch: { sku, rate: { $gt: 0 } } } }, { lines: 1 }).sort({ created_at: -1 }).lean<{ lines: { sku: string; rate?: number }[] }>();
-    const rate = po?.lines.find((l) => l.sku === sku)?.rate;
-    if (rate) out.set(sku, rate);
+    const avg = avgs.get(sku);
+    const rate = rates.get(sku);
+    if (avg !== undefined) out.set(sku, avg);
+    else if (rate) out.set(sku, rate);
   }
   return out;
 }
