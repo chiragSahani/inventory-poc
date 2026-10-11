@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canSeeMoney } from "./auth";
 import type { CreatePartBody, Criticality, GstRate, Part, Tracking, Unit, UpdatePartBody } from "./parts";
 
 export const NEW_CATEGORY = "__new__";
@@ -162,7 +163,7 @@ function parse(v: PartValues): Fields {
     imageIds: v.imageIds.length > 0 ? v.imageIds : undefined,
     supplierId: str(v.supplierId),
     supplierPartNo: str(v.supplierPartNo),
-    price: num(v.price),
+    price: canSeeMoney() ? num(v.price) : undefined,
     leadDays: num(v.leadDays),
     moq: num(v.moq),
   };

@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { startSession } from "./auth";
 import {
   changedBody,
   clearDraft,
@@ -40,6 +41,15 @@ describe("validate", () => {
 });
 
 describe("request bodies", () => {
+  beforeEach(() => {
+    startSession({ accessToken: "t", user: { id: "u1", name: "Asha", role: "admin" } });
+  });
+
+  it("should not send a price when a manager saves a part", () => {
+    startSession({ accessToken: "t", user: { id: "u1", name: "Asha", role: "manager" } });
+    expect(createBody(filled({ price: "125.50" }), "SP-0001")).not.toHaveProperty("price");
+  });
+
   it("should send numbers as numbers, leave out blanks and send the code only when it was changed", () => {
     const body = createBody(filled({ minStock: "6", gstRate: "18", price: "125.50", brand: " Bosch ", openingStock: "4" }), "SP-0001");
     expect(body).toMatchObject({ name: "Brake pad", minStock: 6, gstRate: 18, price: 125.5, brand: "Bosch", openingStock: 4, unit: "pcs" });
