@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../lib/auth";
 import { invalidateStock } from "../lib/invalidate";
 import { partOptionsQuery } from "../lib/invoices";
 import { emptyPo, hasErrors, newLine, poBody, validatePo, valuesFromPo, type PoValues } from "../lib/poEditor";
@@ -24,12 +25,16 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
   const navigate = useNavigate();
   const toast = useToast();
   const client = useQueryClient();
-  const vendors = (useQuery(vendorsOptions()).data?.items ?? []).filter((v) => !v.blacklisted);
+  const auth = useAuth();
+  const role = auth.status === "signedIn" ? auth.user.role : null;
+  // The store never picks a vendor, and only the owner fills one in on a store's draft.
+  const pickVendor = role === "admin" || (role === "manager" && (!po || po.supplierId !== null));
+  const vendors = (useQuery({ ...vendorsOptions(), enabled: pickVendor }).data?.items ?? []).filter((v) => !v.blacklisted);
   const parts = useQuery(partOptionsQuery()).data?.items ?? [];
-  const [baseline] = useState<PoValues>(() => (po ? valuesFromPo(po) : emptyPo(supplier)));
+  const [baseline] = useState<PoValues>(() => (po ? valuesFromPo(po) : emptyPo(pickVendor ? supplier : undefined)));
   const [values, setValues] = useState<PoValues>(baseline);
   const [submitted, setSubmitted] = useState(false);
-  const errors = validatePo(values);
+  const errors = validatePo(values, pickVendor);
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
   const guard = useUnsavedGuard(dirty);
   const back = po ? `/purchase-orders/${encodeURIComponent(po.id)}` : "/purchase-orders";
@@ -56,7 +61,9 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
         {po ? po.id : "Purchase orders"}
       </Link>
       <h1 className="m-0 mt-2 t-h1 text-(--text-primary)">{po ? `Edit ${po.id}` : "New purchase order"}</h1>
-      <p className="m-0 mt-1 t-small text-(--text-secondary)">It is saved as a draft. Mark it as sent after you have sent it to the vendor.</p>
+      <p className="m-0 mt-1 t-small text-(--text-secondary)">
+        {pickVendor ? "It is saved as a draft. Mark it as sent after you have sent it to the vendor." : "It is saved as a draft. The owner picks the vendor and sends it."}
+      </p>
 
       <form noValidate onSubmit={submit} className="mt-6 grid max-w-4xl gap-4">
         <Card as="section" aria-labelledby="po-details" className="p-5">
@@ -64,14 +71,16 @@ function Form({ po, supplier }: { po?: PurchaseOrder; supplier?: string }): Reac
             Details
           </h2>
           <div className="mt-4 grid gap-4 min-[700px]:grid-cols-2">
-            <Select
-              label="Vendor"
-              value={values.supplierId}
-              placeholder="Pick a vendor"
-              error={submitted ? errors.supplierId : undefined}
-              options={vendors.map((v) => ({ value: v.id, label: v.name }))}
-              onChange={(supplierId) => setValues((v) => ({ ...v, supplierId }))}
-            />
+            {pickVendor ? (
+              <Select
+                label="Vendor"
+                value={values.supplierId}
+                placeholder="Pick a vendor"
+                error={submitted ? errors.supplierId : undefined}
+                options={vendors.map((v) => ({ value: v.id, label: v.name }))}
+                onChange={(supplierId) => setValues((v) => ({ ...v, supplierId }))}
+              />
+            ) : null}
             <DateField label="Expected delivery date" value={values.expectedOn} onChange={(expectedOn) => setValues((v) => ({ ...v, expectedOn }))} hint="Optional. The vendor's usual lead time is used when it is sent." />
           </div>
           <div className="mt-4">

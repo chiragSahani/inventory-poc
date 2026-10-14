@@ -19,18 +19,16 @@ import { createCountSchema, recordCountSchema } from "../validators/stock-count.
 
 export const stockCountsRouter = Router();
 
-const staff = requireRole("admin", "manager");
-const counters = requireRole("admin", "manager", "store");
+// Counting stock by hand is the owner's job only.
+stockCountsRouter.use(requireAuth, requireRole("admin"));
 
-stockCountsRouter.use(requireAuth);
-
-stockCountsRouter.get("/", counters, listCountsController);
-stockCountsRouter.get("/summary", staff, countSummaryController);
-stockCountsRouter.post("/", staff, validate(createCountSchema, "body"), createCountController);
-stockCountsRouter.get("/:id", counters, getCountController);
-stockCountsRouter.get("/:id/export.csv", staff, exportCountController);
-stockCountsRouter.put("/:id/lines/:sku", counters, validate(recordCountSchema, "body"), recordCountController);
-stockCountsRouter.post("/:id/finish", counters, validate(emptyBodySchema, "body"), finishCountController);
-stockCountsRouter.post("/:id/reopen", staff, validate(emptyBodySchema, "body"), reopenCountController);
-stockCountsRouter.post("/:id/cancel", staff, validate(emptyBodySchema, "body"), cancelCountController);
-stockCountsRouter.post("/:id/approve", staff, validate(emptyBodySchema, "body"), approveCountController);
+stockCountsRouter.get("/", listCountsController);
+stockCountsRouter.get("/summary", countSummaryController);
+stockCountsRouter.post("/", validate(createCountSchema, "body"), createCountController);
+stockCountsRouter.get("/:id", getCountController);
+stockCountsRouter.get("/:id/export.csv", exportCountController);
+stockCountsRouter.put("/:id/lines/:sku", validate(recordCountSchema, "body"), recordCountController);
+stockCountsRouter.post("/:id/finish", validate(emptyBodySchema, "body"), finishCountController);
+stockCountsRouter.post("/:id/reopen", validate(emptyBodySchema, "body"), reopenCountController);
+stockCountsRouter.post("/:id/cancel", validate(emptyBodySchema, "body"), cancelCountController);
+stockCountsRouter.post("/:id/approve", validate(emptyBodySchema, "body"), approveCountController);

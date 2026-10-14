@@ -25,8 +25,8 @@ async function seedStock(): Promise<void> {
 }
 
 describe("customers CRUD", () => {
-  it("should let the store create a customer when it adds one from the Scan screen", async () => {
-    const res = await call("post", "/api/customers", "store", { name: " Rahul Motors ", phone: "98765" });
+  it("should let the owner create a customer", async () => {
+    const res = await call("post", "/api/customers", "admin", { name: " Rahul Motors ", phone: "98765" });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ name: "Rahul Motors", phone: "98765" });
     expect(typeof res.body.data.createdAt).toBe("string");
@@ -35,7 +35,7 @@ describe("customers CRUD", () => {
 
   it("should return 409 CUSTOMER_EXISTS when the name repeats in another case", async () => {
     await call("post", "/api/customers", "admin", { name: "Rahul Motors" });
-    const res = await call("post", "/api/customers", "manager", { name: "rahul MOTORS" });
+    const res = await call("post", "/api/customers", "admin", { name: "rahul MOTORS" });
     expect(res.status).toBe(409);
     expect(res.body.error).toEqual({ code: "CUSTOMER_EXISTS", message: "A customer with this name already exists." });
   });
@@ -59,6 +59,7 @@ describe("customers CRUD", () => {
     const all = await call("get", "/api/customers?limit=1", "store");
     expect(all.body.data).toMatchObject({ total: 2, page: 1, limit: 1 });
     expect(all.body.data.items.map((c: { name: string }) => c.name)).toEqual(["Alpha (Pvt) Ltd"]);
+    expect(all.body.data.items[0]).not.toHaveProperty("phone");
     const byName = await call("get", "/api/customers?q=beta", "manager");
     expect(byName.body.data.items).toHaveLength(1);
     const byPhone = await call("get", "/api/customers?q=222", "admin");
@@ -68,26 +69,30 @@ describe("customers CRUD", () => {
 
   it("should read one customer and return 404 for an unknown or deleted id", async () => {
     const id = await seedCustomer("Solo");
-    expect((await call("get", `/api/customers/${id}`, "store")).body.data.name).toBe("Solo");
-    expect((await call("get", `/api/customers/${uid()}`, "store")).status).toBe(404);
-    expect((await call("get", "/api/customers/nope", "store")).status).toBe(404);
+    expect((await call("get", `/api/customers/${id}`, "manager")).body.data.name).toBe("Solo");
+    expect((await call("get", `/api/customers/${uid()}`, "manager")).status).toBe(404);
+    expect((await call("get", "/api/customers/nope", "manager")).status).toBe(404);
     await call("delete", `/api/customers/${id}`, "admin");
-    expect((await call("get", `/api/customers/${id}`, "store")).status).toBe(404);
+    expect((await call("get", `/api/customers/${id}`, "manager")).status).toBe(404);
   });
 
-  it("should let a manager update a customer and return 409 when the new name is taken", async () => {
+  it("should let the owner update a customer and return 409 when the new name is taken", async () => {
     const id = await seedCustomer("First");
     await seedCustomer("Second");
-    const ok = await call("patch", `/api/customers/${id}`, "manager", { notes: "Pays on 30 days" });
+    const ok = await call("patch", `/api/customers/${id}`, "admin", { notes: "Pays on 30 days" });
     expect(ok.body.data).toMatchObject({ name: "First", notes: "Pays on 30 days" });
     const dup = await call("patch", `/api/customers/${id}`, "admin", { name: "second" });
     expect(dup.status).toBe(409);
     expect((await call("patch", `/api/customers/${id}`, "admin", {})).status).toBe(400);
   });
 
-  it("should return 403 when the store updates or deletes, and when a mechanic reads", async () => {
+  it("should return 403 when anyone but the owner adds, updates or deletes, and when the store opens one", async () => {
     const id = await seedCustomer("Locked");
-    expect((await call("patch", `/api/customers/${id}`, "store", { name: "X" })).status).toBe(403);
+    for (const role of ["manager", "store"] as const) {
+      expect((await call("post", "/api/customers", role, { name: "New" })).status).toBe(403);
+      expect((await call("patch", `/api/customers/${id}`, role, { name: "X" })).status).toBe(403);
+    }
+    expect((await call("get", `/api/customers/${id}`, "store")).status).toBe(403);
     expect((await call("delete", `/api/customers/${id}`, "manager")).status).toBe(403);
     expect((await call("get", "/api/customers", "mechanic")).status).toBe(403);
     expect((await call("post", "/api/customers", "supplier", { name: "Y" })).status).toBe(403);

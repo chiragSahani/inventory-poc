@@ -59,7 +59,7 @@ export async function reservedQty(sku: string): Promise<number> {
 export interface PurchaseRow {
   _id: string;
   stage: string;
-  supplier_id: { toString(): string };
+  supplier_id?: { toString(): string };
   lines: { sku: string; qty: number }[];
   ordered_at?: Date;
   received_at?: Date;
@@ -69,7 +69,7 @@ export interface PurchaseRow {
 
 export async function purchasesForSku(sku: string): Promise<{ orders: PurchaseRow[]; suppliers: Map<string, string> }> {
   const orders = await PurchaseOrder.find({ "lines.sku": sku }).sort({ created_at: -1 }).limit(50).lean<PurchaseRow[]>();
-  const ids = [...new Set(orders.map((o) => o.supplier_id.toString()))];
+  const ids = [...new Set(orders.flatMap((o) => (o.supplier_id ? [o.supplier_id.toString()] : [])))];
   const suppliers = await Supplier.find({ _id: { $in: ids } }, { name: 1 }).lean<{ _id: { toString(): string }; name: string }[]>();
   return { orders, suppliers: new Map(suppliers.map((s) => [s._id.toString(), s.name])) };
 }

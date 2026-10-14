@@ -131,7 +131,10 @@ function CustomerPick({ party }: { party: Party }): ReactElement {
         onChange={party.onCustomer}
         placeholder="Choose a customer"
         required
-        options={[...party.customers.map((c) => ({ value: c.id, label: c.name })), { value: NEW_CUSTOMER, label: "Add a new customer" }]}
+        options={[
+          ...party.customers.map((c) => ({ value: c.id, label: c.name })),
+          ...(party.canAddCustomer ? [{ value: NEW_CUSTOMER, label: "Add a new customer" }] : []),
+        ]}
       />
       {party.customerId === NEW_CUSTOMER ? (
         <>

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "../test/server";
@@ -47,11 +47,17 @@ describe("vendor page", () => {
     expect(screen.getByRole("button", { name: "New purchase order" })).toBeInTheDocument();
   });
 
-  it("should leave the order button to managers, and say nothing about numbers it doesn't have", async () => {
-    await open("store", { ...overview, stats: { openOrders: 0, avgLeadDays: null, onTimePct: null, spendThisYear: 0 }, parts: [], orders: [], invoices: [] });
-    expect(screen.queryByRole("button", { name: "New purchase order" })).not.toBeInTheDocument();
+  it("should say nothing about numbers it doesn't have", async () => {
+    await open("manager", { ...overview, stats: { openOrders: 0, avgLeadDays: null, onTimePct: null, spendThisYear: 0 }, parts: [], orders: [], invoices: [] });
     expect(screen.getByText("No orders yet.")).toBeInTheDocument();
     expect(screen.getByText("No parts are linked to this vendor yet.")).toBeInTheDocument();
+  });
+
+  it("should not be open to the store", async () => {
+    server.use(http.get("/api/suppliers/v1/overview", () => ok(overview)));
+    signIn("store");
+    renderApp("/vendors/v1");
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Bosch India" })).not.toBeInTheDocument());
   });
 
   it("should say when the vendor can't be found", async () => {

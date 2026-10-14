@@ -79,7 +79,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/reports"
               element={
-                <RequireRole roles={["admin", "manager"]}>
+                <RequireRole roles={["admin"]}>
                   <ReportsPage />
                 </RequireRole>
               }
@@ -87,7 +87,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/reports/:id"
               element={
-                <RequireRole roles={["admin", "manager"]}>
+                <RequireRole roles={["admin"]}>
                   <ReportPage />
                 </RequireRole>
               }
@@ -131,7 +131,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/purchase-orders/new"
               element={
-                <RequireRole roles={["admin", "manager"]}>
+                <RequireRole roles={["admin", "manager", "store"]}>
                   <PurchaseOrderFormPage mode="add" />
                 </RequireRole>
               }
@@ -155,7 +155,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/stock-counts"
               element={
-                <RequireRole roles={["admin", "manager", "store"]}>
+                <RequireRole roles={["admin"]}>
                   <StockCountsPage />
                 </RequireRole>
               }
@@ -163,7 +163,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/stock-counts/:id"
               element={
-                <RequireRole roles={["admin", "manager", "store"]}>
+                <RequireRole roles={["admin"]}>
                   <StockCountPage />
                 </RequireRole>
               }
@@ -171,7 +171,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/vendors/:id"
               element={
-                <RequireRole roles={["admin", "manager", "store"]}>
+                <RequireRole roles={["admin", "manager"]}>
                   <VendorPage />
                 </RequireRole>
               }
@@ -179,7 +179,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/vendors"
               element={
-                <RequireRole roles={["admin", "manager", "store"]}>
+                <RequireRole roles={["admin", "manager"]}>
                   <VendorsPage />
                 </RequireRole>
               }
@@ -187,7 +187,7 @@ export function AppRoutes(): ReactElement {
             <Route
               path="/customers"
               element={
-                <RequireRole roles={["admin", "manager", "store"]}>
+                <RequireRole roles={["admin", "manager"]}>
                   <CustomersPage />
                 </RequireRole>
               }

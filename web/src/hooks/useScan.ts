@@ -75,7 +75,8 @@ export function useScan() {
   }, [customerList, added]);
   const vendors = useMemo(() => (vendorList?.items ?? []).filter((v) => !v.blacklisted), [vendorList]);
   // A remembered choice only counts while it is still in the list.
-  const customerId = customerPick === NEW_CUSTOMER || customers.some((c) => c.id === customerPick) ? customerPick : "";
+  const canAddCustomer = role === "admin";
+  const customerId = (canAddCustomer && customerPick === NEW_CUSTOMER) || customers.some((c) => c.id === customerPick) ? customerPick : "";
   const vendorId = vendors.some((v) => v.id === vendorPick) ? vendorPick : "";
   const part: ScanPart | null = lookup.kind === "result" ? lookup.part : null;
   const { announce, clearError } = session;
@@ -203,6 +204,7 @@ export function useScan() {
     onNewName: setNewName,
     newPhone,
     onNewPhone: setNewPhone,
+    canAddCustomer,
     vendors,
     vendorId,
     onVendor: (id: string): void => {

@@ -31,20 +31,20 @@ export const navGroups: NavGroup[] = [
     label: "Inventory",
     items: [
       { to: "/parts", label: "Parts", icon: "parts" },
-      { to: "/stock-counts", label: "Stock count", icon: "count", roles: ["admin", "manager", "store"] },
+      { to: "/stock-counts", label: "Stock count", icon: "count", roles: ["admin"] },
       { to: "/low-stock", label: "Low stock", icon: "lowStock", roles: ["admin", "manager", "store"], countWord: "low" },
     ],
   },
-  { label: "Sales", items: [{ to: "/customers", label: "Customers", icon: "customers", roles: ["admin", "manager", "store"] }] },
+  { label: "Sales", items: [{ to: "/customers", label: "Customers", icon: "customers", roles: ["admin", "manager"] }] },
   {
     label: "Purchasing",
     items: [
       { to: "/purchase-orders", label: "Purchase orders", icon: "orders", roles: ["admin", "manager", "store"] },
-      { to: "/vendors", label: "Vendors", icon: "vendors", roles: ["admin", "manager", "store"] },
+      { to: "/vendors", label: "Vendors", icon: "vendors", roles: ["admin", "manager"] },
       { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"], countWord: "to review" },
     ],
   },
-  { label: "Insight", items: [{ to: "/reports", label: "Reports", icon: "chart", roles: ["admin", "manager"] }] },
+  { label: "Insight", items: [{ to: "/reports", label: "Reports", icon: "chart", roles: ["admin"] }] },
   { label: "Admin", items: [{ to: "/users", label: "Users", icon: "users", roles: ["admin"] }] },
 ];
 

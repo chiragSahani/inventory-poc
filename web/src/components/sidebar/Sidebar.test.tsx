@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -106,9 +106,19 @@ describe("sidebar", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("should list Customers in a Sales group between Inventory and Purchasing for the store", () => {
+  it("should leave customers, vendors, stock count and reports out for the store, and stock count and reports for a manager", () => {
     setWide(true);
     open("store");
+    for (const name of ["Customers", "Vendors", "Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    cleanup();
+    open("manager");
+    for (const name of ["Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Vendors" })).toBeInTheDocument();
+  });
+
+  it("should list Customers in a Sales group between Inventory and Purchasing for a manager", () => {
+    setWide(true);
+    open("manager");
     const labels = screen.getAllByText(/^(Inventory|Sales|Purchasing)$/).map((n) => n.textContent);
     expect(labels).toEqual(["Inventory", "Sales", "Purchasing"]);
     const sales = screen.getByRole("list", { name: "Sales" });

@@ -25,7 +25,9 @@ export async function createCustomerController(req: Request, res: Response, next
 export async function listCustomersController(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const data = await listCustomers(res.locals.validated as ListCustomersQuery);
-    sendOk(res, data, { page: data.page, limit: data.limit, total: data.total });
+    // The store only picks a customer while scanning; it gets names, not contact details.
+    const items = req.user?.role === "store" ? data.items.map(({ id, name, createdAt }) => ({ id, name, createdAt })) : data.items;
+    sendOk(res, { ...data, items }, { page: data.page, limit: data.limit, total: data.total });
   } catch (err) {
     next(err);
   }

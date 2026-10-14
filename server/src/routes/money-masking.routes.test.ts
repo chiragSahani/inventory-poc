@@ -70,14 +70,6 @@ const READS: string[] = [
 const REPORTS = ["consumption", "dead-slow", "reorder", "abc", "suppliers", "count-variances", "movements"];
 const fill = (path: string): string => path.replace(":po", poId).replace(":draft", draftId).replace(":sid", sid);
 
-interface Table {
-  columns: { key: string; type: string }[];
-  rows: Record<string, unknown>[];
-  totals?: Record<string, unknown>;
-  facts: { type: string }[];
-  chart?: { unit: string };
-}
-
 describe("money masking on reads", () => {
   const moneyPaths = READS.filter((p) => !["/api/parts/SP-1/moves", "/api/low-stock", "/api/invoices/part-options"].includes(p));
 
@@ -97,14 +89,13 @@ describe("money masking on reads", () => {
     },
   );
 
-  it.each(REPORTS)("should leave money columns, facts and charts out of the %s report for a manager but keep them for the owner", async (id) => {
-    const owner = (await as("admin", `/api/reports/${id}`)).body.data as Table;
-    const mgr = (await as("manager", `/api/reports/${id}`)).body.data as Table;
-        expect(mgr.columns.filter((c) => c.type === "money")).toEqual([]);
-    expect(mgr.facts.filter((f) => f.type === "money")).toEqual([]);
-    expect(mgr.chart?.unit).not.toBe("money");
-    const dropped = owner.columns.filter((c) => c.type === "money").map((c) => c.key);
-    for (const row of [...mgr.rows, ...(mgr.totals ? [mgr.totals] : [])]) for (const k of dropped) expect(row).not.toHaveProperty(k);
+  it.each([...REPORTS, "valuation", "purchases"])("should keep the %s report for the owner only", async (id) => {
+    expect((await as("admin", `/api/reports/${id}`)).status).toBe(200);
+    for (const role of ["manager", "store"] as const) {
+      expect((await as(role, `/api/reports/${id}`)).status).toBe(403);
+      expect((await call("get", `/api/reports/${id}/export?format=csv`, await bearer(role))).status).toBe(403);
+    }
+    expect((await as("manager", "/api/reports")).status).toBe(403);
   });
 
   it("should keep percentages and quantities that are not money", async () => {
@@ -132,30 +123,6 @@ describe("money masking on reads", () => {
 });
 
 describe("money in files", () => {
-  it("should leave the value column out of the stock count CSV for a manager", async () => {
-    const mk = await call("post", "/api/stock-counts", await bearer("manager"), { scope: { type: "category", value: "Brakes" } });
-    const id = mk.body.data.id as string;
-    const admin = await call("get", `/api/stock-counts/${id}/export.csv`, await bearer("admin"));
-    const manager = await call("get", `/api/stock-counts/${id}/export.csv`, await bearer("manager"));
-    expect(admin.text.split("\r\n")[0]).toContain("Value of difference");
-    expect(manager.text.split("\r\n")[0]).toBe("Code,Part,Rack,Bin,Expected,Counted,Difference");
-  });
-
-  it("should give a manager the movements export without a unit cost column", async () => {
-    const res = await call("get", "/api/reports/movements/export?format=csv", await bearer("manager"));
-    expect(res.status).toBe(200);
-    expect(res.text).not.toMatch(/Unit cost/);
-  });
-
-  it.each(["valuation", "purchases"])("should return 403 on the %s report for a manager and hide it from the list", async (id) => {
-    expect((await as("manager", `/api/reports/${id}`)).status).toBe(403);
-    expect((await call("get", `/api/reports/${id}/export?format=csv`, await bearer("manager"))).status).toBe(403);
-    expect((await as("admin", `/api/reports/${id}`)).status).toBe(200);
-    const ids = (id: Role) => as(id, "/api/reports").then((r) => (r.body.data as { id: string }[]).map((x) => x.id));
-    expect(await ids("manager")).not.toContain(id);
-    expect(await ids("admin")).toContain(id);
-  });
-
   it.each(["manager", "store"] as const)("should return 403 on the PO share for %s", async (role) => {
     expect((await as(role, `/api/purchase-orders/${poId}/share?format=text`)).status).toBe(403);
   });
@@ -186,7 +153,7 @@ describe("money on writes", () => {
   });
 
   it("should drop the rate a storekeeper sends on a new purchase order", async () => {
-    const res = await call("post", "/api/purchase-orders", await bearer("store"), { supplierId: sid, lines: [{ sku: "SP-1", qty: 1, rate: 5 }] });
+    const res = await call("post", "/api/purchase-orders", await bearer("store"), { lines: [{ sku: "SP-1", qty: 1, rate: 5 }] });
     expect(res.status).toBe(201);
     const stored = await PurchaseOrder.findById(res.body.data.id).lean();
     expect(stored?.lines[0].rate).toBeUndefined();

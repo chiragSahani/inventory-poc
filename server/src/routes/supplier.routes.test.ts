@@ -12,16 +12,16 @@ const ID = "/api/suppliers/" + "a".repeat(24);
 
 describe("role matrix", () => {
   roleMatrix([
-    ["post", "/api/suppliers", ["admin", "manager"]],
+    ["post", "/api/suppliers", ["admin"]],
     ["get", "/api/suppliers", ["admin", "manager", "store"]],
-    ["get", ID, ["admin", "manager", "store"]],
-    ["patch", ID, ["admin", "manager"]],
+    ["get", ID, ["admin", "manager"]],
+    ["patch", ID, ["admin"]],
   ]);
 });
 
 describe("POST /api/suppliers", () => {
-  it("should return 201 with a clean DTO when a manager creates a supplier", async () => {
-    const res = await call("post", "/api/suppliers", await bearer("manager"), {
+  it("should return 201 with a clean DTO when the owner creates a supplier", async () => {
+    const res = await call("post", "/api/suppliers", await bearer("admin"), {
       name: " Acme ",
       waPhone: "+91 98765 43210",
       gstin: "27abcde1234f1z5",
@@ -78,6 +78,7 @@ describe("GET /api/suppliers", () => {
       "Alpha",
     ]);
     expect(res.body.meta).toEqual({ page: 1, limit: 1, total: 2 });
+    expect(Object.keys(res.body.data[0]).sort()).toEqual(["blacklisted", "id", "name"]);
     expectClean(res.body);
   });
 
@@ -86,7 +87,7 @@ describe("GET /api/suppliers", () => {
     const res = await call(
       "get",
       `/api/suppliers/${id}`,
-      await bearer("store"),
+      await bearer("manager"),
     );
     expect(res.status).toBe(200);
     expect(res.body.data.id).toBe(id);
@@ -107,7 +108,7 @@ describe("PATCH /api/suppliers/:id", () => {
     const res = await call(
       "patch",
       `/api/suppliers/${id}`,
-      await bearer("manager"),
+      await bearer("admin"),
       { leadDays: 3 },
     );
     expect(res.status).toBe(200);

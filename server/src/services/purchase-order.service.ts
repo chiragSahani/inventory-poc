@@ -187,7 +187,7 @@ function classifyMiss(action: PoAction, po: PoHydrated): PoActionResult {
 async function leadDaysFor(
   po: PoHydrated,
 ): Promise<{ name: string; days: number }> {
-  const supplier = await findSupplierById(po.supplier_id.toString());
+  const supplier = po.supplier_id ? await findSupplierById(po.supplier_id.toString()) : null;
   return {
     name: supplier?.name ?? "the supplier",
     days: supplier?.lead_days ?? DEFAULT_LEAD_DAYS,
@@ -245,6 +245,7 @@ async function applyTransition(input: PoActionInput): Promise<PoActionResult> {
       404,
       `Purchase order ${input.id} not found.`,
     );
+  if (input.action === "approve" && !current.supplier_id) throw conflict("Pick the vendor before sending this order.");
   const { expectedOn, supplierName } = await resolveExpected(input, current);
   const { cond, set } = buildTransition(input, expectedOn);
   const updated = await updatePoIf(input.id, scope, cond, set);

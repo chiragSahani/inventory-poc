@@ -17,17 +17,20 @@ import {
 
 export const customersRouter = Router();
 
+// Only the owner adds or changes customers. The store sees names only, for the scanner's picker.
 const readers = requireRole("admin", "manager", "store");
+const staff = requireRole("admin", "manager");
+const owner = requireRole("admin");
 
 customersRouter.use(requireAuth);
 
 customersRouter.get("/", readers, validate(listCustomersQuerySchema, "query"), listCustomersController);
-customersRouter.post("/", readers, validate(createCustomerSchema, "body"), createCustomerController);
-customersRouter.get("/:id", readers, getCustomerController);
+customersRouter.post("/", owner, validate(createCustomerSchema, "body"), createCustomerController);
+customersRouter.get("/:id", staff, getCustomerController);
 customersRouter.patch(
   "/:id",
-  requireRole("admin", "manager"),
+  owner,
   validate(updateCustomerSchema, "body"),
   updateCustomerController,
 );
-customersRouter.delete("/:id", requireRole("admin"), deleteCustomerController);
+customersRouter.delete("/:id", owner, deleteCustomerController);

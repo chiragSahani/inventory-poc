@@ -35,9 +35,11 @@ async function seed(): Promise<{ supplier: string }> {
 }
 
 describe("reports access", () => {
-  it("should list the reports for the owner and managers only", async () => {
+  it("should list the reports for the owner only", async () => {
     expect((await call("get", "/api/reports")).status).toBe(401);
     expect((await get("/api/reports", "store")).status).toBe(403);
+    expect((await get("/api/reports", "manager")).status).toBe(403);
+    expect((await get("/api/reports/consumption", "manager")).status).toBe(403);
     const res = await get("/api/reports", "admin");
     expect(res.status).toBe(200);
     expect(res.body.data.map((r: { id: string }) => r.id)).toContain("valuation");
@@ -196,7 +198,7 @@ describe("export", () => {
 
   it("should give a PDF, and refuse a format that doesn't exist", async () => {
     await seed();
-    const res = await call("get", `/api/reports/consumption/export?format=pdf&${RECENT}`, await bearer("manager")).buffer(true).parse((r, cb) => {
+    const res = await call("get", `/api/reports/consumption/export?format=pdf&${RECENT}`, await bearer("admin")).buffer(true).parse((r, cb) => {
       const parts: Buffer[] = [];
       r.on("data", (c: Buffer) => parts.push(c));
       r.on("end", () => cb(null, Buffer.concat(parts)));

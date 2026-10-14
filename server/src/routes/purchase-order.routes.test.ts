@@ -27,12 +27,12 @@ describe("role matrix", () => {
   ]);
 });
 
-async function newPo(supplierId: string, role = "store"): Promise<string> {
+async function newPo(supplierId: string, role = "manager"): Promise<string> {
   await seedPart();
   const res = await call(
     "post",
     "/api/purchase-orders",
-    await bearer(role as "store"),
+    await bearer(role as "manager"),
     { supplierId, lines: [{ sku: "P-1", qty: 2 }] },
   );
   return res.body.data.id as string;
@@ -50,7 +50,7 @@ async function orderedPo(): Promise<{ id: string; sup: string }> {
 }
 
 describe("POST /api/purchase-orders", () => {
-  it.each(buyers)(
+  it.each(["admin", "manager"] as const)(
     "should return 201 draft when %s creates a PO",
     async (role) => {
       const sid = await seedSupplier();

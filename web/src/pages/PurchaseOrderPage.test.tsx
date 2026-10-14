@@ -28,6 +28,14 @@ describe("purchase order page", () => {
     expect(screen.getByRole("link", { name: "Bosch India" })).toHaveAttribute("href", "/vendors/v1");
   });
 
+  it("should hold back Mark sent and the vendor link until the owner picks a vendor", async () => {
+    await open(order({ id: "PO-003", status: "draft", supplierId: null, supplierName: "No vendor yet" }));
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark sent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "No vendor yet" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("No vendor yet").length).toBeGreaterThan(0);
+  });
+
   it("should give a draft Edit and Mark sent, and send it with the date that was picked", async () => {
     let sent: unknown = null;
     server.use(

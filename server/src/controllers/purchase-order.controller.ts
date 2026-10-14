@@ -28,12 +28,14 @@ export async function createPurchaseOrderController(
     const body = maskFor(
       req.user?.role,
       res.locals.validated as {
-        supplierId: string;
+        supplierId?: string;
         lines: PoLine[];
         expectedOn?: string;
         notes?: string;
       },
     );
+    if (req.user?.role === "store" && body.supplierId)
+      throw new AppError("FORBIDDEN", 403, "The owner picks the vendor for this order.");
     const po = await createDraft(body, currentUser(req).sub);
     sendOk(res, po, null, 201);
   } catch (err) {

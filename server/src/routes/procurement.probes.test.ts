@@ -218,7 +218,7 @@ describe("supplier scoping over http", () => {
     await seedPart();
     const a = await seedSupplier("A");
     const b = await seedSupplier("B");
-    const store = await bearer("store");
+    const store = await bearer("manager");
     const admin = await bearer("admin");
     const po = await call("post", "/api/purchase-orders", store, {
       supplierId: b,

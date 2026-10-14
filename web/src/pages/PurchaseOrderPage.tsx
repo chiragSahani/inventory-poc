@@ -148,9 +148,13 @@ export function PurchaseOrderPage(): ReactElement {
             <StatusBadge po={po} />
           </h1>
           <p className="m-0 mt-1 t-body text-(--text-secondary)">
-            <Link to={`/vendors/${encodeURIComponent(po.supplierId)}`} className="font-semibold text-(--text-brand) no-underline hover:underline">
-              {po.supplierName}
-            </Link>
+            {manage && po.supplierId ? (
+              <Link to={`/vendors/${encodeURIComponent(po.supplierId)}`} className="font-semibold text-(--text-brand) no-underline hover:underline">
+                {po.supplierName}
+              </Link>
+            ) : (
+              <span className="font-semibold">{po.supplierName}</span>
+            )}
           </p>
         </div>
         <PoActions po={po} manage={manage} onShare={() => setSharing(po.id)} />

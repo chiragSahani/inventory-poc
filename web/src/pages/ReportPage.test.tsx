@@ -95,14 +95,13 @@ describe("a report", () => {
   });
 });
 
-describe("money in a report", () => {
-  it("should show no money columns, figures or chart when a manager opens the valuation report", async () => {
+describe("who sees reports", () => {
+  it.each(["/reports", "/reports/valuation"])("should not open %s for a manager", async (path) => {
     serveReports(valuation);
-    await open("/reports/valuation", "manager");
-    const table = await screen.findByRole("table", { name: "Stock valuation" });
-    expect(within(table).getByRole("columnheader", { name: "On hand" })).toBeInTheDocument();
-    for (const name of ["Average cost", "Value"]) expect(within(table).queryByRole("columnheader", { name })).not.toBeInTheDocument();
-    expect(screen.queryByText("Stock value")).not.toBeInTheDocument();
-    expect(screen.getByRole("main")).not.toHaveTextContent("₹");
+    signIn("manager");
+    renderApp(path);
+    await waitFor(() => expect(screen.queryByRole("table", { name: "Stock valuation" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("heading", { level: 1, name: "Reports" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
   });
 });

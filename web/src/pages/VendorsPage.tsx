@@ -32,7 +32,8 @@ export function VendorsPage(): ReactElement {
   const [confirm, setConfirm] = useState<{ vendor: Vendor; action: VendorAction } | null>(null);
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
-  const manage = role === "admin" || role === "manager";
+  // Managers see vendors; only the owner adds or changes them.
+  const manage = role === "admin";
   const [params, change] = useUrlParams();
   const q = params.get("q") ?? "";
   const [text, setText] = useSearchText(q, (value) => change({ q: value }));
@@ -83,7 +84,7 @@ export function VendorsPage(): ReactElement {
           <EmptyState
             icon="vendors"
             title={manage ? "Add your vendors" : "No vendors yet"}
-            text={manage ? "Add the companies you buy parts from. Then you can link them to parts and filter the parts list by vendor." : "A manager will add the vendors."}
+            text={manage ? "Add the companies you buy parts from. Then you can link them to parts and filter the parts list by vendor." : "The owner adds the vendors."}
             primary={
               manage ? (
                 <Button icon="plus" onClick={() => setEditing({ vendor: null })}>

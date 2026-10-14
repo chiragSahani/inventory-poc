@@ -46,7 +46,7 @@ export function PoActions({ po, manage, onShare }: Props): ReactElement {
     <>
       <div className="flex flex-wrap gap-2">
         {/* The shared order carries prices, so only the owner sends it. */}
-        {manage && canSeeMoney() && po.status !== "cancelled" ? (
+        {manage && canSeeMoney() && po.supplierId && po.status !== "cancelled" ? (
           <Button variant="secondary" icon="share" onClick={onShare}>
             Share
           </Button>
@@ -56,9 +56,11 @@ export function PoActions({ po, manage, onShare }: Props): ReactElement {
             <Button variant="secondary" icon="edit" onClick={() => void navigate(`/purchase-orders/${encodeURIComponent(po.id)}/edit`)}>
               Edit
             </Button>
-            <Button icon="check" onClick={() => setAsk("send")}>
-              Mark sent
-            </Button>
+            {po.supplierId ? (
+              <Button icon="check" onClick={() => setAsk("send")}>
+                Mark sent
+              </Button>
+            ) : null}
           </>
         ) : null}
         {open ? (

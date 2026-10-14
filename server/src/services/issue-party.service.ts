@@ -30,6 +30,7 @@ async function resolveCustomer(id: string | undefined, session: DbSession): Prom
 async function resolveVendor(input: CreateIssueRequestInput, session: DbSession): Promise<ResolvedParty> {
   const po = input.ref ? await findPoById(input.ref, { supplierId: null }, session) : null;
   if (po) {
+    if (!po.supplier_id) throw bad("This order has no vendor yet. Ask the owner to pick one.");
     const fromOrder = po.supplier_id.toString();
     if (input.supplierId && input.supplierId !== fromOrder) throw bad("This order is from a different vendor.");
     return { party: { supplier_id: fromOrder } };

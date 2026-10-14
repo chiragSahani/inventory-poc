@@ -4,7 +4,6 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "../test/server";
 import { signIn } from "../test/parts";
-import { serve as serveScan } from "../test/scan";
 import { order, serveOrder } from "../test/orders";
 import { renderApp } from "../test/utils";
 
@@ -74,10 +73,16 @@ describe("new purchase order", () => {
     expect(await screen.findByRole("dialog", { name: "Leave without saving?" })).toBeInTheDocument();
   });
 
-  it("should not be open to a storekeeper", async () => {
-    serveScan();
-    await open("/purchase-orders/new", "store");
-    expect(screen.queryByRole("heading", { name: "New purchase order" })).not.toBeInTheDocument();
+  it("should let a storekeeper save a draft without picking a vendor", async () => {
+    await open("/purchase-orders/new?vendor=v1", "store");
+    expect(screen.getByRole("heading", { name: "New purchase order" })).toBeInTheDocument();
+    expect(screen.getByText("It is saved as a draft. The owner picks the vendor and sends it.")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Vendor" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("option", { name: "Brake pad set (BP-1)" })).toBeInTheDocument());
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Part 1" }), "SP-1");
+    await userEvent.click(screen.getByRole("button", { name: "Create draft" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({ expectedOn: null, notes: null, lines: [{ sku: "SP-1", qty: 1 }] });
   });
 });
 

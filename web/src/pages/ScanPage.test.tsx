@@ -146,9 +146,18 @@ describe("scan page", () => {
     expect(localStorage.getItem("scan.customer")).toBe("c1");
   });
 
+  it("should let only the owner add a new customer while scanning", async () => {
+    serve();
+    await open();
+    await scan("SP-0001");
+    const customer = await screen.findByLabelText("Customer");
+    await waitFor(() => expect(customer).toHaveTextContent("Rahul Verma"));
+    expect(customer).not.toHaveTextContent("Add a new customer");
+  });
+
   it("should add a new customer first and then issue to it when Add a new customer is chosen", async () => {
     const seen = serve();
-    await open();
+    await open("admin");
     await scan("SP-0001");
     await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Add a new customer");
     const confirmButton = screen.getByRole("button", { name: "Issue 1" });
@@ -163,7 +172,7 @@ describe("scan page", () => {
   it("should show the duplicate customer error and not issue when the new name already exists", async () => {
     const seen = serve();
     server.use(http.post("/api/customers", () => failure("A customer with this name already exists", 409)));
-    await open();
+    await open("admin");
     await scan("SP-0001");
     await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Add a new customer");
     await userEvent.type(screen.getByLabelText(/Customer name/), "Rahul Verma");

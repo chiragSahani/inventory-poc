@@ -231,7 +231,6 @@ export function DashboardPage(): ReactElement {
             ) : null}
 
             <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-2">
-              {money ? null : <StockCountTile />}
               <RunsOutSoonest rows={data?.runsOutSoonest} />
               <QueryPanel
                 title="Needs your approval"

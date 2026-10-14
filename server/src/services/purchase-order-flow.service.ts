@@ -52,15 +52,15 @@ async function requireVendor(id: string, session?: DbSession): Promise<void> {
 }
 
 /** One draft order per vendor. Used by Low stock and by "New purchase order". */
-export async function createDraft(input: PoDraftInput & { supplierId: string }, userId: string): Promise<PurchaseOrderViewDto> {
+export async function createDraft(input: PoDraftInput, userId: string): Promise<PurchaseOrderViewDto> {
   const doc = await withTransaction(async (session) => {
-    await requireVendor(input.supplierId, session);
+    if (input.supplierId) await requireVendor(input.supplierId, session);
     const names = await requireParts(input.lines.map((l) => l.sku), session);
     const id = formatPoId(await bumpCounter("po_seq", session));
     return insertPo(
       {
         _id: id,
-        supplier_id: input.supplierId,
+        ...(input.supplierId ? { supplier_id: input.supplierId } : {}),
         lines: toDocLines(input.lines),
         summary: buildSummary(input.lines, names),
         created_by: userId,
@@ -95,6 +95,9 @@ export async function updateDraft(id: string, input: PoDraftInput, user: AuthUse
   if (input.notes) set.notes = input.notes;
   else if (input.notes === null) unset.notes = 1;
   if (input.supplierId) {
+    const current = user.role === "admin" ? null : await findPoById(id, ANY);
+    if (current && !current.supplier_id)
+      throw new AppError("FORBIDDEN", 403, "Only the owner can pick the vendor for this order.");
     await requireVendor(input.supplierId);
     set.supplier_id = input.supplierId;
   }
@@ -109,6 +112,7 @@ export async function sendPo(id: string, user: AuthUser, expectedOn?: string): P
   const current = await findPoById(id, ANY);
   if (!current) throw new AppError("NOT_FOUND", 404, `Purchase order ${id} not found.`);
   if (current.lines.length === 0) throw conflict("Add at least one part before sending.");
+  if (!current.supplier_id) throw conflict("Pick the vendor before sending this order.");
   const supplier = await findSupplierById(current.supplier_id.toString());
   const expected = expectedOn
     ? parseDateOnly(expectedOn)

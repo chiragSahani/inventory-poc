@@ -22,7 +22,8 @@ const lineSchema = new Schema(
 const purchaseOrderSchema = new Schema(
   {
     _id: { type: String, required: true },
-    supplier_id: { type: Types.ObjectId, ref: "Supplier", required: true },
+    // Missing on a draft the store raised; the owner picks the vendor before it is sent.
+    supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     lines: { type: [lineSchema], default: [] },
     summary: { type: String },
     stage: {

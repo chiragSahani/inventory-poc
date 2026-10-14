@@ -50,10 +50,10 @@ describe("purchase orders list", () => {
     expect(screen.getByRole("button", { name: "New purchase order" })).toBeInTheDocument();
   });
 
-  it("should give a storekeeper the list to read", async () => {
+  it("should let a storekeeper read the list and start an order", async () => {
     serveOrders(all);
     await open("store");
-    expect(screen.queryByRole("button", { name: "New purchase order" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New purchase order" })).toBeInTheDocument();
     expect(await screen.findByRole("table", { name: "All" })).toBeInTheDocument();
   });
 

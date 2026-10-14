@@ -36,7 +36,7 @@ export function PurchaseOrdersPage(): ReactElement {
   const vendors = useQuery(vendorsOptions()).data?.items ?? [];
   const data = query.data;
   const rows = data?.items ?? [];
-  const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
+  const canOrder = auth.status === "signedIn" && ["admin", "manager", "store"].includes(auth.user.role);
 
   return (
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
@@ -45,7 +45,7 @@ export function PurchaseOrdersPage(): ReactElement {
           <h1 className="m-0 t-h1 text-(--text-primary)">Purchase orders</h1>
           <p className="m-0 mt-1 t-small text-(--text-secondary)">What you have ordered from vendors, and what has arrived.</p>
         </div>
-        {manage ? (
+        {canOrder ? (
           <Button icon="plus" onClick={() => void navigate("/purchase-orders/new")}>
             New purchase order
           </Button>

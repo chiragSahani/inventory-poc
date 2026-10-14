@@ -10,7 +10,7 @@ import { renderApp } from "../test/utils";
 const ok = (data: unknown): Response => HttpResponse.json({ success: true, data, error: null, meta: null });
 const due = [{ abc: "A" as const, cadenceDays: 30, lastCountAt: "2026-08-01T00:00:00.000Z", due: true }, { abc: "B" as const, cadenceDays: 90, lastCountAt: null, due: false }];
 
-async function open(role: "admin" | "manager" | "store" = "manager"): Promise<void> {
+async function open(role: "admin" | "manager" | "store" = "admin"): Promise<void> {
   signIn(role);
   renderApp("/stock-counts");
   await screen.findByRole("heading", { level: 1, name: "Stock count" });
@@ -68,11 +68,12 @@ describe("stock counts list", () => {
     expect(within(dialog).getByText(/Twenty parts are picked at random/)).toBeInTheDocument();
   });
 
-  it("should leave starting a count to managers, and invite the first one", async () => {
+  it.each(["manager", "store"] as const)("should not be open to a %s", async (role) => {
     serveList([]);
-    await open("store");
-    expect(screen.queryByRole("button", { name: "New count" })).not.toBeInTheDocument();
-    expect(await screen.findByText("No counts yet")).toBeInTheDocument();
+    signIn(role);
+    renderApp("/stock-counts");
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Stock count" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("link", { name: "Stock count" })).not.toBeInTheDocument();
   });
 
   it("should start a count made offline once the connection is back", async () => {

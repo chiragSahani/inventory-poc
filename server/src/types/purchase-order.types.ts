@@ -39,7 +39,7 @@ export interface PurchaseOrderViewDto extends Omit<PurchaseOrderDto, "lines"> {
 
 export interface PurchaseOrderDto {
   id: string;
-  supplierId: string;
+  supplierId: string | null;
   lines: PoLine[];
   summary: string;
   stage: PoStage;
@@ -67,7 +67,7 @@ export interface CreatePurchaseOrderInput {
 
 export interface PoInsertDoc {
   _id: string;
-  supplier_id: string;
+  supplier_id?: string;
   lines: { sku: string; qty: number; rate?: number; gst_rate?: number }[];
   summary: string;
   created_by: string;

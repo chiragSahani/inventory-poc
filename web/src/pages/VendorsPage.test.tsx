@@ -67,7 +67,7 @@ describe("vendors page", () => {
     serve();
     const sent: unknown[] = [];
     server.use(http.patch("/api/suppliers/:id", async ({ request }) => (sent.push(await request.json()), ok(lohia))));
-    await open("manager");
+    await open();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Lohia Corp" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Blacklist" }));
     const dialog = await screen.findByRole("dialog", { name: "Blacklist Lohia Corp?" });
@@ -104,20 +104,19 @@ describe("vendors page", () => {
     expect(await screen.findByText("Deleted Porwal Tech Corp")).toBeInTheDocument();
   });
 
-  it("should hide Delete from a manager, and every action from a store user", async () => {
+  it("should give a manager a list to read, with no add or actions", async () => {
     serve();
     await open("manager");
-    await userEvent.click(screen.getByRole("button", { name: "More actions for Lohia Corp" }));
-    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Blacklist" })).toBeInTheDocument();
-  });
-
-  it("should give a store user a list to read", async () => {
-    serve();
-    await open("store");
     expect(await screen.findByRole("table", { name: "Vendors" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add vendor" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /More actions/ })).not.toBeInTheDocument();
+  });
+
+  it("should not be open to the store", async () => {
+    serve();
+    signIn("store");
+    renderApp("/vendors");
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Vendors" })).not.toBeInTheDocument());
   });
 
   it("should invite the first vendor from an empty page", async () => {

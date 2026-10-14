@@ -31,16 +31,17 @@ export function CustomersPage(): ReactElement {
   const [removing, setRemoving] = useState<Customer | null>(null);
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
-  const canEdit = role === "admin" || role === "manager";
+  // Managers see customers; only the owner adds or changes them.
+  const canEdit = role === "admin";
   const items = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const refresh = (): Promise<void> => client.invalidateQueries({ queryKey: CUSTOMERS_KEY });
-  const columns = customerColumns({ canEdit, canRemove: role === "admin", onEdit: (customer) => setEditing({ customer }), onRemove: setRemoving });
-  const add = (
+  const columns = customerColumns({ canEdit, canRemove: canEdit, onEdit: (customer) => setEditing({ customer }), onRemove: setRemoving });
+  const add = canEdit ? (
     <Button icon="plus" onClick={() => setEditing({ customer: null })}>
       Add customer
     </Button>
-  );
+  ) : null;
 
   return (
     <main id="main" tabIndex={-1} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">

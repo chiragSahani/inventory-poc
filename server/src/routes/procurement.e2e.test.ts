@@ -20,12 +20,15 @@ async function runFlow(
   const supplier = await supplierBearer(supplierId);
 
   const po = await call("post", "/api/purchase-orders", store, {
-    supplierId,
     lines: [{ sku, qty: 10 }],
   });
   expect(po.status).toBe(201);
   const poId = po.body.data.id as string;
   expect(po.body.data.stage).toBe("draft");
+  expect(po.body.data.supplierId).toBeNull();
+  expect(
+    (await call("patch", `/api/purchase-orders/${poId}`, admin, { supplierId, lines: [{ sku, qty: 10 }] })).status,
+  ).toBe(200);
   expect((await call("get", `/api/parts/${sku}`, store)).body.data.price).toBe(
     undefined,
   );

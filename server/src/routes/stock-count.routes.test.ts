@@ -10,11 +10,11 @@ async function stock(sku: string, qty: number, extra: Record<string, unknown> = 
   if (qty > 0) await StockMove.create({ sku, qty, type: "receive", ...(cost ? { unit_cost: cost } : {}) });
 }
 
-const mk = async (scope: object, role: "admin" | "manager" | "store" = "manager") =>
+const mk = async (scope: object, role: "admin" | "manager" | "store" = "admin") =>
   call("post", "/api/stock-counts", await bearer(role), { scope });
-const put = async (id: string, sku: string, counted: number, role: "admin" | "manager" | "store" = "store") =>
+const put = async (id: string, sku: string, counted: number, role: "admin" | "manager" | "store" = "admin") =>
   call("put" as "post", `/api/stock-counts/${id}/lines/${sku}`, await bearer(role), { counted });
-const act = async (id: string, action: string, role: "admin" | "manager" | "store" = "manager") =>
+const act = async (id: string, action: string, role: "admin" | "manager" | "store" = "admin") =>
   call("post", `/api/stock-counts/${id}/${action}`, await bearer(role), {});
 const get = async (id: string, role: "admin" | "manager" | "store" = "admin") => call("get", `/api/stock-counts/${id}`, await bearer(role));
 
@@ -39,9 +39,16 @@ describe("choosing what to count", () => {
     expect((await mk({ type: "location" })).status).toBe(400);
   });
 
-  it("should leave creating a count to managers and the owner", async () => {
+  it("should leave every part of a count to the owner", async () => {
     await stock("A-1", 1, { rack: "R1" });
-    expect((await mk({ type: "random" }, "store")).status).toBe(403);
+    const id = (await mk({ type: "random" })).body.data.id as string;
+    for (const role of ["manager", "store"] as const) {
+      expect((await mk({ type: "random" }, role)).status).toBe(403);
+      expect((await get(id, role)).status).toBe(403);
+      expect((await put(id, "A-1", 1, role)).status).toBe(403);
+      expect((await act(id, "finish", role)).status).toBe(403);
+      expect((await call("get", "/api/stock-counts", await bearer(role))).status).toBe(403);
+    }
   });
 });
 
@@ -50,15 +57,12 @@ describe("counting blind, then reviewing", () => {
     await stock("A-1", 10, { rack: "R1" }, "50.00");
     await stock("A-2", 4, { rack: "R1" }, "10.00");
     const id = (await mk({ type: "location", value: "R1" })).body.data.id as string;
-    const before = (await get(id, "store")).body.data;
+    const before = (await get(id)).body.data;
     expect(before.lines.every((l: { expected?: number }) => l.expected === undefined)).toBe(true);
     expect(before.lines.every((l: { counted: number | null }) => l.counted === null)).toBe(true);
 
     const line = (await put(id, "A-1", 8, "admin")).body.data;
     expect(line).toMatchObject({ sku: "A-1", counted: 8, expected: 10, variance: -2, valueDelta: -100 });
-    const asStore = (await put(id, "A-1", 8)).body.data;
-    expect(asStore).toMatchObject({ sku: "A-1", counted: 8, variance: -2 });
-    expect(asStore).not.toHaveProperty("valueDelta");
     const after = (await get(id)).body.data;
     expect(after.countedCount).toBe(1);
     expect(after.lines.find((l: { sku: string }) => l.sku === "A-2").expected).toBeUndefined();
@@ -72,7 +76,7 @@ describe("counting blind, then reviewing", () => {
     expect((await put(id, "A-1", 10)).body.data).toMatchObject({ counted: 10, variance: 0 });
     expect((await put(id, "B-1", 1)).status).toBe(404);
     expect((await put(id, "A-1", -1)).status).toBe(400);
-    await act(id, "finish", "store");
+    await act(id, "finish");
     expect((await put(id, "A-1", 9)).status).toBe(409);
   });
 
@@ -83,7 +87,7 @@ describe("counting blind, then reviewing", () => {
     const id = (await mk({ type: "location", value: "R1" })).body.data.id as string;
     await put(id, "A-1", 8);
     await put(id, "A-2", 4);
-    await act(id, "finish", "store");
+    await act(id, "finish");
     // Stock moves while the count is under review; the adjustment is the difference found, not a reset.
     await StockMove.create({ sku: "A-1", qty: 5, type: "receive" });
     const done = await act(id, "approve");
@@ -96,7 +100,7 @@ describe("counting blind, then reviewing", () => {
     expect((await act(id, "approve")).status).toBe(409);
   });
 
-  it("should not approve a count with nothing counted, and let a manager send it back for more counting", async () => {
+  it("should not approve a count with nothing counted, and let the owner send it back for more counting", async () => {
     await stock("A-1", 1, { rack: "R1" });
     const id = (await mk({ type: "location", value: "R1" })).body.data.id as string;
     expect((await act(id, "approve")).status).toBe(409);
@@ -123,14 +127,14 @@ describe("export, summary and cadence", () => {
   it("should give the last count date and accuracy for the dashboard, and which ABC classes are due", async () => {
     await stock("A-1", 5, { rack: "R1" });
     await PartInsight.create({ _id: "A-1", avg_daily_usage: 1, std_daily_usage: 0, usage_pattern: "steady", usage_confidence: "High", lead_time_days: 5, lead_time_source: "default", safety_stock: 1, reorder_point: 2, suggested_order_qty: 3, on_hand: 5, on_order: 0, abc: "A", movement_class: "fast", stock_value: 0, annual_value: 0, computed_at: new Date() });
-    expect((await call("get", "/api/stock-counts/summary", await bearer("manager"))).body.data).toEqual({ lastCountAt: null, accuracyPct: null, open: 0 });
+    expect((await call("get", "/api/stock-counts/summary", await bearer("admin"))).body.data).toEqual({ lastCountAt: null, accuracyPct: null, open: 0 });
     const id = (await mk({ type: "abc", value: "A" })).body.data.id as string;
     await put(id, "A-1", 5);
     await act(id, "approve");
-    const summary = (await call("get", "/api/stock-counts/summary", await bearer("manager"))).body.data;
+    const summary = (await call("get", "/api/stock-counts/summary", await bearer("admin"))).body.data;
     expect(summary).toMatchObject({ accuracyPct: 100, open: 0 });
     expect(summary.lastCountAt).toBeTruthy();
-    const list = await call("get", "/api/stock-counts", await bearer("store"));
+    const list = await call("get", "/api/stock-counts", await bearer("admin"));
     expect(list.body.data[0]).toMatchObject({ id, status: "approved", accuracyPct: 100 });
     expect(list.body.meta.due.map((d: { abc: string; due: boolean }) => [d.abc, d.due])).toEqual([["A", false], ["B", true], ["C", true]]);
   });

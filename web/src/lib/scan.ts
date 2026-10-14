@@ -27,6 +27,8 @@ export interface Party {
   onNewName: (name: string) => void;
   newPhone: string;
   onNewPhone: (phone: string) => void;
+  /** Only the owner adds customers; everyone else picks one already set up. */
+  canAddCustomer: boolean;
   vendors: Vendor[];
   vendorId: string;
   onVendor: (id: string) => void;

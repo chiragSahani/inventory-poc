@@ -32,7 +32,8 @@ const staff = requireRole("admin", "manager");
 invoicesRouter.use(requireAuth);
 
 invoicesRouter.get("/", staff, validate(invoiceListQuerySchema, "query"), listInvoicesController);
-invoicesRouter.get("/part-options", staff, partOptionsController);
+// The store needs the part names too, to raise a purchase order.
+invoicesRouter.get("/part-options", requireRole("admin", "manager", "store"), partOptionsController);
 invoicesRouter.post(
   "/upload",
   staff,

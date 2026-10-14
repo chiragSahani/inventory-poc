@@ -21,7 +21,7 @@ describe("polish", () => {
 
   it("should show a banner while offline and drop it when the connection is back", async () => {
     serveReports(valuation);
-    signIn("manager");
+    signIn("admin");
     renderApp("/reports");
     await screen.findByRole("heading", { level: 1, name: "Reports" });
     expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();

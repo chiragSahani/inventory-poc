@@ -8,12 +8,13 @@ import { bearer, call, seedSupplier, uid } from "../test/route-helpers.js";
 
 const del = async (id: string, role: "admin" | "manager" | "store" = "admin") =>
   request(app).delete(`/api/suppliers/${id}`).set("Authorization", await bearer(role));
-const patch = async (id: string, body: object, role: "admin" | "manager" | "store" | "mechanic" = "manager") =>
+const patch = async (id: string, body: object, role: "admin" | "manager" | "store" | "mechanic" = "admin") =>
   call("patch", `/api/suppliers/${id}`, await bearer(role), body);
 
 describe("blacklisting a vendor", () => {
-  it("should blacklist with a reason and reinstate, for admin and manager only", async () => {
+  it("should blacklist with a reason and reinstate, for the owner only", async () => {
     const id = await seedSupplier("Porwal Tech Corp");
+    expect((await patch(id, { blacklisted: true }, "manager")).status).toBe(403);
     expect((await patch(id, { blacklisted: true }, "store")).status).toBe(403);
     expect((await patch(id, { blacklisted: true }, "mechanic")).status).toBe(403);
     const out = await patch(id, { blacklisted: true, blacklistReason: "Late deliveries" });
@@ -32,7 +33,7 @@ describe("blacklisting a vendor", () => {
       { _id: "SP-0003", name: "Old part", supplier_id: porwal },
     ]);
     await patch(porwal, { blacklisted: true });
-    const res = await call("get", "/api/suppliers", await bearer("store"));
+    const res = await call("get", "/api/suppliers", await bearer("manager"));
     const byName = Object.fromEntries(res.body.data.map((v: { name: string }) => [v.name, v]));
     expect(byName["Lohia Corp"]).toMatchObject({ blacklisted: false, partCount: 2 });
     expect(byName["Porwal Tech Corp"]).toMatchObject({ blacklisted: true, partCount: 2 });
@@ -42,7 +43,7 @@ describe("blacklisting a vendor", () => {
     const id = await seedSupplier("New Long India");
     await Part.create({ _id: "SP-0001", name: "Seal" });
     await patch(id, { blacklisted: true });
-    const res = await call("post", "/api/purchase-orders", await bearer("store"), { supplierId: id, lines: [{ sku: "SP-0001", qty: 2 }] });
+    const res = await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: id, lines: [{ sku: "SP-0001", qty: 2 }] });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("SUPPLIER_BLACKLISTED");
   });
@@ -65,7 +66,7 @@ describe("deleting a vendor", () => {
   it("should refuse a vendor that has been ordered from, and say to blacklist it", async () => {
     const id = await seedSupplier("Lohia Corp");
     await Part.create({ _id: "SP-0001", name: "Seal" });
-    await call("post", "/api/purchase-orders", await bearer("store"), { supplierId: id, lines: [{ sku: "SP-0001", qty: 1 }] });
+    await call("post", "/api/purchase-orders", await bearer("manager"), { supplierId: id, lines: [{ sku: "SP-0001", qty: 1 }] });
     const res = await del(id);
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("SUPPLIER_HAS_HISTORY");

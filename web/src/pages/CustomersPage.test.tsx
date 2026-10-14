@@ -61,7 +61,7 @@ describe("customers page", () => {
         return HttpResponse.json({ success: true, data: ravi, error: null, meta: null }, { status: 201 });
       }),
     );
-    await open("store");
+    await open();
     await userEvent.click(await screen.findByRole("button", { name: "Add customer" }));
     await userEvent.type(screen.getByLabelText(/Customer name/), "Ravi Motors");
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add customer" }));
@@ -83,11 +83,18 @@ describe("customers page", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("should not offer edit or remove to the store", async () => {
+  it("should give a manager the list to read, with no add, edit or remove", async () => {
     server.use(http.get("/api/customers", () => list([asha])));
-    await open("store");
+    await open("manager");
     await screen.findByRole("table", { name: "Customers" });
     expect(screen.queryByRole("button", { name: /More actions/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add customer" })).not.toBeInTheDocument();
+  });
+
+  it("should not be open to the store", async () => {
+    signIn("store");
+    renderApp("/customers");
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "Customers" })).not.toBeInTheDocument());
   });
 
   it("should remove a customer when the owner confirms", async () => {
