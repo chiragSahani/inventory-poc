@@ -61,7 +61,7 @@ export function ConsumptionCard({ data, params, onFilter }: ConsumptionCardProps
     <ChartCard
       title="Consumption by category"
       summary={data ? summaryOf(data) : "Loading"}
-      table={{ columns: ["Category", data?.period.label ?? "This period", data?.period.previousLabel ?? "Before"], rows: rows.map((r) => [r.category, formatINR(r.current), formatINR(r.previous)]) }}
+      table={{ columns: ["Category", data?.period.label ?? "This period", data ? capital(data.period.previousLabel) : "Before"], rows: rows.map((r) => [r.category, formatINR(r.current), formatINR(r.previous)]) }}
       actions={actions}
       loading={!data}
       footer={data ? `Value of parts issued, by category. ${data.period.label} against ${data.period.previousLabel}.` : undefined}
