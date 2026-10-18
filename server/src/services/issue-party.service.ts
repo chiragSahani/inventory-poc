@@ -1,13 +1,13 @@
 import type { DbSession } from "../lib/db.js";
-import { findActiveCustomerById } from "../repositories/customer.repository.js";
+import type { Department } from "../lib/departments.js";
 import { findPoById } from "../repositories/purchase-order.repository.js";
 import { findSupplierById } from "../repositories/supplier.repository.js";
 import type { CreateIssueRequestInput } from "../types/issue-request.types.js";
 import { AppError } from "../util/app-error.js";
 
-/** Who the parts go to (customer) or come from (vendor), as stored on the request and its stock move. */
+/** Where the parts go (department) or come from (vendor), as stored on the request and its stock move. */
 export interface Party {
-  customer_id?: string;
+  department?: Department;
   supplier_id?: string;
 }
 
@@ -18,13 +18,6 @@ export interface ResolvedParty {
 
 function bad(message: string): AppError {
   return new AppError("VALIDATION_ERROR", 400, message);
-}
-
-async function resolveCustomer(id: string | undefined, session: DbSession): Promise<ResolvedParty> {
-  if (id === undefined) return { party: {} };
-  const customer = await findActiveCustomerById(id, session);
-  if (!customer) throw new AppError("NOT_FOUND", 404, "Customer not found.");
-  return { party: { customer_id: customer.id as string }, name: customer.name };
 }
 
 async function resolveVendor(input: CreateIssueRequestInput, session: DbSession): Promise<ResolvedParty> {
@@ -46,12 +39,12 @@ async function resolveVendor(input: CreateIssueRequestInput, session: DbSession)
 
 export async function resolveParty(input: CreateIssueRequestInput, session: DbSession): Promise<ResolvedParty> {
   if (input.kind === "receive") return resolveVendor(input, session);
-  return resolveCustomer(input.customerId, session);
+  return input.department ? { party: { department: input.department }, name: input.department } : { party: {} };
 }
 
-export function partyOf(req: { customer_id?: { toString(): string } | null; supplier_id?: { toString(): string } | null }): Party {
+export function partyOf(req: { department?: Department | null; supplier_id?: { toString(): string } | null }): Party {
   return {
-    ...(req.customer_id ? { customer_id: req.customer_id.toString() } : {}),
+    ...(req.department ? { department: req.department } : {}),
     ...(req.supplier_id ? { supplier_id: req.supplier_id.toString() } : {}),
   };
 }
