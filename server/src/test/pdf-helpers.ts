@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 
-import type { Response } from "superagent";
+import type { Response } from "supertest";
 
 export function binary(
   res: Response,
