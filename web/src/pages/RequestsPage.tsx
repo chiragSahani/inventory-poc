@@ -192,16 +192,16 @@ export function RequestsPage(): ReactElement {
           <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) p-4">
             <SearchField
               inputRef={searchRef}
-              label="Search part, code or customer"
-              placeholder="Search part, code or customer"
+              label="Search part, code or department"
+              placeholder="Search part, code or department"
               value={text}
               onChange={search}
             />
             <Select
-              label="Customer"
+              label="Department"
               className="[&>label]:sr-only min-w-44"
               value={params.mechanic}
-              placeholder="All customers"
+              placeholder="All departments"
               options={(data?.mechanics ?? []).map((m) => ({ value: m, label: m }))}
               onChange={(mechanic) => change({ mechanic })}
             />
