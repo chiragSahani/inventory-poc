@@ -8,6 +8,9 @@ const minStock = z.number().int().min(0).max(1_000_000);
 const lifeDays = z.number().int().min(0).max(100_000);
 const criticality = z.enum(["Vital", "Essential", "Desirable"]);
 const tracking = z.enum(["bulk", "serial"]);
+const requiredPrice = z
+  .number({ error: (iss) => (iss.input === undefined ? "Enter the price." : "Price must be a number.") })
+  .pipe(positiveMoneySchema("Price"));
 
 const count = z.number().int().min(0).max(1_000_000);
 const extras = {
@@ -48,7 +51,7 @@ export const createPartSchema = z.strictObject({
   tracking: tracking.optional(),
   supplierId: objectIdSchema.optional(),
   supplierIds: z.array(objectIdSchema).max(20).optional(),
-  price: positiveMoneySchema("Price").optional(),
+  price: requiredPrice,
   openingStock: z.number().int().min(0).max(1_000_000).default(0),
   ...extras,
 });
