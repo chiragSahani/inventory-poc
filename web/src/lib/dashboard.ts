@@ -80,7 +80,7 @@ export const summaryOptions = () =>
 export const pendingRequestsOptions = () =>
   queryOptions({
     queryKey: [...DASHBOARD_KEY, "requests"],
-    queryFn: () => getJson<List<PendingRequest>>("/api/requests?status=pending&limit=4"),
+    queryFn: () => getJson<List<PendingRequest>>("/api/requests?status=pending&limit=5"),
     ...live,
   });
 
