@@ -1,3 +1,5 @@
+import type { Department } from "../lib/departments.js";
+
 export type MoveType =
   "opening" | "receive" | "issue" | "return" | "adjust" | "reversal" | "count" | "transfer";
 export type ManualMoveType = "opening" | "receive" | "return" | "adjust";
@@ -37,7 +39,7 @@ export interface MoveInsertDoc {
   ref?: string;
   by_user?: string;
   reverses?: string;
-  customer_id?: string;
+  department?: Department;
   supplier_id?: string;
   unit_cost?: string;
   created_at?: Date;

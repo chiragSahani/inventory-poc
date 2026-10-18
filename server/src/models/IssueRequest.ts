@@ -1,5 +1,7 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { DEPARTMENTS } from "../lib/departments.js";
+
 const approvalSchema = new Schema(
   {
     role: { type: String, enum: ["manager", "admin"], required: true },
@@ -31,8 +33,8 @@ const issueRequestSchema = new Schema(
     // Who scanned it. A manager's scan waits for the owner; missing on old requests, which were the store's.
     requested_by_role: { type: String, enum: ["store", "manager", "admin"] },
     // Where the request came from. A WhatsApp request is the same record, made by a service function.
-    // Stock out goes to a customer, stock in comes from a vendor (supplier).
-    customer_id: { type: Types.ObjectId, ref: "Customer" },
+    // Stock out goes to a department, stock in comes from a vendor (supplier).
+    department: { type: String, enum: DEPARTMENTS },
     supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     channel: { type: String, enum: ["counter", "whatsapp"], default: "counter" },
     reason: { type: String },

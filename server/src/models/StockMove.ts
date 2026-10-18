@@ -1,5 +1,7 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { DEPARTMENTS } from "../lib/departments.js";
+
 import { announceMovement } from "../lib/movement-events.js";
 
 const stockMoveSchema = new Schema(
@@ -30,7 +32,7 @@ const stockMoveSchema = new Schema(
     ref: { type: String },
     unit_cost: { type: Schema.Types.Decimal128 },
     by_user: { type: Types.ObjectId, ref: "AppUser" },
-    customer_id: { type: Types.ObjectId, ref: "Customer" },
+    department: { type: String, enum: DEPARTMENTS },
     supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     reverses: { type: Types.ObjectId, ref: "StockMove" },
   },

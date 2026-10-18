@@ -1,3 +1,5 @@
+import type { Department } from "../lib/departments.js";
+
 export type RequestStatus = "pending" | "approved" | "rejected" | "cancelled";
 export type RequestChannel = "counter" | "whatsapp";
 export type VoterRole = "manager" | "admin";
@@ -12,8 +14,8 @@ export interface CreateIssueRequestInput {
   qty: number;
   machine?: string;
   requestedByName?: string;
-  /** Stock out: who the parts go to. Its name becomes requestedByName. */
-  customerId?: string;
+  /** Stock out: the department the parts go to. It also becomes requestedByName. */
+  department?: Department;
   /** Stock in: the vendor. A purchase order ref supplies it. */
   supplierId?: string;
   /** The app route needs a vendor on every receipt; other callers may leave it out. */
@@ -99,7 +101,7 @@ export interface RequestInsertDoc {
   machine?: string;
   requested_by_name?: string;
   requested_by_role?: "store" | "manager" | "admin";
-  customer_id?: string;
+  department?: Department;
   supplier_id?: string;
   channel: RequestChannel;
   reason?: string;
