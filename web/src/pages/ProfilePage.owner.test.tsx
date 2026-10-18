@@ -4,7 +4,7 @@ import { http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server";
 import { signIn } from "../test/parts";
-import { failure, person, profile, serveProfile, services, store } from "../test/profile";
+import { failure, person, profile, serveProfile, store } from "../test/profile";
 import { renderApp } from "../test/utils";
 import type { Role } from "../lib/auth";
 
@@ -49,21 +49,18 @@ describe("who sees what", () => {
     expect(screen.getByRole("region", { name: "Danger zone" })).toBeInTheDocument();
   });
 
-  it("should leave both out for a manager, who still sees the mailbox status but cannot check it", async () => {
+  it("should leave both out for a manager", async () => {
     wide();
     serveProfile({ profile: profile({ role: "manager" }) });
     await open("manager");
     const nav = screen.getByRole("navigation", { name: "Settings sections" });
     expect(within(nav).queryByRole("link", { name: "Store" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Danger zone" })).not.toBeInTheDocument();
-    expect(await within(card("Connected services")).findByText("Connected")).toBeInTheDocument();
-    expect(within(card("Connected services")).queryByRole("button", { name: "Check now" })).not.toBeInTheDocument();
   });
 
-  it("should leave the mailbox tile out for a storekeeper, who cannot read it", async () => {
-    serveProfile({ profile: profile({ role: "store" }) });
-    server.use(http.get("/api/store/services", () => failure("You don't have permission to do this.", 403)));
-    await open("store");
+  it("should show no invoice mailbox, even to the owner", async () => {
+    serveProfile({ profile: ownerProfile() });
+    await open();
     const tiles = card("Connected services");
     expect(within(tiles).queryByText("Invoice mailbox")).not.toBeInTheDocument();
     expect(within(tiles).getByText("Label printer")).toBeInTheDocument();
@@ -71,39 +68,6 @@ describe("who sees what", () => {
 });
 
 describe("connected services", () => {
-  it("should show a connected mailbox with its address and when it was last checked", async () => {
-    serveProfile({ profile: ownerProfile() });
-    await open();
-    const tiles = card("Connected services");
-    expect(await within(tiles).findByText("invoices@accretion.test")).toBeInTheDocument();
-    expect(within(tiles).getByText("Connected")).toBeInTheDocument();
-    expect(within(tiles).getByText("Last checked 2 min ago")).toBeInTheDocument();
-  });
-
-  it("should say Needs attention with the reason, and Not connected with where to set it up", async () => {
-    serveProfile({ profile: ownerProfile(), services: services({ error: "The password was refused." }) });
-    await open();
-    expect(await within(card("Connected services")).findByText("Needs attention")).toBeInTheDocument();
-    expect(within(card("Connected services")).getByText("The password was refused.")).toBeInTheDocument();
-  });
-
-  it("should say Not connected, with no Check now, when the server has no mailbox set up", async () => {
-    serveProfile({ profile: ownerProfile(), services: services({ configured: false, connected: false, address: null, lastCheckedAt: null }) });
-    await open();
-    const tiles = card("Connected services");
-    expect(await within(tiles).findByText("Not connected")).toBeInTheDocument();
-    expect(within(tiles).getByText("The mailbox is set up on the server by whoever installed the app.")).toBeInTheDocument();
-    expect(within(tiles).queryByRole("button", { name: "Check now" })).not.toBeInTheDocument();
-  });
-
-  it("should check the mailbox now for the owner and say what it found", async () => {
-    const sent = serveProfile({ profile: ownerProfile() });
-    await open();
-    await userEvent.click(await within(card("Connected services")).findByRole("button", { name: "Check now" }));
-    expect(await screen.findByText("Read 2 mails and added 1 invoice.")).toBeInTheDocument();
-    expect(sent.mailboxChecks).toBe(1);
-  });
-
   it("should show WhatsApp as coming soon and needing a Meta business account", async () => {
     serveProfile();
     await open();

@@ -1,11 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { formatRelative } from "../../lib/format";
-import { checkMailbox } from "../../lib/invoices";
 import { LABEL_SIZES, getLabelSize, setLabelSize, type LabelSizeKey } from "../../lib/labelSize";
-import { SERVICES_KEY, isScannerBurst, type Services } from "../../lib/profile";
-import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
+import { isScannerBurst } from "../../lib/profile";
 import { Badge, type BadgeTone } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
@@ -38,42 +33,6 @@ function Tile({ icon, name, note, badge, children }: TileProps): ReactElement {
       </div>
       {children}
     </li>
-  );
-}
-
-function mailboxBadge(m: Services["mailbox"]): { tone: BadgeTone; text: string } {
-  if (!m.configured) return { tone: "neutral", text: "Not connected" };
-  if (m.error) return { tone: "warning", text: "Needs attention" };
-  return m.connected ? { tone: "success", text: "Connected" } : { tone: "neutral", text: "Not connected" };
-}
-
-function MailboxTile({ services, canCheck }: { services: Services["mailbox"]; canCheck: boolean }): ReactElement {
-  const client = useQueryClient();
-  const toast = useToast();
-  const check = useMutation({
-    mutationFn: checkMailbox,
-    onSuccess: async (result) => {
-      toast(result.message);
-      await client.invalidateQueries({ queryKey: SERVICES_KEY });
-    },
-  });
-  return (
-    <Tile icon="mail" name="Invoice mailbox" note="Reads supplier invoices and separates tax invoices from proformas." badge={mailboxBadge(services)}>
-      {services.address ? <p className="m-0 t-caption t-mono break-all text-(--text-primary)">{services.address}</p> : null}
-      {services.configured ? (
-        <p className="m-0 t-caption text-(--text-secondary)">{services.lastCheckedAt ? `Last checked ${formatRelative(services.lastCheckedAt)}` : "Not checked yet"}</p>
-      ) : (
-        <p className="m-0 t-caption text-(--text-secondary)">The mailbox is set up on the server by whoever installed the app.</p>
-      )}
-      {services.error ? <Alert bare tone="warning" message={services.error} /> : null}
-      {canCheck && services.configured ? (
-        <div>
-          <Button variant="secondary" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
-            Check now
-          </Button>
-        </div>
-      ) : null}
-    </Tile>
   );
 }
 
@@ -143,18 +102,10 @@ function ScannerTile(): ReactElement {
   );
 }
 
-interface ServicesCardProps {
-  /** The mailbox status. Only the owner and managers can read it. */
-  services: Services | null;
-  canCheck: boolean;
-  onTestLabel: () => void;
-}
-
-export function ServicesCard({ services, canCheck, onTestLabel }: ServicesCardProps): ReactElement {
+export function ServicesCard({ onTestLabel }: { onTestLabel: () => void }): ReactElement {
   return (
     <SectionCard id="services" title="Connected services" description="What the store is connected to. Only the owner can change these.">
       <ul className="m-0 grid list-none gap-4 p-0 min-[760px]:grid-cols-2">
-        {services ? <MailboxTile services={services.mailbox} canCheck={canCheck} /> : null}
         <Tile icon="phone" name="WhatsApp alerts" note="Send low-stock alerts and order lists to the owner." badge={{ tone: "neutral", text: "Coming soon" }}>
           <p className="m-0 t-caption text-(--text-secondary)">Needs a Meta business account.</p>
         </Tile>
