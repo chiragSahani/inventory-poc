@@ -156,9 +156,9 @@ export function MechanicCard({ sku }: { sku: string }): ReactElement {
   const rows = history.data?.usageByMechanic ?? [];
   return (
     <ChartCard
-      title="Who used it, last 90 days"
+      title="Which department used it, last 90 days"
       summary={rows.length ? `${rows[0]?.name} used the most, ${rows[0]?.units} units.` : "Nobody has been issued this part."}
-      table={{ columns: ["Customer", "Units"], rows: rows.map((r) => [r.name, formatNumber(r.units)]) }}
+      table={{ columns: ["Department", "Units"], rows: rows.map((r) => [r.name, formatNumber(r.units)]) }}
       loading={history.isPending}
       height={200}
     >
@@ -208,6 +208,7 @@ const TRACKING_TEXT = { bulk: "One QR on the bin", serial: "QR on every piece" }
 export function DetailsCard({ part }: { part: Part }): ReactElement {
   const rows: [string, string | number | null | undefined][] = [
     ["Brand", part.brand],
+    ["Department", part.department],
     ["Category", [part.category, part.subCategory].filter(Boolean).join(" › ")],
     ["Machine", part.machine],
     ["Fits", part.compatible?.join(", ")],
