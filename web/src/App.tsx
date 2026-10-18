@@ -12,8 +12,6 @@ import { RequireAuth, RequireRole } from "./components/RequireAuth";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const LowStockPage = lazy(() => import("./pages/LowStockPage").then((m) => ({ default: m.LowStockPage })));
-const InvoicesPage = lazy(() => import("./pages/InvoicesPage").then((m) => ({ default: m.InvoicesPage })));
-const InvoiceReviewPage = lazy(() => import("./pages/InvoiceReviewPage").then((m) => ({ default: m.InvoiceReviewPage })));
 const UsersPage = lazy(() => import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const ScanPage = lazy(() => import("./pages/ScanPage").then((m) => ({ default: m.ScanPage })));
@@ -57,22 +55,6 @@ export function AppRoutes(): ReactElement {
               element={
                 <RequireRole roles={["admin", "manager"]}>
                   <DashboardPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/invoices"
-              element={
-                <RequireRole roles={["admin", "manager"]}>
-                  <InvoicesPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/invoices/:id"
-              element={
-                <RequireRole roles={["admin", "manager"]}>
-                  <InvoiceReviewPage />
                 </RequireRole>
               }
             />

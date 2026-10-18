@@ -41,7 +41,6 @@ export const navGroups: NavGroup[] = [
     items: [
       { to: "/purchase-orders", label: "Purchase orders", icon: "orders", roles: ["admin", "manager", "store"] },
       { to: "/vendors", label: "Vendors", icon: "vendors", roles: ["admin", "manager"] },
-      { to: "/invoices", label: "Invoices", icon: "invoices", roles: ["admin", "manager"], countWord: "to review" },
     ],
   },
   { label: "Insight", items: [{ to: "/reports", label: "Reports", icon: "chart", roles: ["admin"] }] },
@@ -51,7 +50,6 @@ export const navGroups: NavGroup[] = [
 export interface NavCounts {
   requests?: number;
   lowStock?: number;
-  invoices?: number;
 }
 
 interface NavListProps {
@@ -69,7 +67,6 @@ interface NavListProps {
 function countFor(to: string, counts: NavCounts): number {
   if (to === "/requests") return counts.requests ?? 0;
   if (to === "/low-stock") return counts.lowStock ?? 0;
-  if (to === "/invoices") return counts.invoices ?? 0;
   return 0;
 }
 
