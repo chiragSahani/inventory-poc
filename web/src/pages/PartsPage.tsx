@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { usePageInRange } from "../hooks/usePageInRange";
 import { usePartsParams } from "../hooks/usePartsParams";
 import { useAuth } from "../lib/auth";
 import { formatNumber } from "../lib/format";
@@ -100,6 +101,7 @@ export function PartsPage(): ReactElement {
   const vendors = useQuery(vendorsOptions()).data?.items ?? [];
   const data: PartsData | undefined = query.data;
 
+  usePageInRange(params.page, PAGE_SIZE, data?.total, (page) => change({ page: page > 1 ? String(page) : null }));
   const role = auth.status === "signedIn" ? auth.user.role : null;
   const manage = role !== null && canManage(role);
   const print = role !== null && canPrint(role);
