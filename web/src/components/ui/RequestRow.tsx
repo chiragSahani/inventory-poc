@@ -75,7 +75,7 @@ export function RequestRow({
       <div className="min-w-0 flex-1 basis-40">
         <p className="m-0 flex flex-wrap items-center gap-2 t-body-medium text-(--text-primary)">
           {partName}
-          {kind === "receive" ? <Badge tone="info">Stock in</Badge> : null}
+          {kind === "receive" ? <Badge tone="info" size="sm">Stock in</Badge> : null}
         </p>
         <p className="m-0 t-small text-(--text-secondary)">
           {mechanic} · {when}

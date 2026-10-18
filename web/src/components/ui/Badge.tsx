@@ -15,15 +15,17 @@ const tones: Record<BadgeTone, string> = {
 interface BadgeProps {
   tone?: BadgeTone;
   icon?: IconName;
+  /** "sm" fits inside a 20px line of text, e.g. next to a row's title, without making the row taller. */
+  size?: "sm" | "md";
   children: ReactNode;
 }
 
-export function Badge({ tone = "neutral", icon, children }: BadgeProps): ReactElement {
+export function Badge({ tone = "neutral", icon, size = "md", children }: BadgeProps): ReactElement {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-(--radius-md) px-2 t-small-medium ${tones[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-(--radius-md) ${size === "sm" ? "h-5 px-1.5 t-caption-medium" : "h-6 px-2 t-small-medium"} ${tones[tone]}`}
     >
-      {icon ? <Icon name={icon} size={14} /> : null}
+      {icon ? <Icon name={icon} size={size === "sm" ? 12 : 14} /> : null}
       {children}
     </span>
   );
