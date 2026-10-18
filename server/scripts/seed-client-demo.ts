@@ -5,8 +5,7 @@ import { connect, disconnect } from "../src/lib/db.js";
 import { logger } from "../src/lib/logger.js";
 import { formatPoId } from "../src/mappers/purchase-order.mapper.js";
 import { AppUser } from "../src/models/AppUser.js";
-import { Customer } from "../src/models/Customer.js";
-import { InvoiceDraft } from "../src/models/InvoiceDraft.js";
+import { DEPARTMENTS, type Department } from "../src/lib/departments.js";
 import { IssueRequest } from "../src/models/IssueRequest.js";
 import { Part } from "../src/models/Part.js";
 import { PurchaseOrder } from "../src/models/PurchaseOrder.js";
@@ -112,20 +111,13 @@ const SUPPLIERS: Record<
   },
 };
 
-const CUSTOMERS = [
-  "Raju Mechanic",
-  "Suresh Fitter",
-  "Anil Electrician",
-  "Maintenance Team A",
-  "Plant 2 Workshop",
-];
-const REGULAR: Record<string, string> = {
-  "Forklift 3": "Raju Mechanic",
-  "Press 4": "Maintenance Team A",
-  "CNC Lathe 2": "Suresh Fitter",
-  "Air compressor 1": "Anil Electrician",
-  "Conveyor A": "Plant 2 Workshop",
-  "Injection moulding 1": "Maintenance Team A",
+const REGULAR: Record<string, Department> = {
+  "Forklift 3": "Plant",
+  "Press 4": "Printing",
+  "CNC Lathe 2": "Finishing",
+  "Air compressor 1": "Electric",
+  "Conveyor A": "Loom",
+  "Injection moulding 1": "Quality",
 };
 
 interface PartSpec {
@@ -693,7 +685,7 @@ interface Ev {
   ref?: string;
   cost?: number;
   supplierId?: Types.ObjectId;
-  customerId?: Types.ObjectId;
+  department?: Department;
   byUser?: string;
   reqId?: string;
 }
@@ -798,19 +790,6 @@ async function seedSuppliers(): Promise<Record<string, Types.ObjectId>> {
       { upsert: true, new: true },
     );
     out[key] = doc._id;
-  }
-  return out;
-}
-
-async function seedCustomers(): Promise<Record<string, Types.ObjectId>> {
-  const out: Record<string, Types.ObjectId> = {};
-  for (const [i, name] of CUSTOMERS.entries()) {
-    const doc = await Customer.findOneAndUpdate(
-      { name, active: true },
-      { $setOnInsert: { name, phone: `91990000010${i}` } },
-      { upsert: true, new: true },
-    );
-    out[name] = doc._id;
   }
   return out;
 }
@@ -942,7 +921,6 @@ async function main(): Promise<void> {
   }
   const { owner, managers, store } = await seedPeople();
   const suppliers = await seedSuppliers();
-  const customers = await seedCustomers();
 
   // Purchase orders, oldest first, numbered after whatever is already there.
   const plans = [...historyOrders(), ...openOrders()].sort(
@@ -1017,7 +995,7 @@ async function main(): Promise<void> {
     const s = PARTS[x.i]!;
     const id = formatRequestId(++reqSeq);
     const machine = rand() < 0.8 ? s.machine : pick(Object.keys(REGULAR));
-    const who = rand() < 0.75 ? REGULAR[machine]! : pick(CUSTOMERS);
+    const who = rand() < 0.75 ? REGULAR[machine]! : pick([...DEPARTMENTS]);
     const t = at(x.daysAgo, 9 + Math.floor(rand() * 9));
     const by = pick(store);
     const value = Math.round(x.qty * s.cost);
@@ -1030,7 +1008,7 @@ async function main(): Promise<void> {
       t: new Date(t.getTime() + (auto ? 0 : 40 * 60_000)),
       type: "issue",
       ref: `${id} · ${machine}`,
-      customerId: customers[who],
+      department: who,
       byUser: by,
       reqId: id,
     });
@@ -1041,7 +1019,7 @@ async function main(): Promise<void> {
       requested_by: by,
       requested_by_name: who,
       requested_by_role: "store",
-      customer_id: customers[who],
+      department: who,
       machine,
       channel: rand() < 0.12 ? "whatsapp" : "counter",
       reason: pick([
@@ -1127,7 +1105,7 @@ async function main(): Promise<void> {
         created_at: e.t,
         ...(e.cost != null ? { unit_cost: d128(e.cost) } : {}),
         ...(e.supplierId ? { supplier_id: e.supplierId } : {}),
-        ...(e.customerId ? { customer_id: e.customerId } : {}),
+        ...(e.department ? { department: e.department } : {}),
       });
     }
   }
@@ -1138,6 +1116,7 @@ async function main(): Promise<void> {
       name: s.name,
       part_no: s.partNo,
       category: s.category,
+      department: REGULAR[s.machine] ?? DEPARTMENTS[i % DEPARTMENTS.length],
       rack: s.rack,
       machine: s.machine,
       brand: s.brand,
@@ -1164,10 +1143,10 @@ async function main(): Promise<void> {
 
   // Today's open work: what the dashboard and the Requests page ask someone to decide.
   const open: [string, number, string, string, number, object?][] = [
-    ["FF-1130", 4, "Suresh Fitter", "Forklift 3", 0.7],
-    ["BRG-6305", 12, "Plant 2 Workshop", "Conveyor A", 3, { unusual: true }],
-    ["HSK-63", 2, "Maintenance Team A", "Press 4", 26],
-    ["CP-9920", 3, "Raju Mechanic", "Forklift 3", 5],
+    ["FF-1130", 4, "Plant", "Forklift 3", 0.7],
+    ["BRG-6305", 12, "Loom", "Conveyor A", 3, { unusual: true }],
+    ["HSK-63", 2, "Printing", "Press 4", 26],
+    ["CP-9920", 3, "Quality", "Forklift 3", 5],
   ];
   const now: object[] = open.map(
     ([partNo, qty, who, machine, hoursAgo, extra]) => ({
@@ -1177,7 +1156,7 @@ async function main(): Promise<void> {
       requested_by: store[0],
       requested_by_name: who,
       requested_by_role: "store",
-      customer_id: customers[who],
+      department: who,
       machine,
       channel: "counter",
       reason: "Breakdown",
@@ -1212,9 +1191,9 @@ async function main(): Promise<void> {
       sku: sku("TRB-32208"),
       qty: 4,
       requested_by: store[1],
-      requested_by_name: "Suresh Fitter",
+      requested_by_name: "Finishing",
       requested_by_role: "store",
-      customer_id: customers["Suresh Fitter"],
+      department: "Finishing",
       machine: "CNC Lathe 2",
       channel: "whatsapp",
       via: "app",
@@ -1237,9 +1216,9 @@ async function main(): Promise<void> {
       sku: sku("SPK-NGK7"),
       qty: 8,
       requested_by: store[0],
-      requested_by_name: "Raju Mechanic",
+      requested_by_name: "Plant",
       requested_by_role: "store",
-      customer_id: customers["Raju Mechanic"],
+      department: "Plant",
       machine: "Forklift 3",
       channel: "counter",
       via: "app",
