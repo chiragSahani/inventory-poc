@@ -133,8 +133,11 @@ export async function updatePart(
   const hasWrite = Object.keys(set).length + Object.keys(unset).length > 0;
   const doc = hasWrite ? await updatePartFields(sku, set, unset) : current;
   if (!doc) throw new AppError("NOT_FOUND", 404, "Part not found.");
-  // A new price changes what the stock is worth, so its figures are worked out again like after a movement.
-  if (changed) announceMovement(sku);
+  // A new price changes what the stock is worth, and lead time, MOQ and pack size go into the reorder point and
+  // suggested order, so any of them has the figures worked out again like after a movement.
+  const differs = (next: number | null | undefined, now: number | null | undefined): boolean => next !== undefined && next !== (now ?? null);
+  if (changed || differs(input.leadDays, current.lead_days) || differs(input.moq, current.moq) || differs(input.packSize, current.pack_size))
+    announceMovement(sku);
   return { ...toPartDto(doc), onHand: await sumQtyBySku(sku) };
 }
 

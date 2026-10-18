@@ -310,6 +310,34 @@ describe("keeping figures fresh", () => {
 
   it("should refresh just one part, keeping its ABC class from the last full run", async () => {
     await steadyPart("SP-1", { perDay: 5, cost: 400, onHand: 100 });
+  it("should announce a part when its lead time, MOQ or pack size changes, since they set the reorder point", async () => {
+    await Part.create({ _id: "SP-1", name: "Pin", lead_days: 5, price: "5.00" });
+    const seen: string[] = [];
+    const stop = onMovementRecorded((sku) => seen.push(sku));
+    const patch = async (body: object): Promise<request.Response> =>
+      request(app).patch("/api/parts/SP-1").set("Authorization", `Bearer ${await signToken(new Types.ObjectId().toHexString(), "admin")}`).send(body);
+    expect((await patch({ leadDays: 5 })).status).toBe(200);
+    expect((await patch({ leadDays: 9 })).status).toBe(200);
+    expect((await patch({ moq: 10 })).status).toBe(200);
+    expect((await patch({ packSize: 6 })).status).toBe(200);
+    stop();
+    expect(seen).toEqual(["SP-1", "SP-1", "SP-1"]);
+  });
+
+  it("should announce an order's parts when it is sent or cancelled, since what is on order changes", async () => {
+    const user = { sub: new Types.ObjectId().toHexString(), role: "admin" as const };
+    await PurchaseOrder.create({ _id: "PO-9", supplier_id: supplierId, stage: "draft", lines: [{ sku: "SP-1", qty: 5 }, { sku: "SP-2", qty: 2 }] });
+    const seen: string[] = [];
+    const stop = onMovementRecorded((sku) => seen.push(sku));
+    await setPoFields("PO-9", { notes: "Call first" });
+    expect(seen).toEqual([]);
+    await sendPo("PO-9", user);
+    expect(seen).toEqual(["SP-1", "SP-2"]);
+    await cancelPo("PO-9", user);
+    stop();
+    expect(seen).toEqual(["SP-1", "SP-2", "SP-1", "SP-2"]);
+  });
+
     await steadyPart("SP-2", { perDay: 1, cost: 20, onHand: 100 });
     await call("post", "/api/insights/run");
     await StockMove.create({ sku: "SP-1", qty: -90, type: "issue" });
