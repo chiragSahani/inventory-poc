@@ -30,8 +30,6 @@ export interface RequestListRow {
   kind?: "issue" | "receive";
   ref?: string;
   mechanic_name: string;
-  customer_id?: Types.ObjectId;
-  customer_name?: string;
   supplier_id?: Types.ObjectId;
   vendor_name?: string;
   requested_by: Types.ObjectId;
@@ -93,7 +91,6 @@ function narrow(q: RequestQuery): PipelineStage[] {
 const details: PipelineStage.FacetPipelineStage[] = [
   { $lookup: { from: "stock_moves", localField: "sku", foreignField: "sku", pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }], as: "ledger" } },
   { $lookup: { from: "reorder_requests", localField: "sku", foreignField: "sku", pipeline: [{ $match: { status: "ordered" } }, { $limit: 1 }], as: "ordered" } },
-  { $lookup: { from: "customers", localField: "customer_id", foreignField: "_id", as: "customer" } },
   { $lookup: { from: "suppliers", localField: "supplier_id", foreignField: "_id", as: "vendor" } },
   { $addFields: { last_vote: { $last: "$approvals" } } },
   { $lookup: { from: "app_users", localField: "last_vote.user_id", foreignField: "_id", as: "handler" } },
@@ -107,8 +104,6 @@ const details: PipelineStage.FacetPipelineStage[] = [
       part_name: 1,
       min_stock: 1,
       mechanic_name: 1,
-      customer_id: 1,
-      customer_name: first("$customer.name"),
       supplier_id: 1,
       vendor_name: first("$vendor.name"),
       kind: { $ifNull: ["$kind", "issue"] },

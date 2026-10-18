@@ -18,8 +18,6 @@ export interface PendingRequestDto {
   sku: string;
   partName: string;
   mechanic: string;
-  /** Stock out: who the parts went to. */
-  customer?: { id: string; name: string };
   /** Stock in: the vendor it came from. */
   vendor?: { id: string; name: string };
   /** "receive" is a delivery waiting to be added to stock. */
