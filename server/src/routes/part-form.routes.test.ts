@@ -8,7 +8,7 @@ import type { Role } from "../types/auth.types.js";
 
 const userId = new Types.ObjectId();
 const auth = async (role: Role): Promise<string> => `Bearer ${await signToken(userId.toHexString(), role)}`;
-const post = async (path: string, body: object, role: Role = "manager"): Promise<request.Response> =>
+const post = async (path: string, body: object, role: Role = "admin"): Promise<request.Response> =>
   request(app).post(path).set("Authorization", await auth(role)).send(body);
 
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
@@ -21,7 +21,7 @@ describe("part pictures", () => {
     expect(up.status).toBe(201);
     const id = up.body.data.id as string;
 
-    const created = await post("/api/parts", { name: "Brake pad", imageIds: [id], gstRate: 18, hsn: "8708", unit: "set", moq: 4 });
+    const created = await post("/api/parts", { price: 100, name: "Brake pad", imageIds: [id], gstRate: 18, hsn: "8708", unit: "set", moq: 4 });
     expect(created.status).toBe(201);
     expect(created.body.data).toMatchObject({ imageIds: [id], gstRate: 18, hsn: "8708", unit: "set", moq: 4 });
 
@@ -41,21 +41,21 @@ describe("part pictures", () => {
   });
 
   it("should refuse a part that names a picture that was never uploaded", async () => {
-    const res = await post("/api/parts", { name: "Brake pad", imageIds: [new Types.ObjectId().toHexString()] });
+    const res = await post("/api/parts", { price: 100, name: "Brake pad", imageIds: [new Types.ObjectId().toHexString()] });
     expect(res.status).toBe(404);
   });
 
   it("should refuse more than five pictures, a bad HSN and a GST rate that is not a slab", async () => {
     const ids = Array.from({ length: 6 }, () => new Types.ObjectId().toHexString());
-    expect((await post("/api/parts", { name: "A", imageIds: ids })).status).toBe(400);
-    expect((await post("/api/parts", { name: "A", hsn: "12" })).status).toBe(400);
-    expect((await post("/api/parts", { name: "A", gstRate: 7 })).status).toBe(400);
+    expect((await post("/api/parts", { price: 100, name: "A", imageIds: ids })).status).toBe(400);
+    expect((await post("/api/parts", { price: 100, name: "A", hsn: "12" })).status).toBe(400);
+    expect((await post("/api/parts", { price: 100, name: "A", gstRate: 7 })).status).toBe(400);
   });
 });
 
 describe("part details on edit", () => {
   it("should set and clear the extra details", async () => {
-    const part = (await post("/api/parts", { name: "Filter", brand: "Bosch", compatible: ["JCB 3DX"] })).body.data;
+    const part = (await post("/api/parts", { price: 100, name: "Filter", brand: "Bosch", compatible: ["JCB 3DX"] })).body.data;
     const set = await request(app)
       .patch(`/api/parts/${part.sku}`)
       .set("Authorization", await auth("manager"))

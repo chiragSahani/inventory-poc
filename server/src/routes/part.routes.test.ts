@@ -14,25 +14,43 @@ import {
 } from "../test/route-helpers.js";
 
 describe("POST /api/parts", () => {
-  it.each(["admin", "manager"] as const)(
-    "should return 201 when a %s creates a part",
-    async (role) => {
-      const token = await signToken("u1", role);
-      const res = await request(app)
-        .post("/api/parts")
-        .set("Authorization", `Bearer ${token}`)
-        .send({ sku: `P-${role}`, name: "Bearing" });
+  it("should return 201 when the owner creates a part with a price", async () => {
+    const token = await signToken("u1", "admin");
+    const res = await request(app)
+      .post("/api/parts")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ sku: "P-admin", name: "Bearing", price: 100 });
 
-      expect(res.status).toBe(201);
-      expect(res.body.data).toEqual({
-        sku: `P-${role}`,
-        name: "Bearing",
-        tracking: "bulk",
-        supplierIds: [],
-        onHand: 0,
-      });
-    },
-  );
+    expect(res.status).toBe(201);
+    expect(res.body.data).toEqual({
+      sku: "P-admin",
+      name: "Bearing",
+      tracking: "bulk",
+      supplierIds: [],
+      price: 100,
+      priceSource: "Entered",
+      onHand: 0,
+    });
+  });
+
+  it("should return 403 when a manager tries to create a part", async () => {
+    const token = await signToken("u1", "manager");
+    const res = await request(app)
+      .post("/api/parts")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ sku: "P-1", name: "Bearing", price: 100 });
+    expect(res.status).toBe(403);
+  });
+
+  it("should return 400 with Enter the price when the owner leaves the price out", async () => {
+    const token = await signToken("u1", "admin");
+    const res = await request(app)
+      .post("/api/parts")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ sku: "P-1", name: "Bearing" });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body.error)).toContain("Enter the price.");
+  });
 
   it("should return 401 without a token", async () => {
     const res = await request(app)
@@ -71,7 +89,7 @@ describe("POST /api/parts", () => {
     const res = await request(app)
       .post("/api/parts")
       .set("Authorization", `Bearer ${token}`)
-      .send({ sku: "P-1", name: "Bearing 2" });
+      .send({ sku: "P-1", name: "Bearing 2", price: 100 });
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("PART_EXISTS");
@@ -160,6 +178,7 @@ describe("part supplier", () => {
     const res = await call("post", "/api/parts", await bearer("admin"), {
       sku: "P-1",
       name: "Bearing",
+      price: 100,
       supplierId: sid,
     });
     expect(res.status).toBe(201);
@@ -172,6 +191,7 @@ describe("part supplier", () => {
     const unknown = await call("post", "/api/parts", token, {
       sku: "P-1",
       name: "B",
+      price: 100,
       supplierId: "a".repeat(24),
     });
     expect(unknown.status).toBe(404);
@@ -182,6 +202,19 @@ describe("part supplier", () => {
       supplierId: "xyz",
     });
     expect(bad.status).toBe(400);
+  });
+
+  it("should make the owner add a price when saving a part that has none, but not a manager", async () => {
+    await Part.create({ _id: "P-1", name: "Bearing" });
+    const owner = await bearer("admin");
+    const blocked = await call("patch", "/api/parts/P-1", owner, { rack: "R1" });
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.error.message).toBe("Enter the price.");
+    expect((await call("patch", "/api/parts/P-1", await bearer("manager"), { rack: "R1" })).status).toBe(200);
+    const priced = await call("patch", "/api/parts/P-1", owner, { rack: "R2", price: 120 });
+    expect(priced.status).toBe(200);
+    expect(priced.body.data).toMatchObject({ rack: "R2", price: 120 });
+    expect((await call("patch", "/api/parts/P-1", owner, { rack: "R3" })).status).toBe(200);
   });
 
   it("should set and clear the supplier on PATCH", async () => {

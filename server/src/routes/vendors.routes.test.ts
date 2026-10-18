@@ -78,12 +78,12 @@ describe("parts and vendors", () => {
   it("should save several vendors on a part, and refuse unknown or blacklisted ones", async () => {
     const [a, b] = [await seedSupplier("Lohia Corp"), await seedSupplier("Porwal Tech Corp")];
     const token = await bearer("admin");
-    const made = await call("post", "/api/parts", token, { name: "Roller cap", openingStock: 0, supplierIds: [a, b] });
+    const made = await call("post", "/api/parts", token, { price: 100, name: "Roller cap", openingStock: 0, supplierIds: [a, b] });
     expect(made.status).toBe(201);
     expect(made.body.data.supplierIds.sort()).toEqual([a, b].sort());
-    expect((await call("post", "/api/parts", token, { name: "X", openingStock: 0, supplierIds: [uid()] })).status).toBe(404);
+    expect((await call("post", "/api/parts", token, { price: 100, name: "X", openingStock: 0, supplierIds: [uid()] })).status).toBe(404);
     await patch(b, { blacklisted: true });
-    const bad = await call("post", "/api/parts", token, { name: "Y", openingStock: 0, supplierIds: [b] });
+    const bad = await call("post", "/api/parts", token, { price: 100, name: "Y", openingStock: 0, supplierIds: [b] });
     expect(bad.status).toBe(409);
     const edited = await call("patch", `/api/parts/${made.body.data.sku}`, token, { supplierIds: [a] });
     expect(edited.body.data.supplierIds).toEqual([a]);
@@ -107,10 +107,11 @@ describe("parts and vendors", () => {
 });
 
 describe("importing the Vendors column", () => {
-  const mapping = { fields: { name: 0, qty: 1, vendors: 2 } };
+  // Column D is the price; every row costs 450.
+  const mapping = { fields: { name: 0, qty: 1, vendors: 2, price: 3 } };
   const run = async (path: string, cells: (string | number | null)[][], onExisting = "update") =>
     call("post", `/api/parts/import${path}`, await bearer("admin"), {
-      rows: cells.map((c, i) => ({ row: i + 2, cells: c })),
+      rows: cells.map((c, i) => ({ row: i + 2, cells: [...c, 450] })),
       mapping,
       ...(path === "" ? { onExisting } : {}),
     });
@@ -136,7 +137,7 @@ describe("importing the Vendors column", () => {
 
   it("should replace the vendors of an existing part when the column is there, and leave them when it is not", async () => {
     const [a, b] = [await seedSupplier("Lohia Corp"), await seedSupplier("Porwal Tech Corp")];
-    await Part.create({ _id: "SP-0001", name: "Roller cap", supplier_ids: [a] });
+    await Part.create({ _id: "SP-0001", name: "Roller cap", supplier_ids: [a], price: "450.00" });
     await run("", [["Roller cap", 0, "Porwal Tech Corp"]]);
     expect((await Part.findById("SP-0001"))?.supplier_ids.map(String)).toEqual([b]);
     await call("post", "/api/parts/import", await bearer("admin"), { rows: [{ row: 2, cells: ["Roller cap", 0] }], mapping: { fields: { name: 0, qty: 1 } }, onExisting: "update" });

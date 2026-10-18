@@ -132,20 +132,20 @@ describe("GET /api/parts search and paging", () => {
 });
 
 describe("POST /api/parts codes and opening stock", () => {
-  roleMatrix([["post", "/api/parts", ["admin", "manager"]]]);
+  roleMatrix([["post", "/api/parts", ["admin"]]]);
 
   it("should allocate sequential codes and skip past a manual one", async () => {
     const token = await bearer("admin");
-    const a = await call("post", "/api/parts", token, { name: "A" });
-    const b = await call("post", "/api/parts", token, { name: "B" });
+    const a = await call("post", "/api/parts", token, { price: 100, name: "A" });
+    const b = await call("post", "/api/parts", token, { price: 100, name: "B" });
     expect([a.body.data.sku, b.body.data.sku]).toEqual(["SP-0001", "SP-0002"]);
     await Part.create({ _id: "SP-0007", name: "M" });
-    const c = await call("post", "/api/parts", token, { name: "C" });
+    const c = await call("post", "/api/parts", token, { price: 100, name: "C" });
     expect(c.body.data.sku).toBe("SP-0008");
   });
 
   it("should leave the counter alone for an explicit code", async () => {
-    const res = await call("post", "/api/parts", await bearer("admin"), {
+    const res = await call("post", "/api/parts", await bearer("admin"), { price: 100,
       sku: "X-1",
       name: "X",
     });
@@ -156,7 +156,7 @@ describe("POST /api/parts codes and opening stock", () => {
   it.each(["a/b", "a".repeat(21), "-x"])(
     "should reject code %s",
     async (sku) => {
-      const res = await call("post", "/api/parts", await bearer("admin"), {
+      const res = await call("post", "/api/parts", await bearer("admin"), { price: 100,
         sku,
         name: "X",
       });
@@ -169,8 +169,8 @@ describe("POST /api/parts codes and opening stock", () => {
     expect(
       (await call("post", "/api/parts", token, { name: "X", price: -5 })).status,
     ).toBe(400);
-    await call("post", "/api/parts", token, { sku: "D-1", name: "X" });
-    const dup = await call("post", "/api/parts", token, {
+    await call("post", "/api/parts", token, { price: 100, sku: "D-1", name: "X" });
+    const dup = await call("post", "/api/parts", token, { price: 100,
       sku: "D-1",
       name: "Y",
     });
@@ -180,7 +180,7 @@ describe("POST /api/parts codes and opening stock", () => {
 
   it("should write exactly one opening move for openingStock", async () => {
     const token = await bearer("admin");
-    const res = await call("post", "/api/parts", token, {
+    const res = await call("post", "/api/parts", token, { price: 100,
       name: "X",
       openingStock: 5,
     });
@@ -190,7 +190,7 @@ describe("POST /api/parts codes and opening stock", () => {
     expect(moves[0].type).toBe("opening");
     expect(moves[0].ref).toBe("Opening stock");
     expect(moves[0].by_user).toBeDefined();
-    const zero = await call("post", "/api/parts", token, { name: "Z" });
+    const zero = await call("post", "/api/parts", token, { price: 100, name: "Z" });
     expect(await StockMove.countDocuments({ sku: zero.body.data.sku })).toBe(0);
   });
 
@@ -211,7 +211,7 @@ describe("POST /api/parts codes and opening stock", () => {
         type: "opening",
         ref: "Opening stock",
       });
-      const res = await call("post", "/api/parts", token, {
+      const res = await call("post", "/api/parts", token, { price: 100,
         name: "X",
         openingStock: 3,
       });
@@ -222,7 +222,7 @@ describe("POST /api/parts codes and opening stock", () => {
     } finally {
       await StockMove.collection.dropIndex("test_fail");
     }
-    const ok = await call("post", "/api/parts", token, { name: "X" });
+    const ok = await call("post", "/api/parts", token, { price: 100, name: "X" });
     expect(ok.body.data.sku).toBe("SP-0001");
   });
 });
