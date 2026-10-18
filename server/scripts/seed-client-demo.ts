@@ -1001,7 +1001,7 @@ async function main(): Promise<void> {
     const value = Math.round(x.qty * s.cost);
     // The app's default rule: ₹150 or less, never a Vital part.
     const auto = value <= 150 && s.criticality !== "Vital";
-    const byOwner = rand() < 0.3;
+    rand(); // was the owner-scan coin flip; still drawn so the rest of the demo data stays the same
     events.push({
       sku: code(x.i),
       qty: -x.qty,
