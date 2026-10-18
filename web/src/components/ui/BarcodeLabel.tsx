@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from "react";
-import { useBwip, type Bwip } from "../../lib/bwip";
+import { useQr, type DrawQr } from "../../lib/qr";
 import type { LabelSizeKey } from "../../lib/labelSize";
 
 interface BarcodeLabelProps {
@@ -19,15 +19,15 @@ const BY_SIZE: Record<LabelSizeKey, { paper: string; qr: string; name: string }>
 // Anything else gets no barcode rather than markup built from odd text.
 const SAFE = /^[A-Za-z0-9._-]{1,64}$/;
 
-export function barcodeSvg(bwip: Bwip, code: string): string | null {
+export function barcodeSvg(drawQr: DrawQr, code: string): string | null {
   if (!SAFE.test(code)) return null;
-  return bwip.toSVG({ bcid: "qrcode", text: code, scale: 3 });
+  return drawQr(code);
 }
 
 // One label, 50 x 25 mm unless another size is chosen, black on white: the QR code, and under it the part name in bold capitals.
 export function BarcodeLabel({ code, name, size = "50x25" }: BarcodeLabelProps): ReactElement {
-  const bwip = useBwip();
-  const svg = useMemo(() => (bwip ? barcodeSvg(bwip, code) : null), [bwip, code]);
+  const drawQr = useQr();
+  const svg = useMemo(() => (drawQr ? barcodeSvg(drawQr, code) : null), [drawQr, code]);
   const fit = BY_SIZE[size];
   return (
     <figure
