@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canSeeMoney } from "./auth";
+import type { Department } from "./departments";
 import type { CreatePartBody, Criticality, GstRate, Part, Tracking, Unit, UpdatePartBody } from "./parts";
 
 export const NEW_CATEGORY = "__new__";
@@ -14,6 +15,8 @@ export interface PartValues {
   partNo: string;
   brand: string;
   description: string;
+  /** "" for none, otherwise one of the six. */
+  department: Department | "";
   /** "" for none, NEW_CATEGORY while a new name is typed, otherwise an existing category. */
   category: string;
   newCategory: string;
@@ -44,7 +47,7 @@ export interface PartValues {
 export type PartErrors = Partial<Record<keyof PartValues, string>>;
 
 export const emptyValues: PartValues = {
-  name: "", partNo: "", brand: "", description: "", category: "", newCategory: "", subCategory: "", machine: "",
+  name: "", partNo: "", brand: "", description: "", department: "", category: "", newCategory: "", subCategory: "", machine: "",
   compatible: [], hsn: "", gstRate: "", lifeDays: "", criticality: "", openingStock: "0", unit: "pcs", packSize: "",
   minStock: "", maxStock: "", rack: "", bin: "", tracking: "bulk", imageIds: [], supplierId: "", supplierPartNo: "",
   price: "", leadDays: "", moq: "", code: "",
@@ -109,6 +112,7 @@ export function valuesFromPart(part: Part): PartValues {
     partNo: text(part.partNo),
     brand: text(part.brand),
     description: text(part.description),
+    department: part.department ?? "",
     category: text(part.category),
     newCategory: "",
     subCategory: text(part.subCategory),
@@ -145,6 +149,7 @@ function parse(v: PartValues): Fields {
     partNo: str(v.partNo),
     brand: str(v.brand),
     description: str(v.description),
+    department: v.department || undefined,
     category: str(categoryOf(v)),
     subCategory: str(v.subCategory),
     machine: str(v.machine),

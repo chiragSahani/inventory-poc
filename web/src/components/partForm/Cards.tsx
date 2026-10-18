@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { canSeeMoney } from "../../lib/auth";
+import { DEPARTMENTS, type Department } from "../../lib/departments";
 import { GST_RATES, NEW_CATEGORY, UNITS, type PartValues } from "../../lib/partEditor";
 import { Select } from "../ui/Select";
 import { TextField } from "../ui/TextField";
@@ -73,6 +74,13 @@ export function ClassificationCard({ form, categories }: { form: FormApi; catego
   const { values, set } = form;
   return (
     <FormCard title="Classification">
+      <Select
+        label="Department"
+        value={values.department}
+        placeholder="No department"
+        onChange={(v) => set("department", v as Department | "")}
+        options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+      />
       <div className="grid gap-4 min-[600px]:grid-cols-2">
         <Select
           label="Category"

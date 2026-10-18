@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { HttpError, fetchBlob, getJson, sendForm, sendJson } from "./http";
 import type { Role } from "./auth";
+import type { Department } from "./departments";
 
 export type Criticality = "Vital" | "Essential" | "Desirable";
 export type Tracking = "bulk" | "serial";
@@ -12,6 +13,7 @@ export interface Part {
   name: string;
   partNo?: string | null;
   category?: string | null;
+  department?: Department | null;
   machine?: string | null;
   supplierIds?: string[];
   rack?: string | null;
