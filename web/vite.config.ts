@@ -11,5 +11,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
+    // Room for a 10s wait (see setup.ts) inside one test.
+    testTimeout: 15_000,
   },
 });

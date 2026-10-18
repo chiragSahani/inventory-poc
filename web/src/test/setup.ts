@@ -5,8 +5,9 @@ import { resetAuth } from "../lib/auth";
 import { configure } from "@testing-library/react";
 import { server } from "./server";
 
-// The charts load on demand, and the first render in a busy test run can take a moment.
-configure({ asyncUtilTimeout: 3000 });
+// Every page loads on demand, so the first render in a file is a cold import. On a busy CI runner that can take
+// several seconds; waiting longer only slows a test that is failing anyway.
+configure({ asyncUtilTimeout: 10_000 });
 
 // Reduced motion on, so the toast does not animate.
 Object.defineProperty(window, "matchMedia", {
