@@ -5,7 +5,6 @@ import { connect, disconnect } from "./lib/db.js";
 import { config } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
 import { startInsightJob, type InsightJob } from "./services/insight-job.service.js";
-import { startMailboxJob } from "./services/mailbox.service.js";
 import { startMetricsServer } from "./lib/metrics-server.js";
 import { startDefaultMetrics } from "./lib/metrics.js";
 import { runShutdown, type ShutdownStep } from "./lib/shutdown.js";
@@ -79,8 +78,7 @@ async function main(): Promise<void> {
   }
   const server = await listen();
   const job = startInsightJob(config.INSIGHT_HOUR);
-  const mailbox = startMailboxJob(config.MAILBOX_POLL_MINUTES);
-  installShutdown(server, metrics, { stop: () => { job.stop(); mailbox?.stop(); } });
+  installShutdown(server, metrics, job);
   logger.info({ port: config.PORT }, "server listening");
 }
 
