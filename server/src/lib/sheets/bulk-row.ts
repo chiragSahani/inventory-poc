@@ -5,6 +5,7 @@ import type {
   BulkRowData,
   Cell,
 } from "../../types/parts-bulk.types.js";
+import { DEPARTMENTS } from "../departments.js";
 import { cleanText, displayCell, letterOf, parseAmount, parseWhole } from "./cell-parse.js";
 
 const MAX_TEXT = 200;
@@ -17,6 +18,7 @@ export const LABELS: Record<BulkField, string> = {
   code: "Code",
   partNo: "Part number",
   category: "Category",
+  department: "Department",
   rack: "Rack",
   qty: "Quantity",
   minStock: "Reorder at",
@@ -114,6 +116,12 @@ export function parseBulkRow(
   for (const f of ["partNo", "category", "rack"] as const) {
     const value = text(cells, fields, f, out);
     if (value !== undefined) data[f] = value;
+  }
+  const dept = cleanText(cellOf(cells, fields, "department"));
+  if (dept !== null) {
+    const match = DEPARTMENTS.find((d) => d.toLowerCase() === dept.toLowerCase());
+    if (match) data.department = match;
+    else out.add("department", `Department "${dept}" is not on the list.`, `Write one of: ${DEPARTMENTS.join(", ")}.`);
   }
   const qty = whole(cells, fields, "qty", MAX_QTY, out);
   if (qty !== undefined) data.qty = qty;

@@ -12,6 +12,7 @@ const mappingSchema = z.strictObject({
       code: column.optional(),
       partNo: column.optional(),
       category: column.optional(),
+      department: column.optional(),
       rack: column.optional(),
       qty: column,
       minStock: column.optional(),

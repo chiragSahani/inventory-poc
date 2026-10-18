@@ -125,6 +125,34 @@ describe("planBulk problems", () => {
   });
 });
 
+describe("planBulk departments", () => {
+  const withDept = { fields: { ...mapping.fields, department: 5 } };
+
+  it("should take a department from the list, ignoring case", () => {
+    const [row] = planBulk(
+      [{ row: 2, cells: ["Seal", null, null, 4, 450, "loom"] }],
+      withDept,
+      [],
+    );
+    expect(row.action).toBe("add");
+    expect(row.data.department).toBe("Loom");
+  });
+
+  it("should flag a department that is not on the list and name the six", () => {
+    const [row] = planBulk(
+      [{ row: 2, cells: ["Seal", null, null, 4, 450, "Sales"] }],
+      withDept,
+      [],
+    );
+    expect(row.action).toBe("error");
+    expect(row.problems[0]).toMatchObject({
+      field: "department",
+      message: 'Department "Sales" is not on the list.',
+      fix: "Write one of: Loom, Plant, Finishing, Quality, Electric, Printing.",
+    });
+  });
+});
+
 describe("planBulk prices", () => {
   it("should flag a new part with no price, and a price of 0", () => {
     const [blank, zero] = planBulk(
