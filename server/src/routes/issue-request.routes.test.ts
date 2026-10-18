@@ -7,7 +7,7 @@ import { signToken } from "../lib/jwt.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import { seedCustomer, withParty } from "../test/route-helpers.js";
+import { withParty } from "../test/route-helpers.js";
 import type { Role } from "../types/auth.types.js";
 
 const uid = (): string => new Types.ObjectId().toHexString();
@@ -78,17 +78,41 @@ describe("POST /api/issue-requests", () => {
     const res = await createRaw(await bearer("store"), {
       sku: "P-1",
       qty: 1,
-      customerId: await seedCustomer("Rahul Verma"),
+      department: "Finishing",
     });
     expect(res.status).toBe(201);
     const stored = await IssueRequest.findById("R-0001");
-    expect(stored?.requested_by_name).toBe("Rahul Verma");
+    expect(stored?.requested_by_name).toBe("Finishing");
+    expect(stored?.department).toBe("Finishing");
     expect(stored?.channel).toBe("counter");
     const read = await request(app)
       .get("/api/issue-requests/R-0001")
       .set("Authorization", await bearer("admin"));
-    expect(read.body.data).toMatchObject({ requestedByName: "Rahul Verma", channel: "counter" });
+    expect(read.body.data).toMatchObject({
+      requestedByName: "Finishing",
+      channel: "counter",
+    });
   });
+
+  it.each([
+    [{ sku: "P-1", qty: 1 }, "Choose the department this is for."],
+    [
+      { sku: "P-1", qty: 1, department: "Sales" },
+      "Choose a department from the list.",
+    ],
+  ])(
+    "should return 400 when stock out has no valid department",
+    async (body, message) => {
+      await seed();
+      const res = await request(app)
+        .post("/api/issue-requests")
+        .set("Authorization", await bearer("store"))
+        .send(body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toContain(message);
+      expect(await IssueRequest.countDocuments()).toBe(0);
+    },
+  );
 
   it("should return 401 without a token", async () => {
     const res = await request(app)
@@ -320,7 +344,9 @@ describe("POST /api/issue-requests/:id/decision", () => {
     expect((await send()).body.data.outcome).toBe("approved");
     const second = await send();
     expect(second.body.data.outcome).toBe("already_decided");
-    expect(second.body.data.message).toBe("R-0001 is already approved. Nothing changed.");
+    expect(second.body.data.message).toBe(
+      "R-0001 is already approved. Nothing changed.",
+    );
   });
 
   it("should hold back an approval when stock has dropped", async () => {
@@ -356,7 +382,10 @@ describe("POST /api/issue-requests/:id/decision", () => {
         .send({ approve: true });
 
     const first = await decide("manager");
-    expect(first.body.data).toMatchObject({ status: "approved", outcome: "approved" });
+    expect(first.body.data).toMatchObject({
+      status: "approved",
+      outcome: "approved",
+    });
 
     const part = await request(app)
       .get("/api/parts/P-1")
@@ -374,31 +403,57 @@ describe("POST /api/issue-requests/:id/decision", () => {
 });
 
 describe("stock in: a delivery the store scans waits for one approval", () => {
-  const receipt = (token: string, body: Record<string, unknown> = { sku: "P-1", qty: 6 }): Promise<request.Response> =>
+  const receipt = (
+    token: string,
+    body: Record<string, unknown> = { sku: "P-1", qty: 6 },
+  ): Promise<request.Response> =>
     createRaw(token, { kind: "receive", ...body });
-  const decide = async (id: string, role: Role, approve = true): Promise<request.Response> =>
-    request(app).post(`/api/issue-requests/${id}/decision`).set("Authorization", await bearer(role)).send({ approve });
+  const decide = async (
+    id: string,
+    role: Role,
+    approve = true,
+  ): Promise<request.Response> =>
+    request(app)
+      .post(`/api/issue-requests/${id}/decision`)
+      .set("Authorization", await bearer(role))
+      .send({ approve });
   const onHand = async (): Promise<number> =>
-    (await request(app).get("/api/parts/P-1").set("Authorization", await bearer("store"))).body.data.onHand;
+    (
+      await request(app)
+        .get("/api/parts/P-1")
+        .set("Authorization", await bearer("store"))
+    ).body.data.onHand;
 
   it("should wait as a pending receipt, adding nothing to stock until it is approved", async () => {
     await seed(10);
     const res = await receipt(await bearer("store"));
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ status: "pending", message: expect.stringContaining("sent for approval") });
+    expect(res.body.data).toMatchObject({
+      status: "pending",
+      message: expect.stringContaining("sent for approval"),
+    });
     expect(await onHand()).toBe(10);
-    expect((await IssueRequest.findById(res.body.data.id))?.kind).toBe("receive");
+    expect((await IssueRequest.findById(res.body.data.id))?.kind).toBe(
+      "receive",
+    );
   });
 
-  it.each(["manager", "admin"] as const)("should add the stock once a %s approves, and say so", async (role) => {
-    await seed(10);
-    const made = await receipt(await bearer("store"));
-    const done = await decide(made.body.data.id, role);
-    expect(done.body.data).toMatchObject({ status: "approved", outcome: "approved", message: `Approved ${made.body.data.id}. 6 added to stock.` });
-    expect(await onHand()).toBe(16);
-    const moves = await StockMove.find({ sku: "P-1", type: "receive" });
-    expect(moves.map((m) => m.qty)).toEqual([10, 6]);
-  });
+  it.each(["manager", "admin"] as const)(
+    "should add the stock once a %s approves, and say so",
+    async (role) => {
+      await seed(10);
+      const made = await receipt(await bearer("store"));
+      const done = await decide(made.body.data.id, role);
+      expect(done.body.data).toMatchObject({
+        status: "approved",
+        outcome: "approved",
+        message: `Approved ${made.body.data.id}. 6 added to stock.`,
+      });
+      expect(await onHand()).toBe(16);
+      const moves = await StockMove.find({ sku: "P-1", type: "receive" });
+      expect(moves.map((m) => m.qty)).toEqual([10, 6]);
+    },
+  );
 
   it("should never auto-approve a receipt, even a small one on a cheap part", async () => {
     await seed(10, 1);
@@ -409,7 +464,10 @@ describe("stock in: a delivery the store scans waits for one approval", () => {
   it("should not need stock on hand, and should not hold back stock for issues", async () => {
     await seed(2);
     await receipt(await bearer("store"), { sku: "P-1", qty: 50 });
-    const issue = await createRaw(await bearer("store"), { sku: "P-1", qty: 2 });
+    const issue = await createRaw(await bearer("store"), {
+      sku: "P-1",
+      qty: 2,
+    });
     expect(issue.status).toBe(201);
   });
 
@@ -417,7 +475,9 @@ describe("stock in: a delivery the store scans waits for one approval", () => {
     await seed(10);
     const made = await receipt(await bearer("store"));
     expect((await decide(made.body.data.id, "store")).status).toBe(403);
-    expect((await decide(made.body.data.id, "manager", false)).body.data.outcome).toBe("rejected");
+    expect(
+      (await decide(made.body.data.id, "manager", false)).body.data.outcome,
+    ).toBe("rejected");
     expect(await onHand()).toBe(10);
   });
 
@@ -425,36 +485,61 @@ describe("stock in: a delivery the store scans waits for one approval", () => {
     await seed(0);
     const made = await receipt(await bearer("store"), { sku: "P-1", qty: 6 });
     const mgr = await bearer("manager");
-    await request(app).post(`/api/issue-requests/${made.body.data.id}/decision`).set("Authorization", mgr).send({ approve: true });
+    await request(app)
+      .post(`/api/issue-requests/${made.body.data.id}/decision`)
+      .set("Authorization", mgr)
+      .send({ approve: true });
     expect(await onHand()).toBe(6);
     await StockMove.create({ sku: "P-1", qty: -4, type: "issue" });
-    const blocked = await request(app).post(`/api/requests/${made.body.data.id}/undo`).set("Authorization", mgr);
+    const blocked = await request(app)
+      .post(`/api/requests/${made.body.data.id}/undo`)
+      .set("Authorization", mgr);
     expect(blocked.body.error.code).toBe("NOT_ENOUGH_STOCK");
     await StockMove.create({ sku: "P-1", qty: 4, type: "adjust" });
-    const undone = await request(app).post(`/api/requests/${made.body.data.id}/undo`).set("Authorization", mgr);
+    const undone = await request(app)
+      .post(`/api/requests/${made.body.data.id}/undo`)
+      .set("Authorization", mgr);
     expect(undone.status).toBe(200);
     expect(await onHand()).toBe(0);
   });
 
   it("should count the delivery against its purchase order when it is approved", async () => {
     await seed(0);
-    const made = await receipt(await bearer("store"), { sku: "P-1", qty: 6, ref: "PO-0007" });
+    const made = await receipt(await bearer("store"), {
+      sku: "P-1",
+      qty: 6,
+      ref: "PO-0007",
+    });
     expect(made.status).toBe(201);
     await decide(made.body.data.id, "manager");
-    const move = await StockMove.findOne({ sku: "P-1", type: "receive", qty: 6 });
+    const move = await StockMove.findOne({
+      sku: "P-1",
+      type: "receive",
+      qty: 6,
+    });
     expect(move?.ref).toBe("PO-0007");
   });
 
   it("should list the receipt as stock in on the requests list", async () => {
     await seed(10);
     await receipt(await bearer("store"));
-    const list = await request(app).get("/api/requests").set("Authorization", await bearer("manager"));
+    const list = await request(app)
+      .get("/api/requests")
+      .set("Authorization", await bearer("manager"));
     expect(list.body.data[0]).toMatchObject({ kind: "receive", qty: 6 });
   });
 
   it("should refuse a bad order number", async () => {
     await seed(10);
-    expect((await receipt(await bearer("store"), { sku: "P-1", qty: 1, ref: "nope" })).status).toBe(400);
+    expect(
+      (
+        await receipt(await bearer("store"), {
+          sku: "P-1",
+          qty: 1,
+          ref: "nope",
+        })
+      ).status,
+    ).toBe(400);
   });
 });
 
@@ -462,30 +547,53 @@ describe("who approves a scan", () => {
   const stock = async (): Promise<number> =>
     (await StockMove.find({ sku: "P-1" })).reduce((sum, m) => sum + m.qty, 0);
   const decide = async (role: Role, id = uid()): Promise<request.Response> =>
-    request(app).post("/api/issue-requests/R-0001/decision").set("Authorization", await bearer(role, id)).send({ approve: true });
+    request(app)
+      .post("/api/issue-requests/R-0001/decision")
+      .set("Authorization", await bearer(role, id))
+      .send({ approve: true });
 
   it("should move stock at once with no approval when the owner issues or receives", async () => {
     await seed();
     const out = await createRaw(await bearer("admin"), { sku: "P-1", qty: 2 });
     expect(out.status).toBe(201);
-    expect(out.body.data).toMatchObject({ status: "approved", message: "2 × Bearing issued." });
+    expect(out.body.data).toMatchObject({
+      status: "approved",
+      message: "2 × Bearing issued.",
+    });
     expect(await stock()).toBe(8);
 
-    const back = await createRaw(await bearer("admin"), { sku: "P-1", qty: 5, kind: "receive" });
-    expect(back.body.data).toMatchObject({ status: "approved", message: "5 × Bearing added to stock." });
+    const back = await createRaw(await bearer("admin"), {
+      sku: "P-1",
+      qty: 5,
+      kind: "receive",
+    });
+    expect(back.body.data).toMatchObject({
+      status: "approved",
+      message: "5 × Bearing added to stock.",
+    });
     expect(await stock()).toBe(13);
-    expect((await IssueRequest.findById("R-0002"))?.requested_by_role).toBe("admin");
+    expect((await IssueRequest.findById("R-0002"))?.requested_by_role).toBe(
+      "admin",
+    );
   });
 
   it("should send a manager's scan to the owner, and refuse another manager's approval", async () => {
     await seed();
-    const made = await createRaw(await bearer("manager"), { sku: "P-1", qty: 3 });
-    expect(made.body.data).toMatchObject({ status: "pending", message: "Request R-0001 sent to the owner for approval." });
+    const made = await createRaw(await bearer("manager"), {
+      sku: "P-1",
+      qty: 3,
+    });
+    expect(made.body.data).toMatchObject({
+      status: "pending",
+      message: "Request R-0001 sent to the owner for approval.",
+    });
     expect(await stock()).toBe(10);
 
     const byManager = await decide("manager");
     expect(byManager.status).toBe(403);
-    expect(byManager.body.error.message).toBe("Only the owner approves or declines a manager's request.");
+    expect(byManager.body.error.message).toBe(
+      "Only the owner approves or declines a manager's request.",
+    );
 
     const byOwner = await decide("admin");
     expect(byOwner.status).toBe(200);
@@ -503,9 +611,16 @@ describe("who approves a scan", () => {
   it("should let the owner undo their own stock-in within 10 seconds", async () => {
     await seed();
     const owner = uid();
-    await createRaw(await bearer("admin", owner), { sku: "P-1", qty: 5, kind: "receive" });
+    await createRaw(await bearer("admin", owner), {
+      sku: "P-1",
+      qty: 5,
+      kind: "receive",
+    });
     expect(await stock()).toBe(15);
-    const undo = await request(app).post("/api/issue-requests/R-0001/undo").set("Authorization", await bearer("admin", owner)).send({});
+    const undo = await request(app)
+      .post("/api/issue-requests/R-0001/undo")
+      .set("Authorization", await bearer("admin", owner))
+      .send({});
     expect(undo.status).toBe(200);
     expect(await stock()).toBe(10);
   });
