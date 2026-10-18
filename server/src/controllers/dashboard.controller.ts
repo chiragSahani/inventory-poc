@@ -1,7 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 import {
-  getInbox,
   getLowStock,
   getMyDay,
   getRequests,
@@ -61,14 +60,6 @@ export const movementsController = handler(async (req, res) => {
   const limit = q.limit ?? 3;
   const items = await getRecentMovements(limit);
   sendOk(res, items, { page: 1, limit, total: items.length });
-});
-
-export const inboxController = handler(async (_req, res) => {
-  const { unread, limit } = query<{ unread: "true" | "false"; limit: number }>(
-    res,
-  );
-  const { items, total } = await getInbox(unread === "true", limit);
-  sendOk(res, items, { page: 1, limit, total });
 });
 
 function decide(approve: boolean): RequestHandler {

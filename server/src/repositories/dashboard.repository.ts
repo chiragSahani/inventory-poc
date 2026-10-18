@@ -1,11 +1,9 @@
 import { Types } from "mongoose";
 
-import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
 import { needsReorder, withLedgerSum, withReorderLevel } from "./stock-move.repository.js";
-import type { InvoiceKind } from "../types/invoice-draft.types.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
 const countOf = (field: string): { $ifNull: [{ $first: string }, number] } => ({
@@ -175,32 +173,6 @@ export async function listRecentMovements(
       },
     },
   ]);
-}
-
-export interface InboxRow {
-  _id: Types.ObjectId;
-  supplier_name: string;
-  invoice_no: string;
-  created_at: Date;
-  kind: InvoiceKind;
-}
-
-export async function listInbox(
-  unreadOnly: boolean,
-  limit: number,
-): Promise<{ rows: InboxRow[]; total: number }> {
-  const filter = unreadOnly
-    ? { status: "staged", read_at: null }
-    : { status: { $ne: "rejected" } };
-  const [rows, total] = await Promise.all([
-    InvoiceDraft.find(filter)
-      .sort({ created_at: -1, _id: -1 })
-      .limit(limit)
-      .select("supplier_name invoice_no created_at kind")
-      .lean<InboxRow[]>(),
-    InvoiceDraft.countDocuments(filter),
-  ]);
-  return { rows, total };
 }
 
 export interface MyReceiveRow {

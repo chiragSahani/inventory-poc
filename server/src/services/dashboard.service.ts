@@ -1,5 +1,4 @@
 import {
-  listInbox,
   listMyIssues,
   listMyReceives,
   listRecentMovements,
@@ -16,7 +15,6 @@ import {
 } from "../repositories/request-list.repository.js";
 import type {
   DashboardSummary,
-  InboxInvoiceDto,
   LowStockDto,
   MovementDto,
   MyMovementDto,
@@ -113,21 +111,6 @@ export async function getRecentMovements(
     qty: Math.abs(r.qty),
     at: r.created_at.toISOString(),
   }));
-}
-
-export async function getInbox(
-  unreadOnly: boolean,
-  limit: number,
-): Promise<{ items: InboxInvoiceDto[]; total: number }> {
-  const { rows, total } = await listInbox(unreadOnly, limit);
-  const items = rows.map((r) => ({
-    id: r._id.toString(),
-    supplier: r.supplier_name,
-    number: r.invoice_no,
-    at: r.created_at.toISOString(),
-    kind: r.kind,
-  }));
-  return { items, total };
 }
 
 const startOfToday = (): Date => {

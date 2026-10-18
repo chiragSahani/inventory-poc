@@ -1,4 +1,3 @@
-import type { InvoiceKind } from "./invoice-draft.types.js";
 import type { VoterRole } from "./issue-request.types.js";
 
 export interface DashboardSummary {
@@ -57,14 +56,6 @@ export interface MovementDto {
   who: string;
   qty: number;
   at: string;
-}
-
-export interface InboxInvoiceDto {
-  id: string;
-  supplier: string;
-  number: string;
-  at: string;
-  kind: InvoiceKind;
 }
 
 export interface UndoResult {
