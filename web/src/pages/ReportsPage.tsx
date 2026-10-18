@@ -29,21 +29,22 @@ export function ReportsPage(): ReactElement {
         if (list.length === 0) return null;
         return (
           <section key={group} aria-labelledby={`g-${group}`} className="mt-8">
-            <h2 id={`g-${group}`} className="m-0 t-h3 text-(--text-primary)">
+            <h2 id={`g-${group}`} className="m-0 t-h2 text-(--text-primary)">
               {GROUP_TEXT[group]}
             </h2>
-            <ul className="m-0 mt-3 grid list-none gap-3 p-0 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3">
+            <ul className="m-0 mt-3 grid list-none gap-4 p-0 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3">
               {list.map((r) => (
                 <li key={r.id}>
                   <Card className="h-full transition-shadow duration-(--motion-fast) hover:shadow-e2">
-                    <Link to={reportLink(r.id)} className="flex h-full flex-col gap-1 p-4 text-(--text-primary) no-underline">
-                      <span className="flex items-center gap-3">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-lg) bg-(--bg-selected) text-(--text-secondary)">
-                          <Icon name="chart" size={20} />
-                        </span>
-                        <span className="t-h3">{r.title}</span>
+                    <Link to={reportLink(r.id)} className="flex h-full items-start gap-3 p-4 text-(--text-primary) no-underline">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-(--radius-lg) bg-(--bg-selected) text-(--text-secondary)">
+                        <Icon name="chart" size={20} />
                       </span>
-                      <span className="t-body text-(--text-secondary)">{r.about}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="t-h3">{r.title}</span>
+                        <span className="t-small text-(--text-secondary)">{r.about}</span>
+                      </span>
+                      <Icon name="chevronRight" size={16} className="mt-0.5 shrink-0 text-(--text-tertiary)" />
                     </Link>
                   </Card>
                 </li>
