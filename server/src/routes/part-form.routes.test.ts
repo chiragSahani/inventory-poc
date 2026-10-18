@@ -65,3 +65,15 @@ describe("part details on edit", () => {
     expect(set.body.data).toMatchObject({ bin: "B3", maxStock: 40, compatible: ["JCB 3DX"] });
   });
 });
+
+describe("part department", () => {
+  it("should save a department on create, change it, clear it, and refuse one not on the list", async () => {
+    const made = await post("/api/parts", { price: 100, name: "Heald wire", department: "Loom" });
+    expect(made.body.data.department).toBe("Loom");
+    const patch = async (body: object): Promise<request.Response> =>
+      request(app).patch(`/api/parts/${made.body.data.sku}`).set("Authorization", await auth("manager")).send(body);
+    expect((await patch({ department: "Printing" })).body.data.department).toBe("Printing");
+    expect((await patch({ department: null })).body.data.department).toBeUndefined();
+    expect((await patch({ department: "Sales" })).status).toBe(400);
+  });
+});
