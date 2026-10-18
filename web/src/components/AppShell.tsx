@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { signOut, useAuth } from "../lib/auth";
 import { summaryOptions } from "../lib/dashboard";
-import { invoicesOptions } from "../lib/invoices";
 import { AppErrorBoundary } from "./AppErrorBoundary";
 import { OfflineBanner } from "./OfflineBanner";
 import { PageReady, RouteFocus } from "./RouteFocus";
@@ -44,7 +43,6 @@ export function AppShell(): ReactElement {
   const [readyPath, setReadyPath] = useState(pathname);
   const manages = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const summary = useQuery({ ...summaryOptions(), enabled: manages });
-  const toReview = useQuery({ ...invoicesOptions({ tab: "to-review", q: "", supplier: "", period: "" }), enabled: manages, refetchInterval: 60_000 });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -59,8 +57,7 @@ export function AppShell(): ReactElement {
   if (auth.status !== "signedIn") return <Outlet />;
   const { user } = auth;
   const waiting = summary.data?.pendingRequests ?? 0;
-  const invoices = toReview.data?.totals?.["to-review"];
-  const counts = { requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock, invoices };
+  const counts = { requests: summary.data?.pendingRequests, lowStock: summary.data?.lowStock };
 
   return (
     <div className="min-h-dvh min-[900px]:flex">
@@ -80,7 +77,6 @@ export function AppShell(): ReactElement {
             requests: summary.data?.pendingRequests ?? 0,
             lowStock: summary.data?.lowStock ?? 0,
             outOfStock: summary.data?.outOfStock ?? 0,
-            invoices: invoices ?? 0,
           }}
           menuOpen={menuOpen}
           onOpenMenu={() => setMenuOpen(true)}
