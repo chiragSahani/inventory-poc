@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
 
 import { connect, disconnect } from "../src/lib/db.js";
+import { repairOnHand } from "../src/services/stock.service.js";
 import { logger } from "../src/lib/logger.js";
 import { formatPoId } from "../src/mappers/purchase-order.mapper.js";
 import { AppUser } from "../src/models/AppUser.js";
@@ -1318,6 +1319,7 @@ async function main(): Promise<void> {
   await raiseCounter("count_seq", 2);
   await raiseCounter("part_seq", PARTS.length);
   await recomputeAll();
+  await repairOnHand();
   logger.info(
     {
       parts: PARTS.length,

@@ -1,6 +1,7 @@
 import { isObjectIdOrHexString, type HydratedDocument, type PipelineStage, type Types } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
+import { Part } from "../models/Part.js";
 import { StockMove, type StockMoveDoc } from "../models/StockMove.js";
 import type { StockMoveLean } from "../mappers/stock-move.mapper.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
@@ -164,6 +165,21 @@ export async function findMoveById(
   id: string,
   session?: DbSession,
 ): Promise<HydratedDocument<StockMoveDoc> | null> {
+
+/** Sets each part's kept balance back to its ledger sum where they differ. Returns the parts it corrected. */
+export async function rebuildOnHand(session: DbSession): Promise<string[]> {
+  const [sums, parts] = await Promise.all([
+    StockMove.aggregate<{ _id: string; total: number }>([{ $group: { _id: "$sku", total: { $sum: "$qty" } } }]).session(session),
+    Part.find({}, { on_hand: 1 }).session(session).lean<{ _id: string; on_hand?: number }[]>(),
+  ]);
+  const ledger = new Map(sums.map((r) => [r._id, r.total]));
+  const drifted = parts.filter((p) => p.on_hand !== (ledger.get(p._id) ?? 0));
+  if (drifted.length > 0) {
+    const ops = drifted.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { on_hand: ledger.get(p._id) ?? 0 } } } }));
+    await Part.bulkWrite(ops as unknown as Parameters<typeof Part.bulkWrite>[0], { session });
+  }
+  return drifted.map((p) => p._id);
+}
   if (!isObjectIdOrHexString(id)) return null;
   return StockMove.findById(id).session(session ?? null);
 }

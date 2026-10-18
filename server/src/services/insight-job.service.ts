@@ -2,6 +2,7 @@ import { onMovementRecorded } from "../lib/movement-events.js";
 import { logger } from "../lib/logger.js";
 import { claimDailyRun } from "../repositories/insight.repository.js";
 import { recomputeAll, recomputeParts } from "./insight.service.js";
+import { repairOnHand } from "./stock.service.js";
 
 const REFRESH_AFTER_MS = 1500;
 
@@ -42,7 +43,10 @@ export function startInsightJob(hour = 2): InsightJob {
     nightly = setTimeout(() => {
       void (async () => {
         try {
-          if (await claimDailyRun(dayKey(new Date()))) await recomputeAll();
+          if (await claimDailyRun(dayKey(new Date()))) {
+            await repairOnHand();
+            await recomputeAll();
+          }
         } catch (err) {
           logger.error({ err }, "insights.nightly_failed");
         }

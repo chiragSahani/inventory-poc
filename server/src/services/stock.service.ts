@@ -1,5 +1,5 @@
 import { recordStockUnits } from "../lib/business-metrics.js";
-import type { DbSession } from "../lib/db.js";
+import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
 import { toStockMoveDto } from "../mappers/stock-move.mapper.js";
 import { findPartById } from "../repositories/part.repository.js";
@@ -7,6 +7,7 @@ import { markReordersReceived } from "../repositories/reorder.repository.js";
 import {
   insertMove,
   listMovesBySku,
+  rebuildOnHand,
   sumIssuedSince,
   sumNewerThan,
   sumQtyBySku,
@@ -107,4 +108,10 @@ export async function listMoves(
     return row;
   });
   return { items, total };
+}
+
+/** Puts every part's kept balance back to its ledger sum. Runs at start-up (which also fills it in the first time) and nightly. */
+export async function repairOnHand(): Promise<void> {
+  const fixed = await withTransaction((session) => rebuildOnHand(session));
+  if (fixed.length > 0) logger.warn({ count: fixed.length, parts: fixed.slice(0, 20) }, "stock.on_hand_repaired");
 }

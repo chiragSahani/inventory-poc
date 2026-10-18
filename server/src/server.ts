@@ -5,6 +5,7 @@ import { connect, disconnect } from "./lib/db.js";
 import { config } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
 import { startInsightJob, type InsightJob } from "./services/insight-job.service.js";
+import { repairOnHand } from "./services/stock.service.js";
 import { startMetricsServer } from "./lib/metrics-server.js";
 import { startDefaultMetrics } from "./lib/metrics.js";
 import { runShutdown, type ShutdownStep } from "./lib/shutdown.js";
@@ -66,6 +67,7 @@ function listen(): Promise<Server> {
 async function main(): Promise<void> {
   installFatalHandlers();
   await connect();
+  await repairOnHand();
   let metrics: Server | undefined;
   if (config.METRICS_PORT !== undefined) {
     startDefaultMetrics();

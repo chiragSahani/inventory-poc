@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
 
 import { connect, disconnect } from "../src/lib/db.js";
+import { repairOnHand } from "../src/services/stock.service.js";
 import { logger } from "../src/lib/logger.js";
 import { AppUser } from "../src/models/AppUser.js";
 import { Counter } from "../src/models/Counter.js";
@@ -178,6 +179,7 @@ async function main(): Promise<void> {
   await PartInsight.deleteMany({});
   await seedRequests(ids);
   await seedOrders(owner);
+  await repairOnHand();
   logger.info("Demo data is in. Demo users sign in with their email and the password Demo@1234.");
   await disconnect();
 }
