@@ -131,12 +131,21 @@ function decide(row: BulkPlannedRow, index: Index, seen: Seen): void {
   if (found) {
     row.action = "update";
     row.sku = found.sku;
-    // An import only fills a missing price; one already set by hand or by an invoice stays.
+    // An import only fills a missing price; one already set by hand stays.
     if (found.hasPrice) delete row.data.price;
+    else needsPrice(row);
     return;
   }
   row.action = "add";
   row.sku = row.data.code;
+  needsPrice(row);
+}
+
+// Every part has a price: a new one, or one that has none yet, can't come in without it.
+function needsPrice(row: BulkPlannedRow): void {
+  if (row.data.price !== undefined || row.problems.some((p) => p.field === "price")) return;
+  row.problems.push({ row: row.row, field: "price", message: `${row.data.name} has no price.`, fix: "Write what one piece cost, like 450." });
+  row.action = "error";
 }
 
 export interface VendorInfo {

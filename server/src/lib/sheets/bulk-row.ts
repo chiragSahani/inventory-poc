@@ -123,7 +123,11 @@ export function parseBulkRow(
   const price = parseAmount(rawPrice);
   if (price.kind === "bad" || (price.kind === "ok" && price.value > MAX_PRICE)) {
     out.add("price", `Price must be an amount in rupees. Found "${displayCell(rawPrice)}".`, "Write a number, like 450 or 450.50.");
-  } else if (price.kind === "ok" && price.value > 0) data.price = Math.round(price.value * 100) / 100;
+  } else if (price.kind === "ok") {
+    const rupees = Math.round(price.value * 100) / 100;
+    if (rupees > 0) data.price = rupees;
+    else out.add("price", "Price must be more than 0.", "Write what one piece cost, like 450.");
+  }
   const vendors = text(cells, fields, "vendors", out);
   if (vendors !== undefined) data.vendors = vendors.split(/[,;/]/).map((v) => v.trim()).filter((v) => v !== "");
   const size = cleanText(cellOf(cells, fields, "tracking"));
