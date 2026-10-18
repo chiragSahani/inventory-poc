@@ -24,7 +24,6 @@ const vendor = { id: "v1", name: "Bosch India", contactName: "Ravi Kumar", waPho
 async function serve(page: Page): Promise<void> {
   await page.route("**/api/auth/refresh", (r) => r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }) }));
   await page.route("**/api/dashboard/summary", (r) => r.fulfill({ json: ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 2, outOfStock: 1, parts: 14, categories: 3, labelsToPrint: 0, newPartsForLabels: 0 }) }));
-  await page.route("**/api/invoices?**", (r) => r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }));
   await page.route("**/api/requests?**", (r) => r.fulfill({ json: ok([], { page: 1, limit: 25, total: 0, totals: { pending: 0, approved: 0, declined: 0, all: 0 }, mechanics: [] }) }));
   await page.route("**/api/suppliers?**", (r) => r.fulfill({ json: ok([vendor], { page: 1, limit: 100, total: 1 }) }));
   await page.route("**/api/suppliers/v1/overview", (r) =>
@@ -34,7 +33,6 @@ async function serve(page: Page): Promise<void> {
         stats: vendor.stats,
         parts: [{ sku: "SP-0001", name: "Brake pad set, front", supplierPartNo: "B-100", lastCost: 250 }],
         orders,
-        invoices: [{ id: "i1", number: "INV-77", type: "tax", status: "posted", receivedAt: "2026-09-20T00:00:00.000Z" }],
       }),
     }),
   );
@@ -42,7 +40,7 @@ async function serve(page: Page): Promise<void> {
   await page.route("**/api/purchase-orders/PO-001", (r) => r.fulfill({ json: ok(orders[0]) }));
   await page.route("**/api/purchase-orders/PO-002", (r) => r.fulfill({ json: ok(orders[1]) }));
   await page.route("**/api/purchase-orders/PO-001/share?**", (r) => r.fulfill({ json: ok({ text: "Purchase order PO-001\nTo: Bosch India\n\n1. Brake pad set, front (SP-0001): 4 at Rs 250.00 + 18% GST" }) }));
-  await page.route("**/api/invoices/part-options", (r) => r.fulfill({ json: ok([{ id: "SP-0001", name: "Brake pad set, front", partNo: "BP-1" }, { id: "SP-0002", name: "Oil filter", partNo: null }], { page: 1, limit: 2, total: 2 }) }));
+  await page.route("**/api/purchase-orders/part-options", (r) => r.fulfill({ json: ok([{ id: "SP-0001", name: "Brake pad set, front", partNo: "BP-1" }, { id: "SP-0002", name: "Oil filter", partNo: null }], { page: 1, limit: 2, total: 2 }) }));
   await page.route("**/api/low-stock?**", (r) =>
     r.fulfill({
       json: ok(

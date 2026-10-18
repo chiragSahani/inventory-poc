@@ -13,9 +13,6 @@ async function serve(page: Page): Promise<void> {
   await page.route("**/api/dashboard/summary", (r) =>
     r.fulfill({ json: ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 14, categories: 3, labelsToPrint: 0, newPartsForLabels: 0 }) }),
   );
-  await page.route("**/api/invoices?**", (r) =>
-    r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }),
-  );
   await page.route("**/api/requests?**", (r) => r.fulfill({ json: ok([], { page: 1, limit: 25, total: 0, totals: { pending: 0, approved: 0, declined: 0, all: 0 }, mechanics: [] }) }));
   await page.route("**/api/parts?**", (r) =>
     r.fulfill({ json: ok([], { page: 1, limit: 1, total: 14, counts: { all: 14, unprinted: 0, low: 0, out: 0 }, categories: ["Bearings", "Brakes", "Filters"] }) }),

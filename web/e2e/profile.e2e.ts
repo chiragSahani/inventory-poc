@@ -24,10 +24,9 @@ async function serve(page: Page): Promise<{ avatars: { type: string; size: numbe
   const seen = { avatars: [] as { type: string; size: number }[] };
   await page.route("**/api/auth/refresh", (r) => r.fulfill({ json: env({ accessToken: "t", user: { id: "u1", name: "Asha Rao", role: "admin" } }) }));
   await page.route("**/api/dashboard/summary", (r) => r.fulfill({ json: env({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 }) }));
-  await page.route("**/api/invoices?**", (r) => r.fulfill({ json: env([], { page: 1, limit: 50, total: 0, totals: {}, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }));
   await page.route("**/api/me", (r) => r.fulfill({ json: env(me) }));
   await page.route("**/api/me/notifications", (r) =>
-    r.fulfill({ json: env({ inApp: { request_created: true, low_stock: true, out_of_stock: true, invoice_arrived: true, po_overdue: true, request_decided: true }, dailySummary: "off" }) }),
+    r.fulfill({ json: env({ inApp: { request_created: true, low_stock: true, out_of_stock: true, po_overdue: true, request_decided: true }, dailySummary: "off" }) }),
   );
   await page.route("**/api/me/sessions", (r) =>
     r.fulfill({
@@ -38,7 +37,6 @@ async function serve(page: Page): Promise<{ avatars: { type: string; size: numbe
     }),
   );
   await page.route("**/api/store", (r) => r.fulfill({ json: env({ name: "Accretion Industries", gstin: "09ABCDE1234F1Z5", address: "Kashipur", deadStockDays: 180, serviceLevel: 95 }) }));
-  await page.route("**/api/store/services", (r) => r.fulfill({ json: env({ mailbox: { configured: true, connected: true, lastCheckedAt: iso(2), error: null, address: "invoices@accretion.test" } }) }));
   await page.route("**/api/users?**", (r) =>
     r.fulfill({
       json: env({
@@ -130,7 +128,7 @@ test.describe("desktop", () => {
     await open(page);
     await page.route("**/api/me/notifications", (r) =>
       r.request().method() === "PATCH"
-        ? r.fulfill({ json: env({ inApp: { request_created: true, low_stock: false, out_of_stock: true, invoice_arrived: true, po_overdue: true, request_decided: true }, dailySummary: "off" }) })
+        ? r.fulfill({ json: env({ inApp: { request_created: true, low_stock: false, out_of_stock: true, po_overdue: true, request_decided: true }, dailySummary: "off" }) })
         : r.fallback(),
     );
     const sw = page.getByRole("switch", { name: "A part drops to its reorder level, in the app" });

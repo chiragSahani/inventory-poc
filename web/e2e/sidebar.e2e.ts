@@ -28,9 +28,6 @@ async function serve(page: Page, options: { collapsed?: boolean; role?: string; 
   await page.route("**/api/parts?**", (r) =>
     r.fulfill({ json: ok({ items: [], total: 0, page: 1, limit: 25, counts: { all: 0, unprinted: 0, low: 0, out: 0 }, categories: [] }) }),
   );
-  await page.route("**/api/invoices?**", (r) =>
-    r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }),
-  );
   await page.route("**/api/low-stock?**", (r) =>
     r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { out: 0, low: 0, toOrder: 0, ordered: 0 }, oldestOrderedAt: null }) }),
   );
@@ -73,7 +70,7 @@ test.describe("desktop", () => {
     await page.getByRole("link", { name: "Accretion Industries, go to dashboard" }).focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeFocused();
-    for (const name of ["Dashboard", "Scan", "Requests, 6 waiting", "Parts", "Stock count", "Low stock, 14 low", "Purchase orders", "Vendors", "Invoices", "Reports", "Users"]) {
+    for (const name of ["Dashboard", "Scan", "Requests, 6 waiting", "Parts", "Stock count", "Low stock, 14 low", "Purchase orders", "Vendors", "Reports", "Users"]) {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toBeFocused();
     }
