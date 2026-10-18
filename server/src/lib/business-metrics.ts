@@ -61,13 +61,6 @@ const stockUnits = new Counter({
   registers: [registry],
 });
 
-const invoicePosts = new Counter({
-  name: "invoice_posts_total",
-  help: "Invoice post attempts",
-  labelNames: ["outcome"],
-  registers: [registry],
-});
-
 const imports = new Counter({
   name: "parts_imports_total",
   help: "Parts sheet imports",
@@ -132,10 +125,6 @@ export function recordIssueDecision(
 
 export function recordStockUnits(type: MoveType, qty: number): void {
   stockUnits.labels(type).inc(Math.abs(qty));
-}
-
-export function recordInvoicePost(outcome: "posted" | "already_posted"): void {
-  invoicePosts.labels(outcome).inc();
 }
 
 export function recordImport(mode: "preview" | "commit"): void {
