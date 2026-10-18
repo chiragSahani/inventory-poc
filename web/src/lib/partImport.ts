@@ -40,7 +40,7 @@ export const MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_ROWS = 5000;
 export const CHUNK = 500;
 // A second example row, so the template shows both kinds: a small part counted by hand, a big part with a label on each piece.
-const BIG_EXAMPLE: Partial<Record<FieldKey, string>> = { name: "Gearbox 5 hp", partNo: "GB-5HP", qty: "2", code: "", tracking: "Big", vendors: "Porwal Tech Corp" };
+const BIG_EXAMPLE: Partial<Record<FieldKey, string>> = { name: "Gearbox 5 hp", partNo: "GB-5HP", department: "Printing", qty: "2", code: "", tracking: "Big", vendors: "Porwal Tech Corp" };
 
 export const TEMPLATE_NAME = "accretion-parts-template.xlsx";
 
