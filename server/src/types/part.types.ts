@@ -1,3 +1,5 @@
+import type { Department } from "../lib/departments.js";
+
 export type Criticality = "Vital" | "Essential" | "Desirable";
 export type Tracking = "bulk" | "serial";
 export type GstRate = 0 | 5 | 12 | 18 | 28;
@@ -5,6 +7,7 @@ export type Unit = "pcs" | "set" | "litre" | "metre" | "kg";
 
 /** The extra details a part can carry; every one is optional. */
 export interface PartExtras {
+  department?: Department;
   brand?: string;
   description?: string;
   subCategory?: string;
@@ -25,6 +28,7 @@ export interface PartDto {
   name: string;
   partNo?: string;
   category?: string;
+  department?: Department;
   machine?: string;
   rack?: string;
   leadDays?: number;
@@ -107,6 +111,7 @@ export interface PartInsertDoc {
   name: string;
   part_no?: string;
   category?: string;
+  department?: Department;
   machine?: string;
   rack?: string;
   lead_days?: number;
@@ -138,6 +143,7 @@ export interface PartDetailsSet {
   name?: string;
   part_no?: string;
   category?: string;
+  department?: Department;
   machine?: string;
   rack?: string;
   supplier_id?: string;
@@ -178,6 +184,7 @@ export interface PartSearchQuery {
   ids?: string[];
   filter: PartFilter;
   category?: string;
+  department?: Department;
   sort: PartSort;
   dir: "asc" | "desc";
   page: number;
