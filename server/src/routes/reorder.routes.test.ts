@@ -176,18 +176,4 @@ describe("a receive closes the request", () => {
     await call("post", "/api/parts/SP-1/moves", "admin", { type: "adjust", qty: 3 });
     expect((await ReorderRequest.findById(open._id))?.status).toBe("open");
   });
-
-  it("should also close the request when a posted invoice receives the part", async () => {
-    await part(0);
-    const open = await ReorderRequest.create({ sku: "SP-1", qty: 4, requested_by: asId });
-    const draft = await call("post", "/api/invoice-drafts", "admin", {
-      supplierName: "Bosch",
-      invoiceNo: "T-1",
-      kind: "tax",
-      lines: [{ description: "Pad", sku: "SP-1", qty: 4 }],
-    });
-    const posted = await call("post", `/api/invoice-drafts/${draft.body.data.draft.id}/post`, "admin", {});
-    expect(posted.status).toBe(200);
-    expect((await ReorderRequest.findById(open._id))?.status).toBe("received");
-  });
 });

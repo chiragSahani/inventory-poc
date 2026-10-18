@@ -27,7 +27,6 @@ const moneyIn = (body: { data: unknown }): string[] => MONEY.filter((k) => keysO
 
 let sid: string;
 let poId: string;
-let draftId: string;
 
 async function as(role: Role, path: string): Promise<{ status: number; body: { data: unknown } }> {
   return call("get", path, await bearer(role));
@@ -39,12 +38,6 @@ beforeEach(async () => {
   await StockMove.create({ sku: "SP-1", qty: 3, type: "opening", unit_cost: "80.00" });
   const po = await call("post", "/api/purchase-orders", await bearer("admin"), { supplierId: sid, lines: [{ sku: "SP-1", qty: 2, rate: 100, gstRate: 18 }] });
   poId = po.body.data.id as string;
-  const d = await call("post", "/api/invoice-drafts", await bearer("admin"), {
-    supplierName: "Acme",
-    invoiceNo: "INV-1",
-    lines: [{ description: "Bearing", sku: "SP-1", qty: 2, rate: 100 }],
-  });
-  draftId = d.body.data.draft.id as string;
   await call("post", "/api/insights/run", await bearer("admin"), {});
 });
 
@@ -54,11 +47,7 @@ const READS: string[] = [
   "/api/parts/SP-1/moves",
   "/api/purchase-orders/:po",
   "/api/purchase-orders",
-  "/api/invoice-drafts/:draft",
-  "/api/invoice-drafts",
-  "/api/invoices/:draft",
-  "/api/invoices",
-  "/api/invoices/part-options",
+  "/api/purchase-orders/part-options",
   "/api/low-stock",
   "/api/suppliers/:sid/overview",
   "/api/suppliers",
@@ -68,10 +57,10 @@ const READS: string[] = [
 ];
 
 const REPORTS = ["consumption", "dead-slow", "reorder", "abc", "suppliers", "count-variances", "movements"];
-const fill = (path: string): string => path.replace(":po", poId).replace(":draft", draftId).replace(":sid", sid);
+const fill = (path: string): string => path.replace(":po", poId).replace(":sid", sid);
 
 describe("money masking on reads", () => {
-  const moneyPaths = READS.filter((p) => !["/api/parts/SP-1/moves", "/api/low-stock", "/api/invoices/part-options"].includes(p));
+  const moneyPaths = READS.filter((p) => !["/api/parts/SP-1/moves", "/api/low-stock", "/api/purchase-orders/part-options"].includes(p));
 
   it.each(moneyPaths)("should include money for the owner on %s", async (path) => {
     const res = await as("admin", fill(path));
@@ -126,17 +115,13 @@ describe("money in files", () => {
   it.each(["manager", "store"] as const)("should return 403 on the PO share for %s", async (role) => {
     expect((await as(role, `/api/purchase-orders/${poId}/share?format=text`)).status).toBe(403);
   });
-
-  it("should return 403 on the invoice file for a manager", async () => {
-    expect((await as("manager", `/api/invoices/${draftId}/file`)).status).toBe(403);
-  });
 });
 
 describe("money on writes", () => {
-  it("should ignore a price a manager sends when creating a part", async () => {
+  it("should not let a manager create a part, with or without a price", async () => {
     const res = await call("post", "/api/parts", await bearer("manager"), { name: "Belt", sku: "SP-9", price: 50 });
-    expect(res.status).toBe(201);
-    expect((await Part.findById("SP-9").lean())?.price).toBeUndefined();
+    expect(res.status).toBe(403);
+    expect(await Part.findById("SP-9").lean()).toBeNull();
   });
 
   it("should not change or clear the price when a manager patches a part with one", async () => {
@@ -176,10 +161,9 @@ describe("storekeeper cannot edit", () => {
     expect((await as("store", path)).status).toBe(403);
   });
 
-  it("should return 403 when a storekeeper patches a part, an order or a draft line", async () => {
+  it("should return 403 when a storekeeper patches a part or an order", async () => {
     const store = await bearer("store");
     expect((await call("patch", "/api/parts/SP-1", store, { name: "x" })).status).toBe(403);
     expect((await call("patch", `/api/purchase-orders/${poId}`, store, { lines: [{ sku: "SP-1", qty: 1 }] })).status).toBe(403);
-    expect((await call("patch", `/api/invoice-drafts/${draftId}/lines/0`, store, { sku: "SP-1" })).status).toBe(403);
   });
 });

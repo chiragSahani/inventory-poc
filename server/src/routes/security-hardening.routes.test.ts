@@ -103,8 +103,6 @@ describe("input", () => {
   it("should not fail with a 500 when an id in the path is junk", async () => {
     const auth = await bearer("admin");
     const paths = [
-      "/api/invoices/not-an-id",
-      "/api/invoice-drafts/%24ne",
       "/api/issue-requests/not-an-id",
       "/api/purchase-orders/not-an-id",
       "/api/suppliers/not-an-id",
