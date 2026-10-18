@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent, type ReactElement } from "react";
-import { z } from "zod";
 import type { Session } from "../lib/auth";
 import { useLogin, type LoginError, type LoginFailure } from "../hooks/useLogin";
 import { useCountdown } from "../hooks/useCountdown";
 import { AlertIcon, TextField } from "./TextField";
 import { SubmitButton } from "./SubmitButton";
 
-const emailSchema = z.email();
+// A plain shape check, the same as the vendor form; the server is the real judge. Keeps zod off the first load.
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
 // One wording for a bad email and a bad password: never say which was wrong.
 function bannerText(failure: LoginFailure): string {
@@ -23,7 +23,7 @@ interface FieldErrors {
 function validate(email: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
   if (!email) errors.email = "Enter your email address.";
-  else if (!emailSchema.safeParse(email).success)
+  else if (!EMAIL_RE.test(email))
     errors.email = "Enter a valid email address, like name@company.com.";
   if (!password) errors.password = "Enter your password.";
   return errors;
