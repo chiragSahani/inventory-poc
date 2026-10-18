@@ -3,6 +3,7 @@ import {
   findPoById,
   listPos as listPosInDb,
 } from "../repositories/purchase-order.repository.js";
+import { listPartOptions } from "../repositories/part.repository.js";
 import { findUserById } from "../repositories/user.repository.js";
 import type { AuthUser } from "../types/auth.types.js";
 import type {
@@ -41,4 +42,9 @@ export async function listPos(
     query.limit,
   );
   return { items: docs.map(toPurchaseOrderDto), total };
+}
+
+/** Every part, by name, for the order form's part picker. */
+export async function partOptions(): Promise<{ id: string; name: string; partNo: string | null }[]> {
+  return (await listPartOptions()).map((p) => ({ id: p._id, name: p.name, partNo: p.part_no ?? null }));
 }

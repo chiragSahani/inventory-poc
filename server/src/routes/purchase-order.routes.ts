@@ -10,6 +10,7 @@ import {
   cancelPoController,
   closePoController,
   fromLowStockController,
+  partOptionsController,
   receivePoController,
   sendPoController,
   sharePoController,
@@ -52,6 +53,7 @@ purchaseOrdersRouter.get(
   listPurchaseOrdersController,
 );
 purchaseOrdersRouter.post("/from-low-stock", staff, validate(fromLowStockSchema, "body"), fromLowStockController);
+purchaseOrdersRouter.get("/part-options", buyers, partOptionsController);
 purchaseOrdersRouter.get("/:id", readers, getPurchaseOrderController);
 purchaseOrdersRouter.get("/:id/share", adminOnly, validate(shareQuerySchema, "query"), sharePoController);
 purchaseOrdersRouter.patch("/:id", staff, validate(updatePurchaseOrderSchema, "body"), updatePoController);

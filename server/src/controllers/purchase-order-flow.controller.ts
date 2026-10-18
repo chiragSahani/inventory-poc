@@ -9,6 +9,7 @@ import {
   type PoDraftInput,
 } from "../services/purchase-order-flow.service.js";
 import { createFromLowStock, type LowStockPoItem } from "../services/purchase-order-lowstock.service.js";
+import { partOptions } from "../services/purchase-order-query.service.js";
 import { poPdf, poText } from "../services/purchase-order-share.service.js";
 import { viewOf } from "../services/purchase-order-view.service.js";
 import { AppError } from "../util/app-error.js";
@@ -24,6 +25,11 @@ function handler(run: (req: Request, res: Response, user: AuthUser) => Promise<v
 }
 
 const id = (req: Request): string => String(req.params.id);
+
+export const partOptionsController = handler(async (_req, res) => {
+  const items = await partOptions();
+  sendOk(res, items, { page: 1, limit: items.length, total: items.length });
+});
 
 export const updatePoController = handler(async (req, res, user) => {
   sendOk(res, await updateDraft(id(req), maskFor(user.role, res.locals.validated as PoDraftInput), user));

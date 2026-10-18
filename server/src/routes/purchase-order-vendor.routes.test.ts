@@ -19,7 +19,7 @@ async function storeDraft(): Promise<string> {
 describe("a storekeeper's order without a vendor", () => {
   it("should give the store the part names it needs for the form", async () => {
     await seedPart();
-    const res = await call("get", "/api/invoices/part-options", await bearer("store"));
+    const res = await call("get", "/api/purchase-orders/part-options", await bearer("store"));
     expect(res.status).toBe(200);
     expect(res.body.data[0]).toMatchObject({ id: "P-1" });
   });
