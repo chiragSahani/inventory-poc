@@ -1,13 +1,13 @@
 import { Suspense, useState, type ReactElement, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { INSIGHTS_KEY, acceptSuggestedReorder, partHistoryOptions, type PartInsight } from "../../lib/insights";
+import { canSeeMoney } from "../../lib/auth";
 import { formatDate, formatNumber, formatRupees } from "../../lib/format";
 import { reorderAt, type Part } from "../../lib/parts";
 import { ChartCard, ChartSkeleton } from "../charts/ChartCard";
 import { BarSeriesChart, LineSeriesChart } from "../charts/lazy";
 import { CoverNote } from "../dashboard/CoverNote";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { BarcodeLabel } from "../ui/BarcodeLabel";
@@ -43,7 +43,7 @@ export function StockCard({ part, insight }: { part: Part; insight: PartInsight 
         <Fact label="Reserved" value={insight ? formatNumber(insight.reserved) : "—"} hint={insight && insight.reserved > 0 ? "In requests waiting" : undefined} />
         <Fact label="Available" value={insight ? formatNumber(insight.available) : formatNumber(part.onHand)} />
       </dl>
-      {insight?.avgCost ? (
+      {canSeeMoney() && insight?.avgCost && insight.stockValue !== undefined ? (
         <p className="m-0 mt-4 border-t border-(--border-subtle) pt-3 t-body text-(--text-secondary)">
           Worth {formatRupees(insight.stockValue)} at an average cost of {formatRupees(insight.avgCost)}.
         </p>
@@ -89,7 +89,6 @@ export function ReorderCard({ part, insight, canAccept, missing }: { part: Part;
       <h2 id="reorder-title" className="m-0 t-h3">
         Reorder
       </h2>
-      {accept.isError ? <Alert bare message={accept.error.message} /> : null}
       <dl className="m-0 mt-4 grid grid-cols-2 gap-4">
         <Fact label="Your level" value={rp.manual ?? reorderAt(part)} hint="Order when stock reaches this" />
         <Fact label="Suggested" value={rp.suggested} hint={insight.reasons.reorderPoint} />
@@ -157,9 +156,9 @@ export function MechanicCard({ sku }: { sku: string }): ReactElement {
   const rows = history.data?.usageByMechanic ?? [];
   return (
     <ChartCard
-      title="Who used it, last 90 days"
+      title="Which department used it, last 90 days"
       summary={rows.length ? `${rows[0]?.name} used the most, ${rows[0]?.units} units.` : "Nobody has been issued this part."}
-      table={{ columns: ["Customer", "Units"], rows: rows.map((r) => [r.name, formatNumber(r.units)]) }}
+      table={{ columns: ["Department", "Units"], rows: rows.map((r) => [r.name, formatNumber(r.units)]) }}
       loading={history.isPending}
       height={200}
     >
@@ -209,6 +208,7 @@ const TRACKING_TEXT = { bulk: "One QR on the bin", serial: "QR on every piece" }
 export function DetailsCard({ part }: { part: Part }): ReactElement {
   const rows: [string, string | number | null | undefined][] = [
     ["Brand", part.brand],
+    ["Department", part.department],
     ["Category", [part.category, part.subCategory].filter(Boolean).join(" › ")],
     ["Machine", part.machine],
     ["Fits", part.compatible?.join(", ")],
@@ -222,7 +222,7 @@ export function DetailsCard({ part }: { part: Part }): ReactElement {
     ["Expected life", part.lifeDays == null ? null : `${part.lifeDays} days`],
     ["Criticality", part.criticality],
     ["Tracking", part.tracking ? TRACKING_TEXT[part.tracking] : null],
-    ["Price", part.price == null ? null : formatRupees(part.price)],
+    ["Price", canSeeMoney() && part.price != null ? formatRupees(part.price) : null],
   ];
   const shown = rows.filter((r): r is [string, string | number] => r[1] !== null && r[1] !== undefined && r[1] !== "");
   return (

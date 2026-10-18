@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { stockLevel } from "../components/ui/StockBadge";
 import type { SessionRow } from "../components/scan/SessionPanel";
-import { DASHBOARD_KEY } from "../lib/dashboard";
-import { PO_KEY } from "../lib/purchaseOrders";
+import { invalidateStock } from "../lib/invalidate";
 import { confirmFeedback } from "../lib/feedback";
 import { TODAY_KEY, cancelIssue, todayOptions, undoReceive, type Mode, type MyMovement, type ScanPart } from "../lib/scan";
 import { loadQueue, saveError, saveMove, type Pending, type SaveError, type SavedMove } from "../lib/scanSave";
@@ -22,7 +21,10 @@ interface ConfirmArgs {
   part: ScanPart;
   mode: Mode;
   qty: number;
-  name: string;
+  /** Stock out: the department it goes to. */
+  department?: string;
+  /** Stock in without an order. */
+  supplierId?: string;
   ref?: string;
 }
 
@@ -33,7 +35,7 @@ const localRow = (p: Pending, state: "queued" | "failed"): SessionRow => ({
   sync: state,
   sku: p.sku,
   part: p.partName,
-  who: p.mode === "issue" ? p.requestedByName : "you",
+  who: p.mode === "issue" ? (p.department ?? "") : "you",
   qty: p.qty,
   at: p.at,
 });
@@ -94,8 +96,7 @@ export function useScanSession(
   );
 
   const refreshLists = useCallback(async (): Promise<void> => {
-    void client.invalidateQueries({ queryKey: DASHBOARD_KEY });
-    void client.invalidateQueries({ queryKey: PO_KEY });
+    void invalidateStock(client);
     await client.invalidateQueries({ queryKey: TODAY_KEY });
   }, [client]);
 
@@ -137,19 +138,31 @@ export function useScanSession(
   );
 
   const confirm = useCallback(
-    async ({ part, mode, qty, name, ref }: ConfirmArgs): Promise<ConfirmResult> => {
-      const signature = `${mode}|${part.sku}|${qty}|${name}|${ref ?? ""}`;
-      // The same entry sent again (a retry) keeps its key; any change makes a new request.
-      if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
-      const pending: Pending = { key: attempt.current.key, mode, sku: part.sku, partName: part.name, qty, requestedByName: name, at: Date.now(), ...(ref ? { ref } : {}) };
+    async (args: ConfirmArgs): Promise<ConfirmResult> => {
+      const { part, mode, qty, department, supplierId, ref } = args;
       setSaving(true);
       setError(null);
+      let pending: Pending | null = null;
       try {
+        const signature = `${mode}|${part.sku}|${qty}|${department ?? ""}|${supplierId ?? ""}|${ref ?? ""}`;
+        // The same entry sent again (a retry) keeps its key; any change makes a new request.
+        if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
+        pending = {
+          key: attempt.current.key,
+          mode,
+          sku: part.sku,
+          partName: part.name,
+          qty,
+          at: Date.now(),
+          ...(department ? { department } : {}),
+          ...(supplierId ? { supplierId } : {}),
+          ...(ref ? { ref } : {}),
+        };
         if (!navigator.onLine) return queueOffline(pending);
         return await settle(pending, part, await saveMove(pending));
       } catch (e) {
         const failure = saveError(e);
-        if (failure.retry && !navigator.onLine) return queueOffline(pending);
+        if (pending && failure.retry && !navigator.onLine) return queueOffline(pending);
         setError(failure);
         return { status: "error" };
       } finally {

@@ -18,10 +18,7 @@ import {
   setPasswordFromInvite,
   updateUserFields,
 } from "../repositories/user-admin.repository.js";
-import {
-  findByEmail,
-  findUserById,
-} from "../repositories/user.repository.js";
+import { findByEmail, findUserById } from "../repositories/user.repository.js";
 import type {
   DirectoryQuery,
   InviteInput,
@@ -48,7 +45,8 @@ export function toUserDto(u: UserDoc): UserDto {
   };
 }
 
-const notFound = (): AppError => new AppError("NOT_FOUND", 404, "User not found.");
+const notFound = (): AppError =>
+  new AppError("NOT_FOUND", 404, "User not found.");
 const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 
@@ -87,6 +85,10 @@ async function mailLink(
         503,
         "Email isn't set up on the server yet, so the link can't be sent. Add the email settings, then try again.",
       );
+    logger.warn(
+      { event: "mail.failed", reason: (err as Error).message },
+      "mail.failed",
+    );
     throw new AppError(
       "MAIL_FAILED",
       502,
@@ -99,7 +101,10 @@ export async function listUsers(query: DirectoryQuery): Promise<{
   items: UserDto[];
   totals: Record<string, number>;
 }> {
-  const [docs, byRole] = await Promise.all([listDirectory(query), countByRole()]);
+  const [docs, byRole] = await Promise.all([
+    listDirectory(query),
+    countByRole(),
+  ]);
   const all = Object.values(byRole).reduce((a, b) => a + b, 0);
   return {
     items: docs.map(toUserDto),
@@ -124,7 +129,11 @@ export async function inviteUser(input: InviteInput): Promise<UserDto> {
     });
   } catch (err) {
     if ((err as { code?: number }).code === 11000)
-      throw new AppError("EMAIL_TAKEN", 409, "Someone already uses this email.");
+      throw new AppError(
+        "EMAIL_TAKEN",
+        409,
+        "Someone already uses this email.",
+      );
     throw err;
   }
   try {
@@ -133,7 +142,10 @@ export async function inviteUser(input: InviteInput): Promise<UserDto> {
     await deleteUserById(String(user._id));
     throw err;
   }
-  logger.info({ event: "user.invited", userId: String(user._id) }, "user.invited");
+  logger.info(
+    { event: "user.invited", userId: String(user._id) },
+    "user.invited",
+  );
   return toUserDto(user);
 }
 
@@ -190,7 +202,10 @@ export async function updateUser(
   if (!updated) throw notFound();
   if (changes.disabled === true) await revokeUserTokens(id, new Date());
   logger.info({ event: "user.updated", userId: id }, "user.updated");
-  return { user: toUserDto(updated), message: changeMessage(updated.name, changes) };
+  return {
+    user: toUserDto(updated),
+    message: changeMessage(updated.name, changes),
+  };
 }
 
 export async function acceptInvite(
@@ -211,6 +226,9 @@ export async function acceptInvite(
     await bcrypt.hash(password, 10),
   );
   if (!saved) throw invalid;
-  logger.info({ event: "user.invite_accepted", userId: String(user._id) }, "user.invite_accepted");
+  logger.info(
+    { event: "user.invite_accepted", userId: String(user._id) },
+    "user.invite_accepted",
+  );
   return { email: user.email ?? null };
 }

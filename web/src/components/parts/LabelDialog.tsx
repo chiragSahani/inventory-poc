@@ -7,6 +7,7 @@ import { fetchUnprinted, markPrinted } from "../../lib/labels";
 import { fetchPartsByCodes, type Part } from "../../lib/parts";
 import { useToast } from "../Toast";
 import { Alert } from "../ui/Alert";
+import { loadBwip } from "../../lib/bwip";
 import { BarcodeLabel } from "../ui/BarcodeLabel";
 import { Button } from "../ui/Button";
 import { getLabelSize } from "../../lib/labelSize";
@@ -67,8 +68,9 @@ function PrintJob({ source, onClose }: { source: LabelSource; onClose: () => voi
 
   useEffect(() => {
     let stale = false;
-    load(source).then(
-      (found) => {
+    // The barcode library is loaded before the labels render, so they are drawn by the time the print dialog opens.
+    Promise.all([load(source), loadBwip()]).then(
+      ([found]) => {
         if (stale) return;
         setParts(found);
         setPhase(found.length === 0 ? "confirm" : "printing");

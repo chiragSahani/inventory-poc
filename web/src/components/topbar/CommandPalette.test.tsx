@@ -40,12 +40,11 @@ describe("command palette", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Scan" })).toBeInTheDocument();
   });
 
-  it("should not offer Add part or Upload invoice to a storekeeper", async () => {
+  it("should not offer Add part to a storekeeper", async () => {
     await openPalette("store");
     const dialog = await screen.findByRole("dialog", { name: "Search and commands" });
     await waitFor(() => expect(within(dialog).getByRole("option", { name: /Scan a part/ })).toBeInTheDocument());
     expect(within(dialog).queryByRole("option", { name: /Add part/ })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("option", { name: /Upload invoice/ })).not.toBeInTheDocument();
   });
 
   it("should say so when nothing matches", async () => {

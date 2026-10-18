@@ -1,11 +1,14 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { DEPARTMENTS } from "../lib/departments.js";
+
 const partSchema = new Schema(
   {
     _id: { type: String, required: true },
     name: { type: String, required: true },
     part_no: { type: String },
     category: { type: String },
+    department: { type: String, enum: DEPARTMENTS },
     machine: { type: String },
     rack: { type: String },
     supplier_id: { type: Types.ObjectId, ref: "Supplier" },
@@ -32,6 +35,8 @@ const partSchema = new Schema(
     supplier_part_no: { type: String },
     moq: { type: Number },
     image_ids: { type: [Types.ObjectId], default: undefined },
+    // Kept equal to the ledger sum by the StockMove hooks; a cache for lists, never written to fix stock.
+    on_hand: { type: Number, default: 0 },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
@@ -44,6 +49,7 @@ partSchema.index({ min_stock: 1 });
 partSchema.index({ part_no: 1 });
 partSchema.index({ supplier_ids: 1 });
 partSchema.index({ category: 1 });
+partSchema.index({ department: 1 });
 partSchema.index({ printed_at: 1 });
 
 export type PartDoc = InferSchemaType<typeof partSchema>;

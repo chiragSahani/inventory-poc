@@ -91,3 +91,13 @@ describe("template", () => {
     expect(rows[1]?.Vendors).toBe("Porwal Tech Corp");
   });
 });
+
+describe("template departments", () => {
+  it("should have a Department column with examples, and list the six departments on the help sheet", async () => {
+    const book = await templateBook();
+    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(book.Sheets.Parts as XLSX.WorkSheet, { raw: false });
+    expect(rows.map((r) => r.Department)).toEqual(["Loom", "Printing"]);
+    const help = XLSX.utils.sheet_to_json<string[]>(book.Sheets["What each column needs"] as XLSX.WorkSheet, { header: 1 });
+    expect(help.find((r) => String(r[0]).endsWith("Department"))?.[1]).toBe("Optional: one of Loom, Plant, Finishing, Quality, Electric, Printing");
+  });
+});

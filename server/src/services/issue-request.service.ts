@@ -36,6 +36,7 @@ import type {
 } from "../types/issue-request.types.js";
 import { AppError } from "../util/app-error.js";
 import { syncPoReceipts } from "./purchase-order-flow.service.js";
+import { partyOf, resolveParty, type Party, type ResolvedParty } from "./issue-party.service.js";
 import { usualWeek } from "./stock.service.js";
 
 const ruleSchema = z.object({ on: z.boolean(), limit: z.number() });
@@ -89,6 +90,8 @@ interface AutoDecision {
   unusual: boolean;
   rule: AutoApproveRule;
   auto: boolean;
+  /** The owner scanned it: no approval, stock moves now. */
+  direct: boolean;
 }
 
 async function decideAuto(
@@ -99,16 +102,18 @@ async function decideAuto(
 ): Promise<AutoDecision> {
   const unusual = isUnusual(input.qty, usual);
   const rule = resolveRule(await findSettingValue("auto_approve", session));
+  const direct = input.requesterRole === "admin";
   const auto =
-    input.kind !== "receive" &&
-    shouldAutoApprove({
+    direct ||
+    (input.kind !== "receive" &&
+      shouldAutoApprove({
       rule,
       unusual,
       price: part.price,
       qty: input.qty,
-      criticality: part.criticality,
-    });
-  return { unusual, rule, auto };
+        criticality: part.criticality,
+      }));
+  return { unusual, rule, auto, direct };
 }
 
 async function recordRequest(
@@ -116,13 +121,18 @@ async function recordRequest(
   id: string,
   part: PartDto,
   decision: AutoDecision,
+  resolved: ResolvedParty,
   session: DbSession,
 ): Promise<void> {
-  const { unusual, rule, auto } = decision;
+  const { unusual, rule, auto, direct } = decision;
+  const { party } = resolved;
+  let autoReason: string | null = null;
+  if (direct) autoReason = "Done by the owner";
   const value =
     auto && part.price != null
       ? (Math.round(part.price * 100) * input.qty) / 100
       : 0;
+  if (!direct && auto) autoReason = `Normal quantity, value ${value} under limit ${rule.limit}`;
   await insertRequest(
     {
       _id: id,
@@ -130,7 +140,9 @@ async function recordRequest(
       qty: input.qty,
       requested_by: input.requestedBy,
       machine: input.machine,
-      requested_by_name: input.requestedByName,
+      requested_by_name: resolved.name ?? input.requestedByName,
+      ...party,
+      ...(input.requesterRole ? { requested_by_role: input.requesterRole } : {}),
       channel: input.channel ?? "counter",
       reason: input.reason,
       via: input.via,
@@ -138,13 +150,15 @@ async function recordRequest(
       unusual,
       ...(input.kind === "receive" ? { kind: "receive" as const } : {}),
       ...(input.ref ? { ref: input.ref } : {}),
-      auto_reason: auto
-        ? `Normal quantity, value ${value} under limit ${rule.limit}`
-        : null,
+      auto_reason: autoReason,
     },
     session,
   );
   if (!auto) return;
+  if (input.kind === "receive") {
+    await addReceipt(id, input.sku, input.qty, input.requestedBy, input.ref, party, session);
+    return;
+  }
   await insertMove(
     {
       sku: input.sku,
@@ -152,6 +166,7 @@ async function recordRequest(
       type: "issue",
       ref: `${id} · ${input.machine ?? ""}`,
       by_user: input.requestedBy,
+      ...party,
     },
     session,
   );
@@ -172,15 +187,13 @@ async function createInSession(
       throw notEnough(onHand - pending, part.name);
   }
 
+  const resolved = await resolveParty(input, session);
   const usual = await usualWeek(input.sku, session);
   const decision = await decideAuto(input, part, usual, session);
   const id = formatRequestId(await bumpCounter("issue_seq", session));
-  await recordRequest(input, id, part, decision, session);
+  await recordRequest(input, id, part, decision, resolved, session);
   const { auto, unusual } = decision;
   const status: RequestStatus = auto ? "approved" : "pending";
-  let message = `Request ${id} sent for approval.`;
-  if (auto) message = `${input.qty} × ${part.name} approved. Collect from the store.`;
-  if (input.kind === "receive") message = `Receipt ${id} sent for approval. The stock is added once it is approved.`;
   return {
     id,
     status,
@@ -188,8 +201,19 @@ async function createInSession(
     stock: onHand,
     usualWeek: Math.round(usual * 10) / 10,
     unusual,
-    message,
+    message: createdMessage(input, id, part.name, decision),
   };
+}
+
+function createdMessage(input: CreateIssueRequestInput, id: string, name: string, d: AutoDecision): string {
+  const sent = input.requesterRole === "manager" ? "sent to the owner for approval" : "sent for approval";
+  if (input.kind === "receive") {
+    if (d.direct) return `${input.qty} × ${name} added to stock.`;
+    return `Receipt ${id} ${sent}. The stock is added once it is approved.`;
+  }
+  if (d.direct) return `${input.qty} × ${name} issued.`;
+  if (d.auto) return `${input.qty} × ${name} approved. Collect from the store.`;
+  return `Request ${id} ${sent}.`;
 }
 
 export async function createIssueRequest(
@@ -202,7 +226,8 @@ export async function createIssueRequest(
     created.status === "approved" ? "approved" : "pending",
     created.unusual,
   );
-  if (created.status === "approved") recordStockUnits("issue", input.qty);
+  if (created.status === "approved")
+    recordStockUnits(input.kind === "receive" ? "receive" : "issue", input.qty);
   logger.info(
     {
       event: "issue_request.created",
@@ -227,6 +252,21 @@ function result(
   return { id, status, outcome, message };
 }
 
+// Adds a delivery to stock and counts it against its order: on approval, or at once when the owner scanned it.
+async function addReceipt(
+  id: string,
+  sku: string,
+  qty: number,
+  requestedBy: string,
+  ref: string | undefined,
+  party: Party,
+  session: DbSession,
+): Promise<void> {
+  await insertMove({ sku, qty, type: "receive", ref: ref ?? `${id} · receipt`, by_user: requestedBy, ...party }, session);
+  await markReordersReceived(sku, session);
+  if (ref && /^PO-\d+$/.test(ref)) await syncPoReceipts(ref, session);
+}
+
 // A delivery the storekeeper scanned: one approval adds it to stock, and counts it against its order.
 async function finalizeReceipt(
   id: string,
@@ -234,11 +274,10 @@ async function finalizeReceipt(
   qty: number,
   requestedBy: string,
   ref: string | undefined,
+  party: Party,
   session: DbSession,
 ): Promise<DecideIssueRequestResult> {
-  await insertMove({ sku, qty, type: "receive", ref: ref ?? `${id} · receipt`, by_user: requestedBy }, session);
-  await markReordersReceived(sku, session);
-  if (ref && /^PO-\d+$/.test(ref)) await syncPoReceipts(ref, session);
+  await addReceipt(id, sku, qty, requestedBy, ref, party, session);
   await setStatusIfPending(id, "approved", session);
   return result(id, "approved", "approved", `Approved ${id}. ${qty} added to stock.`);
 }
@@ -250,11 +289,12 @@ async function finalizeApproval(
   machine: string | undefined,
   requestedBy: string,
   role: DecideIssueRequestInput["role"],
+  party: Party,
   session: DbSession,
   receipt?: { ref?: string | null },
 ): Promise<DecideIssueRequestResult> {
   await bumpCounter(`part:${sku}`, session);
-  if (receipt) return finalizeReceipt(id, sku, qty, requestedBy, receipt.ref ?? undefined, session);
+  if (receipt) return finalizeReceipt(id, sku, qty, requestedBy, receipt.ref ?? undefined, party, session);
   const stock = await sumQtyBySku(sku, session);
   if (stock < qty) {
     await pullVote(id, role, session);
@@ -272,6 +312,7 @@ async function finalizeApproval(
       type: "issue",
       ref: `${id} · ${machine ?? ""}`,
       by_user: requestedBy,
+      ...party,
     },
     session,
   );
@@ -312,6 +353,8 @@ async function decideInSession(
       "You can't approve or decline a request you made.",
     );
   if (req.status !== "pending") return alreadyDecided(id, req.status);
+  if (req.requested_by_role === "manager" && role !== "admin")
+    throw new AppError("FORBIDDEN", 403, "Only the owner approves or declines a manager's request.");
 
   const voted = await pushVoteIfRoleNotVoted(
     id,
@@ -350,6 +393,7 @@ async function decideInSession(
     req.machine ?? undefined,
     req.requested_by.toString(),
     role,
+    partyOf(req),
     session,
     req.kind === "receive" ? { ref: req.ref } : undefined,
   );

@@ -1,10 +1,8 @@
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSavedFlash } from "../../hooks/useSavedFlash";
-import { HttpError } from "../../lib/http";
 import { NOTIFICATIONS_KEY, NOTIFY_ROWS, saveNotifications, type DailySummary, type Notifications, type NotifyKey } from "../../lib/profile";
 import type { Role } from "../../lib/auth";
-import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
@@ -27,7 +25,6 @@ const head = "px-3 py-2 text-left t-small-medium font-medium text-(--text-second
 export function NotificationsCard({ role, value }: NotificationsCardProps): ReactElement {
   const client = useQueryClient();
   const [saved, flash] = useSavedFlash();
-  const [problem, setProblem] = useState<string | null>(null);
   const showEmail = role === "admin";
   const rows = NOTIFY_ROWS.filter((r) => (r.roles as readonly Role[]).includes(role));
 
@@ -35,15 +32,13 @@ export function NotificationsCard({ role, value }: NotificationsCardProps): Reac
   const save = useMutation({
     mutationFn: saveNotifications,
     onMutate: async (change) => {
-      setProblem(null);
       await client.cancelQueries({ queryKey: NOTIFICATIONS_KEY });
       const before = client.getQueryData<Notifications>(NOTIFICATIONS_KEY);
       if (before) client.setQueryData<Notifications>(NOTIFICATIONS_KEY, { inApp: { ...before.inApp, ...change.inApp }, dailySummary: change.dailySummary ?? before.dailySummary });
       return { before };
     },
-    onError: (err, _change, ctx) => {
+    onError: (_err, _change, ctx) => {
       if (ctx?.before) client.setQueryData(NOTIFICATIONS_KEY, ctx.before);
-      setProblem(err instanceof HttpError ? err.message : "Couldn't save that. Please try again.");
     },
     onSuccess: (_data, change) => flash(change.dailySummary ? "summary" : Object.keys(change.inApp ?? {})[0] ?? ""),
   });
@@ -51,8 +46,7 @@ export function NotificationsCard({ role, value }: NotificationsCardProps): Reac
   const columns = showEmail ? 4 : 3;
   return (
     <SectionCard id="notifications" title="Notifications" description="Choose what shows up in the app. Changes save as you make them.">
-      {problem ? <Alert bare message={problem} /> : null}
-      <div className={`overflow-x-auto ${problem ? "mt-4" : ""}`}>
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] border-collapse">
           <caption className="sr-only">Notification choices</caption>
           <thead>

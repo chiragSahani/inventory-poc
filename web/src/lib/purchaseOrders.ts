@@ -16,12 +16,13 @@ export interface PoLine {
 
 export interface PurchaseOrder {
   id: string;
-  supplierId: string;
+  /** Null on a draft the storekeeper raised; the owner picks the vendor before it is sent. */
+  supplierId: string | null;
   supplierName: string;
   status: PoStatus;
   overdue: boolean;
   lines: PoLine[];
-  totals: { subtotal: number; gst: number; total: number };
+  totals?: { subtotal: number; gst: number; total: number };
   expectedOn?: string;
   orderedAt?: string;
   receivedAt?: string;
@@ -90,7 +91,7 @@ export interface PoBody {
 
 const path = (id: string, action = ""): string => `/api/purchase-orders/${encodeURIComponent(id)}${action}`;
 
-export const createPo = (body: PoBody & { supplierId: string }): Promise<PurchaseOrder> =>
+export const createPo = (body: PoBody): Promise<PurchaseOrder> =>
   sendJson("/api/purchase-orders", "POST", body);
 export const updatePo = (id: string, body: PoBody): Promise<PurchaseOrder> => sendJson(path(id), "PATCH", body);
 export const sendPo = (id: string, expectedOn?: string): Promise<PurchaseOrder> =>
@@ -120,3 +121,16 @@ export const STATUS_TONE: Record<PoStatus, "neutral" | "info" | "success" | "war
 
 export const lineTotal = (l: { qty: number; rate?: number; gstRate?: number }): number =>
   Math.round(l.qty * (l.rate ?? 0) * (1 + (l.gstRate ?? 0) / 100) * 100) / 100;
+
+export interface PartOption {
+  id: string;
+  name: string;
+  partNo: string | null;
+}
+
+export const partOptionsQuery = () =>
+  queryOptions({
+    queryKey: ["part-options"],
+    queryFn: () => getJson<{ items: PartOption[] }>("/api/purchase-orders/part-options"),
+    staleTime: 5 * 60_000,
+  });

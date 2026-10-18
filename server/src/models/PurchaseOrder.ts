@@ -1,5 +1,7 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { announceMovement } from "../lib/movement-events.js";
+
 const lineSchema = new Schema(
   {
     sku: { type: String, required: true },
@@ -22,7 +24,8 @@ const lineSchema = new Schema(
 const purchaseOrderSchema = new Schema(
   {
     _id: { type: String, required: true },
-    supplier_id: { type: Types.ObjectId, ref: "Supplier", required: true },
+    // Missing on a draft the store raised; the owner picks the vendor before it is sent.
+    supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     lines: { type: [lineSchema], default: [] },
     summary: { type: String },
     stage: {
@@ -53,6 +56,17 @@ const purchaseOrderSchema = new Schema(
 
 purchaseOrderSchema.index({ supplier_id: 1, created_at: -1 });
 purchaseOrderSchema.index({ created_at: -1 });
+// Status tabs filter on stage and list newest first; the part page finds orders by line sku.
+purchaseOrderSchema.index({ stage: 1, created_at: -1 });
+purchaseOrderSchema.index({ "lines.sku": 1 });
+
+// Sending, cancelling, closing or "can't supply" changes what is on order, which the part insights store. Every
+// order write is a findOneAndUpdate, so this catches them all. Receipts announce through their stock moves.
+const ON_ORDER_FIELDS = ["stage", "cancelled_at", "cant_supply"];
+purchaseOrderSchema.post("findOneAndUpdate", function (doc: { lines: { sku: string }[] } | null) {
+  const set = (this.getUpdate() as { $set?: Record<string, unknown> } | null)?.$set ?? {};
+  if (doc && ON_ORDER_FIELDS.some((k) => k in set)) new Set(doc.lines.map((l) => l.sku)).forEach(announceMovement);
+});
 
 export type PurchaseOrderDoc = InferSchemaType<typeof purchaseOrderSchema>;
 export const PurchaseOrder = model("PurchaseOrder", purchaseOrderSchema);

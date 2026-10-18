@@ -17,7 +17,7 @@ afterEach(() => {
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
 });
 
-async function open(c = count(), role: "admin" | "manager" | "store" = "store"): Promise<ReturnType<typeof serveCount>> {
+async function open(c = count(), role: "admin" | "manager" | "store" = "admin"): Promise<ReturnType<typeof serveCount>> {
   const seen = serveCount(c);
   signIn(role);
   renderApp(`/stock-counts/${c.id}`);
@@ -85,13 +85,6 @@ describe("counting", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save count" }));
     expect(await screen.findByText("This count is no longer open.")).toBeInTheDocument();
   });
-
-  it("should let a storekeeper finish counting but not approve, export or cancel", async () => {
-    const seen = await open(count({ countedCount: 1, lines: [line("SP-1", "Brake pad set", { counted: 8, expected: 10, variance: -2, valueDelta: -100 }), line("SP-2", "Oil filter"), line("SP-3", "Fan belt")] }));
-    for (const name of ["Approve changes", "Export CSV", "Cancel count"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Finish counting" }));
-    await waitFor(() => expect(seen.actions).toEqual(["finish"]));
-  });
 });
 
 describe("camera", () => {
@@ -123,7 +116,7 @@ describe("offline finish and approve", () => {
   const reviewing = count({ status: "review", countedCount: 1, lines: [line("SP-1", "Brake pad set", { counted: 8, expected: 10, variance: -2, valueDelta: -100 }), line("SP-2", "Oil filter"), line("SP-3", "Fan belt")] });
 
   it("should keep an approval made offline, say so, and send it when the connection is back", async () => {
-    const seen = await open(reviewing, "manager");
+    const seen = await open(reviewing);
     const user = userEvent.setup();
     offline(true);
     await user.click(await screen.findByRole("button", { name: "Approve changes" }));
@@ -158,7 +151,7 @@ describe("offline finish and approve", () => {
   });
 
   it("should tell the person when the server refuses what was waiting", async () => {
-    await open(reviewing, "manager");
+    await open(reviewing);
     server.use(http.post("/api/stock-counts/:id/approve", () => HttpResponse.json({ success: false, data: null, error: { code: "COUNT_STATE_CONFLICT", message: "Someone else already approved this count." }, meta: null }, { status: 409 })));
     const user = userEvent.setup();
     offline(true);
@@ -179,8 +172,8 @@ describe("review and approval", () => {
     lines: [line("SP-1", "Brake pad set", { counted: 8, expected: 10, variance: -2, valueDelta: -100 }), line("SP-2", "Oil filter", { counted: 4, expected: 4, variance: 0, valueDelta: 0 }), line("SP-3", "Fan belt")],
   });
 
-  it("should show the differences in quantity and rupees, the accuracy, and what was left uncounted", async () => {
-    await open(reviewed, "manager");
+  it("should show the differences in quantity and rupees, the accuracy, and what was left uncounted when the owner reviews", async () => {
+    await open(reviewed, "admin");
     const table = await screen.findByRole("table", { name: "Counted parts" });
     const pad = within(table).getByRole("rowheader", { name: /Brake pad set/ }).closest("tr") as HTMLElement;
     expect(within(pad).getByText("Short 2")).toBeInTheDocument();
@@ -191,7 +184,7 @@ describe("review and approval", () => {
   });
 
   it("should confirm before changing the stock, then approve", async () => {
-    const seen = await open(reviewed, "manager");
+    const seen = await open(reviewed);
     await userEvent.click(await screen.findByRole("button", { name: "Approve changes" }));
     const dialog = await screen.findByRole("dialog", { name: "Update the stock from this count?" });
     expect(dialog).toHaveTextContent("Stock count");
@@ -200,14 +193,14 @@ describe("review and approval", () => {
   });
 
   it("should send a review back to counting", async () => {
-    const seen = await open(reviewed, "manager");
+    const seen = await open(reviewed);
     await userEvent.click(await screen.findByRole("button", { name: "Back to counting" }));
     await waitFor(() => expect(seen.actions).toEqual(["reopen"]));
   });
 
   it("should say when the count can't be found", async () => {
     server.use(http.get("/api/stock-counts/:id", () => HttpResponse.json({ success: false, data: null, error: { code: "NOT_FOUND", message: "x" }, meta: null }, { status: 404 })));
-    signIn("manager");
+    signIn("admin");
     renderApp("/stock-counts/CNT-404");
     expect(await screen.findByText("We can't find that stock count.")).toBeInTheDocument();
   });

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { usePageInRange } from "../hooks/usePageInRange";
 import { usePartsParams } from "../hooks/usePartsParams";
 import { useAuth } from "../lib/auth";
+import { DEPARTMENTS } from "../lib/departments";
 import { formatNumber } from "../lib/format";
 import { downloadCsv } from "../lib/partsExport";
 import {
@@ -99,6 +101,7 @@ export function PartsPage(): ReactElement {
   const catalog = useQuery(partsListOptions(DEFAULT_PARAMS, 1)).data;
   const vendors = useQuery(vendorsOptions()).data?.items ?? [];
   const data: PartsData | undefined = query.data;
+  usePageInRange(params.page, PAGE_SIZE, data?.total, (page) => change({ page: page > 1 ? String(page) : null }));
 
   const role = auth.status === "signedIn" ? auth.user.role : null;
   const manage = role !== null && canManage(role);
@@ -106,7 +109,7 @@ export function PartsPage(): ReactElement {
   const rows = useMemo(() => data?.items ?? [], [data]);
 
   // A selection belongs to the search and filters it was made under; the page number does not count.
-  const selectionKey = `${params.q}|${params.filter}|${params.category}|${params.vendor}`;
+  const selectionKey = `${params.q}|${params.filter}|${params.category}|${params.department}|${params.vendor}`;
   const selected = useMemo(
     () => (picked.key === selectionKey ? picked.parts : new Map<string, Part>()),
     [picked, selectionKey],
@@ -132,7 +135,7 @@ export function PartsPage(): ReactElement {
   };
   const clearFilters = (): void => {
     setText("");
-    change({ q: null, filter: null, category: null, vendor: null });
+    change({ q: null, filter: null, category: null, department: null, vendor: null });
   };
   const sortBy = (id: PartSort): void => {
     const dir = params.sort === id && params.dir === "asc" ? "desc" : "asc";
@@ -175,7 +178,7 @@ export function PartsPage(): ReactElement {
   const total = catalog?.counts.all ?? 0;
   const none = catalog !== undefined && total === 0;
   const filtered =
-    params.q !== "" || params.filter !== "all" || params.category !== "" || params.vendor !== "";
+    params.q !== "" || params.filter !== "all" || params.category !== "" || params.department !== "" || params.vendor !== "";
   const headline = describe(catalog, none);
   const printSource = (): LabelSource =>
     selected.size > 0 ? { kind: "parts", parts: [...selected.values()] } : { kind: "unprinted" };
@@ -251,6 +254,14 @@ export function PartsPage(): ReactElement {
               }))}
             />
             <div className="flex w-full gap-3 min-[900px]:w-auto">
+              <Select
+                label="Department"
+                className="min-w-0 flex-1 min-[900px]:min-w-44 [&>label]:sr-only"
+                value={params.department}
+                placeholder="All departments"
+                options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+                onChange={(department) => change({ department })}
+              />
               <Select
                 label="Category"
                 className="min-w-0 flex-1 min-[900px]:min-w-44 [&>label]:sr-only"

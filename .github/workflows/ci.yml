@@ -1,0 +1,72 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r lint
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+      - run: pnpm -r build
+
+  deploy:
+    needs: check
+    # Stays off until the droplets exist: set repo variables API_HOST and WEB_HOST to turn it on.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.API_HOST != ''
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+
+      - name: Package API
+        run: |
+          pnpm --filter @inventory-poc/server deploy --prod server-out
+          tar -czf server.tgz -C server-out .
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ vars.API_HOST }} ${{ vars.WEB_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy API
+        run: |
+          scp server.tgz deploy/release-api.sh deploy@${{ vars.API_HOST }}:/tmp/
+          ssh deploy@${{ vars.API_HOST }} "bash /tmp/release-api.sh ${{ github.sha }}"
+
+      - name: Deploy web
+        # ponytail: no --delete, so tabs still on the old build can load their lazy chunks; old assets pile up (small), prune by hand if ever needed.
+        run: rsync -az web/dist/ deploy@${{ vars.WEB_HOST }}:/srv/inventory-web/

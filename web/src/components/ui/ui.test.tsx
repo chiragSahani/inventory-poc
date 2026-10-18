@@ -155,6 +155,21 @@ describe("Stepper", () => {
     expect(screen.getByText("Only 3 on hand.")).toBeInTheDocument();
   });
 
+  it("should let the field be emptied to type a new number, and put back the minimum when left empty", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Stepper label="Quantity" value={1} onChange={onChange} />);
+    const field = screen.getByRole("textbox", { name: "Quantity" });
+    await userEvent.clear(field);
+    expect(field).toHaveValue("");
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    await userEvent.type(field, "7");
+    expect(onChange).toHaveBeenLastCalledWith(7);
+    rerender(<Stepper label="Quantity" value={0} onChange={onChange} />);
+    await userEvent.clear(field);
+    await userEvent.tab();
+    expect(onChange).toHaveBeenLastCalledWith(1);
+  });
+
   it("should clamp typed values between the minimum and maximum", () => {
     expect(clampQty(0, 1, 5)).toBe(1);
     expect(clampQty(99, 1, 5)).toBe(5);

@@ -75,7 +75,6 @@ async function serve(page: Page, items: object[] = parts): Promise<Posted> {
       ),
     }),
   );
-  await page.route("**/api/invoices?**", (r) => r.fulfill({ json: envelope([], { page: 1, limit: 50, total: 0 }) }));
   await page.route("**/api/parts?**", (r) => r.fulfill({ json: envelope(list(items)) }));
   await page.route("**/api/parts/next-code", (r) => r.fulfill({ json: envelope({ code: "SP-0006" }) }));
   await page.route("**/api/parts/by-code/*", (r) =>

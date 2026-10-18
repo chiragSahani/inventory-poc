@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import multer from "multer";
 
 import { sendError } from "../util/response.util.js";
-import { sniffInvoiceFile } from "./invoice-upload.middleware.js";
+import { sniffUploadFile } from "../lib/sniff.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -24,7 +24,7 @@ export function uploadAvatar(req: Request, res: Response, next: NextFunction): v
       sendError(res, 400, "VALIDATION_ERROR", "file: Attach a photo.");
       return;
     }
-    const type = sniffInvoiceFile(req.file.buffer);
+    const type = sniffUploadFile(req.file.buffer);
     if (!type || !IMAGE_TYPES.has(type)) {
       sendError(res, 400, "UNSUPPORTED_FILE", "Use a JPG, PNG or WebP photo.");
       return;

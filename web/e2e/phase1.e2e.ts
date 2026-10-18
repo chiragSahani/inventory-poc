@@ -11,9 +11,6 @@ async function serve(page: Page, path = "/requests", heading = "Requests"): Prom
   await page.route("**/api/dashboard/summary", (r) =>
     r.fulfill({ json: ok({ pendingRequests: 6, oldestPendingAt: null, lowStock: 14, outOfStock: 2, parts: 120, categories: 8, labelsToPrint: 0, newPartsForLabels: 0 }) }),
   );
-  await page.route("**/api/invoices?**", (r) =>
-    r.fulfill({ json: ok([], { page: 1, limit: 0, total: 0, totals: { "to-review": 3, tax: 2, proforma: 1, all: 4 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } }) }),
-  );
   await page.route("**/api/requests?**", (r) =>
     r.fulfill({ json: ok([], { page: 1, limit: 25, total: 0, totals: { pending: 0, approved: 0, declined: 0, all: 0 }, mechanics: [] }) }),
   );
@@ -56,7 +53,7 @@ for (const [name, size] of [["1440", { width: 1440, height: 900 }], ["390", { wi
 
     test("should show notifications with a link to the work, and have no axe violations", async ({ page }) => {
       await serve(page);
-      await page.getByRole("button", { name: "Notifications, 4 new" }).click();
+      await page.getByRole("button", { name: "Notifications, 3 new" }).click();
       const panel = page.getByRole("region", { name: "Notifications" });
       await expect(panel.getByRole("link", { name: "2 parts are out of stock" })).toBeVisible();
       await page.screenshot({ path: `${SHOTS}-notifications-${name}.png` });
@@ -86,12 +83,7 @@ test.describe("desktop shell", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "New", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Part", exact: true })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Invoice" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Invoice" })).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}-new-menu-1440.png` });
-  });
-
-  test("should show the invoices count in the sidebar, read as 'to review'", async ({ page }) => {
-    await serve(page);
-    await expect(page.getByRole("link", { name: "Invoices, 3 to review" })).toBeVisible();
   });
 });

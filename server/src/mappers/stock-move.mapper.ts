@@ -1,12 +1,14 @@
-import type { HydratedDocument } from "mongoose";
+import { Document, type HydratedDocument, type Types } from "mongoose";
 
 import type { StockMoveDoc } from "../models/StockMove.js";
 import type { StockMoveDto } from "../types/stock-move.types.js";
 
+export type StockMoveLean = StockMoveDoc & { _id: Types.ObjectId };
+
 export function toStockMoveDto(
-  doc: HydratedDocument<StockMoveDoc>,
+  doc: HydratedDocument<StockMoveDoc> | StockMoveLean,
 ): StockMoveDto {
-  const obj = doc.toObject();
+  const obj = doc instanceof Document ? doc.toObject() : doc;
   const dto: StockMoveDto = {
     id: String(obj._id),
     sku: obj.sku,

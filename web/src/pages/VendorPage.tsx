@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "../lib/auth";
-import { formatDate, formatNumber, formatRupees } from "../lib/format";
+import { canSeeMoney, useAuth } from "../lib/auth";
+import { formatNumber, formatRupees } from "../lib/format";
 import { HttpError } from "../lib/http";
 import { vendorOverviewOptions } from "../lib/vendors";
 import { poColumns } from "../components/purchaseOrders/columns";
@@ -52,14 +52,21 @@ const partColumns: Column<PartRow>[] = [
     ),
   },
   { id: "no", header: "Supplier part no.", cell: (p) => <span className="t-body t-mono">{p.supplierPartNo ?? "—"}</span> },
-  { id: "cost", header: "Last cost", align: "right", cell: (p) => <span className="tabular t-body">{p.lastCost === undefined ? "—" : formatRupees(p.lastCost)}</span> },
 ];
+
+const costColumn: Column<PartRow> = {
+  id: "cost",
+  header: "Last cost",
+  align: "right",
+  cell: (p) => <span className="tabular t-body">{p.lastCost === undefined ? "—" : formatRupees(p.lastCost)}</span>,
+};
 
 export function VendorPage(): ReactElement {
   const { id = "" } = useParams();
   const auth = useAuth();
   const navigate = useNavigate();
   const query = useQuery(vendorOverviewOptions(id));
+  const money = canSeeMoney();
   const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const back = (
     <Link to="/vendors" className="inline-flex min-h-(--control-md) items-center gap-1 t-body-medium text-(--text-brand) no-underline">
@@ -117,11 +124,11 @@ export function VendorPage(): ReactElement {
       </header>
       {v.blacklisted && v.blacklistReason ? <p className="m-0 mt-1 t-body text-(--text-secondary)">{v.blacklistReason}</p> : null}
 
-      <div className="mt-6 grid gap-4 min-[600px]:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div className={`mt-6 grid gap-4 min-[600px]:grid-cols-2 ${money ? "min-[1100px]:grid-cols-4" : "min-[1100px]:grid-cols-3"}`}>
         <Tile label="Open orders" value={formatNumber(stats.openOrders)} hint="Sent and not all received" />
         <Tile label="Average lead time" value={stats.avgLeadDays === null ? "—" : `${stats.avgLeadDays} days`} hint="From order to delivery" />
         <Tile label="On time" value={stats.onTimePct === null ? "—" : `${stats.onTimePct}%`} hint="Delivered by the expected date" />
-        <Tile label="Spend this year" value={stats.spendThisYear > 0 ? formatRupees(stats.spendThisYear) : "—"} hint="Orders sent, with GST" />
+        {money ? <Tile label="Spend this year" value={stats.spendThisYear ? formatRupees(stats.spendThisYear) : "—"} hint="Orders sent, with GST" /> : null}
       </div>
 
       <Card as="section" aria-labelledby="vendor-contact" className="mt-6 p-5">
@@ -139,26 +146,10 @@ export function VendorPage(): ReactElement {
       </Card>
 
       <Section id="vendor-parts" title="Parts they supply">
-        {data.parts.length === 0 ? <Empty text="No parts are linked to this vendor yet." /> : <DataTable cards caption="Parts from this vendor" columns={partColumns} rows={data.parts} rowKey={(p) => p.sku} />}
+        {data.parts.length === 0 ? <Empty text="No parts are linked to this vendor yet." /> : <DataTable cards caption="Parts from this vendor" columns={money ? [...partColumns, costColumn] : partColumns} rows={data.parts} rowKey={(p) => p.sku} />}
       </Section>
       <Section id="vendor-orders" title="Purchase orders">
         {data.orders.length === 0 ? <Empty text="No orders yet." /> : <DataTable cards caption="Orders to this vendor" columns={poColumns()} rows={data.orders} rowKey={(o) => o.id} />}
-      </Section>
-      <Section id="vendor-invoices" title="Invoices">
-        {data.invoices.length === 0 ? (
-          <Empty text="No invoices from this vendor yet." />
-        ) : (
-          <ul aria-label="Invoices from this vendor" className="m-0 list-none divide-y divide-(--border-subtle) p-0">
-            {data.invoices.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
-                  {i.number}
-                </Link>
-                <span className="t-caption text-(--text-secondary)">{`${i.type === "proforma" ? "Proforma" : "Tax invoice"} · ${formatDate(i.receivedAt)}`}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </Section>
     </main>
   );

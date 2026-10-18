@@ -6,7 +6,6 @@ import { LOW_STOCK_KEY } from "../../lib/lowStock";
 import { PO_KEY, createPosFromLowStock } from "../../lib/purchaseOrders";
 import { vendorsOptions } from "../../lib/vendors";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Select } from "../ui/Select";
@@ -39,7 +38,6 @@ function Body({ items, onClose }: Props): ReactElement {
   const vendors = (useQuery(vendorsOptions()).data?.items ?? []).filter((v) => !v.blacklisted);
   // Nothing is chosen for the user: each part starts empty, with its usual vendor marked in the list.
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const [problem, setProblem] = useState<string | null>(null);
   const vendorOf = (i: PoCandidate): string => picked[i.partId] ?? "";
   const name = (id: string): string => vendors.find((v) => v.id === id)?.name ?? "Vendor";
   const missing = items.filter((i) => !vendorOf(i));
@@ -59,13 +57,11 @@ function Body({ items, onClose }: Props): ReactElement {
       onClose();
       void navigate(r.items.length === 1 ? `/purchase-orders/${encodeURIComponent(r.items[0].id)}` : "/purchase-orders?tab=draft");
     },
-    onError: (e) => setProblem(e.message),
   });
 
   return (
     <div className="mt-2 grid gap-4">
-      <p className="m-0 t-body text-(--text-secondary)">Choose who to order from. One draft order is made for each vendor, with each part's last cost filled in. You can change it before sending.</p>
-      {problem ? <Alert bare message={problem} /> : null}
+      <p className="m-0 t-body text-(--text-secondary)">Choose who to order from. One draft order is made for each vendor. You can change it before sending.</p>
       <Select
         label="Order everything from"
         value={allFrom}

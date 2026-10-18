@@ -62,17 +62,8 @@ export async function updatePartFields(
   return Part.findOneAndUpdate({ _id: sku }, update, { new: true, session });
 }
 
-export async function setPartPrice(
-  sku: string,
-  price: string,
-  at: Date,
-  session: DbSession,
-): Promise<void> {
-  await Part.updateOne(
-    { _id: sku },
-    { $set: { price, price_source: "Invoice", price_at: at } },
-    { session },
-  );
+export async function listPartOptions(): Promise<{ _id: string; name: string; part_no?: string | null }[]> {
+  return Part.find({}, { name: 1, part_no: 1 }).sort({ name: 1 }).lean();
 }
 
 export async function listPartKeys(session?: DbSession): Promise<PartKeyRaw[]> {

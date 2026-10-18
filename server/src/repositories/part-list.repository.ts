@@ -1,6 +1,7 @@
 import { Types, type PipelineStage } from "mongoose";
 
 import { Part } from "../models/Part.js";
+import { withOnHand, withReorderLevel } from "./stock-move.repository.js";
 import type { PartCounts, PartFilter, PartSort } from "../types/part.types.js";
 import { escapeRegex } from "../util/regex.util.js";
 
@@ -8,6 +9,7 @@ export interface PartListQuery {
   q?: string;
   ids?: string[];
   category?: string;
+  department?: string;
   vendor?: string;
   filter: PartFilter;
   sort: PartSort;
@@ -36,6 +38,7 @@ function matchStage(q: PartListQuery): Record<string, unknown> {
     match.$or = [{ _id: re }, { name: re }, { part_no: re }];
   }
   if (q.category !== undefined) match.category = q.category;
+  if (q.department !== undefined) match.department = q.department;
   if (q.ids !== undefined) match._id = { $in: q.ids };
   if (q.vendor !== undefined) {
     const id = new Types.ObjectId(q.vendor);
@@ -77,25 +80,12 @@ function pipeline(q: PartListQuery): PipelineStage[] {
   const skip = (q.page - 1) * q.limit;
   return [
     { $match: matchStage(q) },
-    {
-      $lookup: {
-        from: "stock_moves",
-        let: { sku: "$_id" },
-        pipeline: [
-          { $match: { $expr: { $eq: ["$sku", "$$sku"] } } },
-          { $group: { _id: null, total: { $sum: "$qty" } } },
-        ],
-        as: "stock",
-      },
-    },
-    {
-      $addFields: {
-        onHand: { $ifNull: [{ $first: "$stock.total" }, 0] },
-        reorderAt: { $ifNull: ["$min_stock", 0] },
-      },
-    },
+    { $project: { name: 1, category: 1, printed_at: 1, min_stock: 1, on_hand: 1 } },
+    ...withOnHand("onHand"),
+    ...withReorderLevel("min_stock"),
+    { $addFields: { reorderAt: "$min_stock" } },
     { $addFields: { level: LEVEL } },
-    { $project: { stock: 0, reorderAt: 0 } },
+    { $project: { reorderAt: 0 } },
     {
       $facet: {
         counts: [
@@ -115,6 +105,8 @@ function pipeline(q: PartListQuery): PipelineStage[] {
           { $sort: sortStage(q.sort, q.dir) },
           { $skip: skip },
           { $limit: q.limit },
+          { $lookup: { from: "parts", localField: "_id", foreignField: "_id", as: "doc" } },
+          { $replaceRoot: { newRoot: { $mergeObjects: [{ $first: "$doc" }, { onHand: "$onHand", level: "$level" }] } } },
         ],
       },
     },

@@ -19,12 +19,15 @@ async function runFlow(
   const supplier = await supplierBearer(supplierId);
 
   const po = await call("post", "/api/purchase-orders", store, {
-    supplierId,
     lines: [{ sku, qty: 10 }],
   });
   expect(po.status).toBe(201);
   const poId = po.body.data.id as string;
   expect(po.body.data.stage).toBe("draft");
+  expect(po.body.data.supplierId).toBeNull();
+  expect(
+    (await call("patch", `/api/purchase-orders/${poId}`, admin, { supplierId, lines: [{ sku, qty: 10 }] })).status,
+  ).toBe(200);
   expect((await call("get", `/api/parts/${sku}`, store)).body.data.price).toBe(
     undefined,
   );
@@ -44,31 +47,17 @@ async function runFlow(
   );
   expect(dispatched.body.data.purchaseOrder.stage).toBe("transit");
 
-  const draft = await call("post", "/api/invoice-drafts", store, {
-    supplierName: "Acme Tools",
-    invoiceNo: "INV-E2E",
-    poId,
-    lines: [{ description: "Bearing", sku, qty: 10, rate: 25 }],
+  const received = await call("post", `/api/purchase-orders/${poId}/receive`, store, {
+    lines: [{ sku, qty: 10 }],
   });
-  expect(draft.status).toBe(201);
-  const posted = await call(
-    "post",
-    `/api/invoice-drafts/${draft.body.data.draft.id}/post`,
-    admin,
-  );
-  expect(posted.status).toBe(200);
-  expect(posted.body.data).toMatchObject({
-    outcome: "posted",
-    units: 10,
-    poId,
-  });
+  expect(received.status).toBe(200);
+  expect((await call("patch", `/api/parts/${sku}`, admin, { price: 25 })).status).toBe(200);
 
-  const partRes = await call("get", `/api/parts/${sku}`, store);
+  const partRes = await call("get", `/api/parts/${sku}`, admin);
   expect(partRes.body.data).toMatchObject({
     price: 25,
-    priceSource: "Invoice",
+    priceSource: "Entered",
     onHand: 10,
-    avgCost: 25,
   });
   const finalPo = await call("get", `/api/purchase-orders/${poId}`, admin);
   expect(finalPo.body.data.stage).toBe("received");
@@ -80,6 +69,7 @@ async function runFlow(
     {
       sku,
       qty: 2,
+      department: "Plant",
     },
   );
   expect(issue.status).toBe(201);
@@ -97,14 +87,14 @@ async function runFlow(
 }
 
 describe("procurement end to end", () => {
-  it("should auto-approve a mechanic request on an invoice-priced Essential part", async () => {
+  it("should auto-approve a mechanic request on a priced Essential part", async () => {
     const out = await runFlow("Essential");
     expect(out.requestStatus).toBe("approved");
     expect(out.autoReason).toBe("Normal quantity, value 50 under limit 150");
     expect(JSON.parse(out.part).onHand).toBe(8);
   });
 
-  it("should keep a mechanic request pending on an invoice-priced Vital part", async () => {
+  it("should keep a mechanic request pending on a priced Vital part", async () => {
     const out = await runFlow("Vital");
     expect(out.requestStatus).toBe("pending");
     expect(out.autoReason).toBeNull();

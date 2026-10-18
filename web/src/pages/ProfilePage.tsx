@@ -2,7 +2,7 @@ import { useState, type ReactElement } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useScrollSpy } from "../hooks/useScrollSpy";
-import { NOTIFICATIONS_KEY, PROFILE_KEY, SESSIONS_KEY, STORE_KEY, notificationsOptions, profileOptions, servicesOptions, sessionsOptions, storeOptions, type Profile, type StoreSettings } from "../lib/profile";
+import { NOTIFICATIONS_KEY, PROFILE_KEY, SESSIONS_KEY, STORE_KEY, notificationsOptions, profileOptions, sessionsOptions, storeOptions, type Profile, type StoreSettings } from "../lib/profile";
 import { DangerCard } from "../components/profile/DangerCard";
 import { LabelDialog, type LabelSource } from "../components/parts/LabelDialog";
 import { NotificationsCard } from "../components/profile/NotificationsCard";
@@ -51,8 +51,6 @@ export function ProfilePage(): ReactElement {
   const sessions = useQuery(sessionsOptions());
   const role = profile.data?.role;
   const owner = role === "admin";
-  const staff = owner || role === "manager";
-  const services = useQuery({ ...servicesOptions(), enabled: staff });
   const store = useQuery({ ...storeOptions(), enabled: owner });
   const [printing, setPrinting] = useState<LabelSource | null>(null);
   const sections = owner ? [...SECTIONS, ...ADMIN_SECTIONS] : SECTIONS;
@@ -106,7 +104,7 @@ export function ProfilePage(): ReactElement {
               {notifications.data ? <NotificationsCard role={me.role} value={notifications.data} /> : null}
               {notifications.isError ? <Alert message={notifications.error.message} onRetry={() => void client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY })} /> : null}
               <PreferencesCard value={me.preferences} />
-              <ServicesCard services={services.data ?? null} canCheck={owner} onTestLabel={() => setPrinting({ kind: "test" })} />
+              <ServicesCard onTestLabel={() => setPrinting({ kind: "test" })} />
               {sessions.data ? <SessionsCard sessions={sessions.data.items} /> : null}
               {sessions.isError ? <Alert message={sessions.error.message} onRetry={() => void sessions.refetch()} /> : null}
               {owner && store.data ? (

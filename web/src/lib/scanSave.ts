@@ -8,7 +8,10 @@ export interface Pending {
   sku: string;
   partName: string;
   qty: number;
-  requestedByName: string;
+  /** Stock out: the department it goes to. */
+  department?: string;
+  /** Stock in without an order: the vendor it came from. */
+  supplierId?: string;
   at: number;
   /** The purchase order a receive belongs to. */
   ref?: string;
@@ -26,7 +29,7 @@ export interface SavedMove {
 // issue is approved at once; a receipt always waits. No stock moves until a request is approved.
 export async function saveMove(p: Pending): Promise<SavedMove> {
   if (p.mode === "receive") {
-    const made = await createReceipt({ sku: p.sku, qty: p.qty, ...(p.ref ? { ref: p.ref } : {}) }, p.key);
+    const made = await createReceipt({ sku: p.sku, qty: p.qty, ...(p.ref ? { ref: p.ref } : { supplierId: p.supplierId }) }, p.key);
     return {
       id: made.id,
       awaitingApproval: true,
@@ -34,14 +37,14 @@ export async function saveMove(p: Pending): Promise<SavedMove> {
       undo: () => cancelIssue(made.id),
     };
   }
-  const made = await createIssue({ sku: p.sku, qty: p.qty, requestedByName: p.requestedByName }, p.key);
+  const made = await createIssue({ sku: p.sku, qty: p.qty, department: p.department ?? "" }, p.key);
   const awaitingApproval = made.status === "pending";
   return {
     id: made.id,
     awaitingApproval,
     message: awaitingApproval
-      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.requestedByName}`
-      : `${p.qty} × ${p.partName} issued to ${p.requestedByName}`,
+      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.department ?? "the department"}`
+      : `${p.qty} × ${p.partName} issued to ${p.department ?? "the department"}`,
     undo: () => cancelIssue(made.id),
   };
 }

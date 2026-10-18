@@ -20,12 +20,12 @@ async function seed(): Promise<void> {
 const issue = async (key: string | undefined, id = userA, qty = 2): Promise<request.Response> => {
   const req = request(app).post("/api/issue-requests").set("Authorization", await as("store", id));
   if (key) req.set("Idempotency-Key", key);
-  return req.send({ sku: "SP-1", qty });
+  return req.send({ sku: "SP-1", qty, department: "Loom" });
 };
 const receive = async (key: string, qty = 5): Promise<request.Response> =>
   request(app)
     .post("/api/parts/SP-1/moves")
-    .set("Authorization", await as("manager", userA))
+    .set("Authorization", await as("admin", userA))
     .set("Idempotency-Key", key)
     .send({ type: "receive", qty });
 

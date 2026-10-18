@@ -27,13 +27,13 @@ export type HealthKey = "inStock" | "low" | "out" | "notMoving";
 export interface Dashboard {
   period: { key: PeriodKey; label: string; previousLabel: string; from: string; to: string };
   kpis: {
-    stockValue: { value: number; deltaPct: number | null; spark: number[] };
+    stockValue?: { value: number; deltaPct: number | null; spark: number[] };
     toReorder: { count: number; out: number; low: number };
     requests: { waiting: number; oldestAt: string | null };
-    consumption: { value: number; previous: number; deltaPct: number | null; bars: { label: string; value: number }[] };
+    consumption?: { value: number; previous: number; deltaPct: number | null; bars: { label: string; value: number }[] };
   };
-  byCategory: { category: string; current: number; previous: number }[];
-  health: Record<HealthKey, { parts: number; value: number }>;
+  byCategory?: { category: string; current: number; previous: number }[];
+  health: Record<HealthKey, { parts: number; value?: number }>;
   runsOutSoonest: RunsOutSoonest[];
   mostUsed: {
     rank: number;
@@ -41,7 +41,7 @@ export interface Dashboard {
     name: string;
     category: string | null;
     units: number;
-    value: number;
+    value?: number;
     trend: number[];
     onHand: number;
     daysOfCover: number | null;
@@ -72,6 +72,7 @@ export const dashboardOptions = (p: DashboardParams) =>
     },
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
+    staleTime: 0,
   });
 
 export interface PartInsight {
@@ -91,8 +92,8 @@ export interface PartInsight {
   available: number;
   abc: Abc;
   movementClass: MovementClass;
-  avgCost: number | null;
-  stockValue: number;
+  avgCost?: number | null;
+  stockValue?: number;
   computedAt: string;
   reasons: { cover: string; reorderPoint: string };
 }
@@ -144,6 +145,9 @@ export const partMovesOptions = (sku: string, page: number, limit = 25) =>
 
 export const acceptSuggestedReorder = (sku: string): Promise<PartInsight> =>
   sendJson<PartInsight>(`/api/insights/parts/${encodeURIComponent(sku)}/accept-reorder`, "POST", {});
+
+// Works the figures out again for every part now, instead of waiting for the nightly run. Owner only.
+export const refreshInsights = (): Promise<{ parts: number }> => sendJson<{ parts: number }>("/api/insights/run", "POST", {});
 
 // The movement types in the words the store uses.
 export const MOVE_LABEL: Record<string, string> = {

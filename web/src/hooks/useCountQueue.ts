@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { invalidateStock } from "../lib/invalidate";
 import { COUNTS_KEY, QUEUE_EVENT, flushCountQueue, loadActions, storeActions, type Action, type Flushed, type NewAction } from "../lib/stockCounts";
 
 /**
@@ -13,7 +14,7 @@ export function useCountQueue(onFlushed?: (result: Flushed) => void): { actions:
   const flush = useCallback(async (): Promise<void> => {
     const result = await flushCountQueue();
     if (result.sent > 0 || result.failed.length > 0) {
-      await client.invalidateQueries({ queryKey: COUNTS_KEY });
+      await Promise.all([client.invalidateQueries({ queryKey: COUNTS_KEY }), invalidateStock(client)]);
       onFlushed?.(result);
     }
   }, [client, onFlushed]);

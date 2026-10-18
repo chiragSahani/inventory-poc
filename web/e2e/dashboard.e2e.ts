@@ -28,10 +28,6 @@ const moves = [
   { id: "m1", kind: "issued", sku: "SP-2", partName: "Oil filter", who: "Rahul Verma", qty: 2, at: ago(60_000) },
   { id: "m2", kind: "received", sku: "SP-8", partName: "Spark plug", who: "Asha", qty: 24, at: ago(3_600_000) },
 ];
-const invoices = [
-  { id: "i1", supplier: "Bosch India", number: "INV-2041", at: ago(2 * 3_600_000), kind: "proforma" },
-  { id: "i2", supplier: "Gates", number: "GT-77", at: ago(5 * 3_600_000), kind: "tax" },
-];
 
 async function signInAndServe(page: Page, data: { summary?: object; empty?: boolean } = {}): Promise<void> {
   await page.route("**/api/auth/refresh", (r) =>
@@ -43,7 +39,6 @@ async function signInAndServe(page: Page, data: { summary?: object; empty?: bool
   await page.route("**/api/requests?**", (r) => r.fulfill({ json: ok(requests, page1(2)) }));
   await page.route("**/api/stock/low?**", (r) => r.fulfill({ json: ok(low, page1(3)) }));
   await page.route("**/api/movements?**", (r) => r.fulfill({ json: ok(moves, page1(2)) }));
-  await page.route("**/api/invoices?**", (r) => r.fulfill({ json: ok(invoices, page1(2)) }));
   await page.route("**/api/requests/R-1/approve", (r) =>
     r.fulfill({ json: ok({ id: "R-1", status: "approved", outcome: "approved", message: "Approved" }) }),
   );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEPARTMENTS } from "../lib/departments.js";
 import { objectIdSchema, positiveMoneySchema } from "./common.validator.js";
 
 const text200 = z.string().trim().min(1).max(200);
@@ -8,9 +9,14 @@ const minStock = z.number().int().min(0).max(1_000_000);
 const lifeDays = z.number().int().min(0).max(100_000);
 const criticality = z.enum(["Vital", "Essential", "Desirable"]);
 const tracking = z.enum(["bulk", "serial"]);
+const department = z.enum(DEPARTMENTS, { error: `Department must be one of: ${DEPARTMENTS.join(", ")}.` });
+const requiredPrice = z
+  .number({ error: (iss) => (iss.input === undefined ? "Enter the price." : "Price must be a number.") })
+  .pipe(positiveMoneySchema("Price"));
 
 const count = z.number().int().min(0).max(1_000_000);
 const extras = {
+  department: department.optional(),
   brand: text200.optional(),
   description: z.string().trim().min(1).max(2000).optional(),
   subCategory: text200.optional(),
@@ -48,7 +54,7 @@ export const createPartSchema = z.strictObject({
   tracking: tracking.optional(),
   supplierId: objectIdSchema.optional(),
   supplierIds: z.array(objectIdSchema).max(20).optional(),
-  price: positiveMoneySchema("Price").optional(),
+  price: requiredPrice,
   openingStock: z.number().int().min(0).max(1_000_000).default(0),
   ...extras,
 });
@@ -67,6 +73,7 @@ export const updatePartSchema = z
     name: text200.optional(),
     partNo: clearable("Part number").optional(),
     category: clearable("Category").optional(),
+    department: department.nullable().optional(),
     machine: clearable("Machine").optional(),
     rack: clearable("Rack").optional(),
     leadDays: leadDays.nullable().optional(),
@@ -124,6 +131,7 @@ export const partSearchQuerySchema = z.object({
     })
     .default("all"),
   category: z.string().trim().min(1).max(200).optional(),
+  department: department.optional(),
   vendor: objectIdSchema.optional(),
   sort: z
     .enum(["name", "code", "category", "onHand", "stock", "label"], {

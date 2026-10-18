@@ -1,4 +1,3 @@
-import { normaliseSupplierName } from "./invoice-draft.mapper.js";
 import type {
   ColumnInfo,
   ExistingPartKey,
@@ -12,6 +11,10 @@ import type {
 } from "../types/part-import.types.js";
 import type { PartDetailsSet, PartInsertDoc } from "../types/part.types.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
+
+export function normaliseSupplierName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
 
 export function toExistingKey(raw: PartKeyRaw): ExistingPartKey {
   return {

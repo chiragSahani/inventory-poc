@@ -181,4 +181,27 @@ describe("GET /api/requests", () => {
     expect((await get("/api/requests", "mechanic")).status).toBe(403);
     expect((await request(app).get("/api/requests")).status).toBe(401);
   });
+
+  it("should search and filter by the user's name when the request has no typed name, and page the matches", async () => {
+    seq = 0;
+    const meena = await AppUser.create({ name: "Meena Das", role: "mechanic", email: "meena@x.io" });
+    await part("SP-1", "Brake pad", 5);
+    await part("SP-2", "Oil filter", 5);
+    const own: string[] = [];
+    for (let i = 0; i < 5; i += 1) own.push(await make("SP-1", "ignored", "pending", 100 - i, { requested_by: meena._id, requested_by_name: undefined }));
+    await make("SP-2", "Rahul Verma", "pending", 50);
+    await make("SP-2", "Rahul Verma", "pending", 40, { requested_by: new Types.ObjectId(), requested_by_name: undefined });
+
+    const first = await get("/api/requests?q=meena&limit=2&page=1&sort=oldest");
+    const third = await get("/api/requests?q=MEENA&limit=2&page=3&sort=oldest");
+    expect(idsOf(first)).toEqual(own.slice(0, 2));
+    expect(idsOf(third)).toEqual(own.slice(4));
+    expect(first.body.meta.total).toBe(5);
+    expect(first.body.data[0].mechanic).toBe("Meena Das");
+
+    expect((await get("/api/requests?mechanic=Meena%20Das")).body.meta.total).toBe(5);
+    expect(idsOf(await get("/api/requests?q=brake&sort=newest&limit=1"))).toEqual([own[4]]);
+    expect((await get("/api/requests?q=unknown")).body.meta.total).toBe(1);
+    expect((await get("/api/requests?mechanic=Unknown")).body.meta.total).toBe(1);
+  });
 });

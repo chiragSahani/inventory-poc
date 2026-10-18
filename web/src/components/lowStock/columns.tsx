@@ -94,12 +94,9 @@ export function toOrderColumns(ctx: PickContext): Column<LowStockItem>[] {
       align: "right",
       cell: (i) => (
         <input
-          type="number"
           inputMode="numeric"
-          min={1}
-          step={1}
           value={ctx.qty[i.partId] ?? String(i.suggestedQty)}
-          onChange={(e) => ctx.onQty(i.partId, e.target.value)}
+          onChange={(e) => ctx.onQty(i.partId, e.target.value.replace(/\D/g, ""))}
           aria-label={`Order quantity for ${i.name}`}
           className="h-(--control-sm) w-20 rounded-(--radius-md) border border-(--border-strong) bg-(--bg-surface) px-2 text-right font-[inherit] t-body tabular text-(--text-primary)"
         />

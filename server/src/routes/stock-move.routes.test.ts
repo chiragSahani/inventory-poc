@@ -14,7 +14,13 @@ async function as(role: Role): Promise<string> {
 }
 
 describe("POST /api/parts/:sku/moves", () => {
-  it.each(["admin", "manager"] as const)(
+  it("should return 403 when a manager adds stock directly, since only the owner can", async () => {
+    await Part.create({ _id: "P-1", name: "Bearing" });
+    const res = await request(app).post("/api/parts/P-1/moves").set("Authorization", await as("manager")).send({ type: "receive", qty: 5 });
+    expect(res.status).toBe(403);
+  });
+
+  it.each(["admin"] as const)(
     "should return 201 with onHand when a %s records a receive",
     async (role) => {
       await Part.create({ _id: "P-1", name: "Bearing" });
@@ -65,7 +71,7 @@ describe("POST /api/parts/:sku/moves", () => {
     await Part.create({ _id: "P-1", name: "Bearing" });
     const res = await request(app)
       .post("/api/parts/P-1/moves")
-      .set("Authorization", await as("manager"))
+      .set("Authorization", await as("admin"))
       .send(body);
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
@@ -73,7 +79,7 @@ describe("POST /api/parts/:sku/moves", () => {
 
   it("should accept a negative adjust", async () => {
     await Part.create({ _id: "P-1", name: "Bearing" });
-    const token = await as("manager");
+    const token = await as("admin");
     await request(app)
       .post("/api/parts/P-1/moves")
       .set("Authorization", token)
@@ -89,7 +95,7 @@ describe("POST /api/parts/:sku/moves", () => {
   it("should return 404 when the part does not exist", async () => {
     const res = await request(app)
       .post("/api/parts/NOPE/moves")
-      .set("Authorization", await as("manager"))
+      .set("Authorization", await as("admin"))
       .send({ type: "receive", qty: 1 });
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("NOT_FOUND");
@@ -107,7 +113,7 @@ describe("the store and stock in", () => {
 describe("GET /api/parts/:sku/moves", () => {
   it("should list newest first with pagination meta", async () => {
     await Part.create({ _id: "P-1", name: "Bearing" });
-    const token = await as("manager");
+    const token = await as("admin");
     for (const qty of [1, 2, 3]) {
       await request(app)
         .post("/api/parts/P-1/moves")

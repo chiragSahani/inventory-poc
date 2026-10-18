@@ -1,3 +1,4 @@
+import { canSeeMoney } from "./auth";
 import type { GstRate } from "./parts";
 import type { PoBody, PurchaseOrder } from "./purchaseOrders";
 
@@ -30,15 +31,15 @@ export const newLine = (sku = ""): LineValues => ({ key: `l${++counter}`, sku, q
 export const emptyPo = (supplierId = ""): PoValues => ({ supplierId, expectedOn: "", notes: "", lines: [newLine()] });
 
 export const valuesFromPo = (po: PurchaseOrder): PoValues => ({
-  supplierId: po.supplierId,
+  supplierId: po.supplierId ?? "",
   expectedOn: po.expectedOn ?? "",
   notes: po.notes ?? "",
   lines: po.lines.map((l) => ({ ...newLine(l.sku), qty: String(l.qty), rate: l.rate === undefined ? "" : String(l.rate), gstRate: l.gstRate === undefined ? "" : String(l.gstRate) })),
 });
 
-export function validatePo(v: PoValues): PoErrors {
+export function validatePo(v: PoValues, needsVendor = true): PoErrors {
   const errors: PoErrors = { line: {} };
-  if (!v.supplierId) errors.supplierId = "Pick the vendor.";
+  if (needsVendor && !v.supplierId) errors.supplierId = "Pick the vendor.";
   const seen = new Set<string>();
   for (const l of v.lines) {
     const e: { sku?: string; qty?: string; rate?: string } = {};
@@ -55,14 +56,15 @@ export function validatePo(v: PoValues): PoErrors {
 
 export const hasErrors = (e: PoErrors): boolean => Boolean(e.supplierId || e.lines || Object.keys(e.line).length > 0);
 
-export function poBody(v: PoValues): PoBody & { supplierId: string } {
+export function poBody(v: PoValues): PoBody {
+  const money = canSeeMoney();
   return {
-    supplierId: v.supplierId,
+    ...(v.supplierId ? { supplierId: v.supplierId } : {}),
     lines: v.lines.map((l) => ({
       sku: l.sku,
       qty: Number(l.qty),
-      ...(l.rate.trim() ? { rate: Number(l.rate) } : {}),
-      ...(l.gstRate ? { gstRate: Number(l.gstRate) as GstRate } : {}),
+      ...(money && l.rate.trim() ? { rate: Number(l.rate) } : {}),
+      ...(money && l.gstRate ? { gstRate: Number(l.gstRate) as GstRate } : {}),
     })),
     expectedOn: v.expectedOn || null,
     notes: v.notes.trim() || null,

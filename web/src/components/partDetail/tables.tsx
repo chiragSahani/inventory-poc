@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { usePageInRange } from "../../hooks/usePageInRange";
 import { MOVE_LABEL, partMovesOptions, partPurchasesOptions, type PartMove, type PartPurchase } from "../../lib/insights";
 import { formatDate, formatNumber, whenOf } from "../../lib/format";
 import { requestsOptions, type RequestRow } from "../../lib/requests";
@@ -55,6 +56,7 @@ const moveColumns: Column<PartMove>[] = [
 // Every stock change, newest first, with the balance before and after. It is a record: nothing here can be edited.
 export function MovementsTab({ sku, page, onPage }: { sku: string; page: number; onPage: (p: number) => void }): ReactElement {
   const q = useQuery(partMovesOptions(sku, page));
+  usePageInRange(page, q.data?.limit ?? 1, q.data?.total, onPage);
   return (
     <Card as="section" aria-label="Movements" aria-busy={q.isPending} className="overflow-hidden">
       {q.isPending ? <Loading /> : null}
@@ -94,7 +96,7 @@ export function RequestsTab({ sku }: { sku: string }): ReactElement {
     <Card as="section" aria-label="Requests" aria-busy={q.isPending} className="overflow-hidden">
       {q.isPending ? <Loading /> : null}
       {q.isError ? <Alert message={q.error.message} onRetry={() => void q.refetch()} /> : null}
-      {q.data && rows.length === 0 ? <EmptyState icon="requests" title="No requests for this part" text="Requests customers make for it show here." /> : null}
+      {q.data && rows.length === 0 ? <EmptyState icon="requests" title="No requests for this part" text="Requests for it show here." /> : null}
       {rows.length > 0 ? <DataTable cards caption="Requests for this part" columns={requestColumns} rows={rows} rowKey={(r) => r.id} /> : null}
     </Card>
   );

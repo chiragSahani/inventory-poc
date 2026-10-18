@@ -4,6 +4,7 @@ import type { RequestRow, RequestsPage } from "../lib/requests";
 
 const minutesAgo = (m: number): string => new Date(Date.now() - m * 60_000).toISOString();
 
+// Stock out carries its department in `mechanic`.
 export const row = (id: string, overrides: Partial<RequestRow> = {}): RequestRow => ({
   id,
   sku: "SP-0001",
@@ -18,6 +19,7 @@ export const row = (id: string, overrides: Partial<RequestRow> = {}): RequestRow
   reorderAt: 4,
   onOrder: false,
   requestedById: "u-store",
+  requestedByRole: "store",
   ...overrides,
 });
 

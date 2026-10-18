@@ -119,7 +119,7 @@ describe("part detail", () => {
     serve();
     await open();
     expect(await screen.findByRole("group", { name: /Stock level, last 90 days\. On hand went from 40 to 11, lowest 11\. The reorder level is 10\./ })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /Who used it, last 90 days\. Rahul Verma used the most, 30 units\./ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Which department used it, last 90 days\. Rahul Verma used the most, 30 units\./ })).toBeInTheDocument();
     const detail = screen.getByRole("region", { name: "Details" });
     expect(within(detail).getByText("R1-A2")).toBeInTheDocument();
     expect(within(detail).getByText("Location")).toBeInTheDocument();

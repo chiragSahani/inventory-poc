@@ -2,7 +2,7 @@ import { Children, useId, useState, type ReactElement, type ReactNode } from "re
 import { Link } from "react-router-dom";
 import { formatNumber } from "../../lib/format";
 import { Button } from "./Button";
-import { Card } from "./Card";
+import { Card, cardHeaderClass } from "./Card";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
 
@@ -24,7 +24,7 @@ interface PanelProps {
   children?: ReactNode;
 }
 
-const listClass = "m-0 mt-1 list-none divide-y divide-(--border-subtle) border-t border-(--border-subtle) p-0";
+const listClass = "m-0 mt-2 list-none divide-y divide-(--border-subtle) border-t border-(--border-subtle) p-0";
 
 export function Panel({ title, count, link, emptyText, busy, alert, content, footer, limit, children }: PanelProps): ReactElement {
   const id = useId();
@@ -32,11 +32,11 @@ export function Panel({ title, count, link, emptyText, busy, alert, content, foo
   const rows = Children.toArray(children);
   const capped = limit !== undefined && rows.length > limit;
   const list = <ul className={listClass}>{capped ? rows.slice(0, limit) : children}</ul>;
-  const message = <p className="m-0 px-4 pt-1 pb-6 t-body text-(--text-secondary)">{emptyText}</p>;
+  const message = <p className="m-0 px-4 pt-2 pb-6 t-body text-(--text-secondary)">{emptyText}</p>;
   const body = alert ?? content ?? (emptyText ? message : list);
   return (
     <Card as="section" aria-labelledby={id} aria-busy={busy} className="flex h-full flex-col">
-      <header className="flex min-h-(--control-md) items-center justify-between gap-3 px-4 pt-4">
+      <header className={cardHeaderClass}>
         <div className="flex items-center gap-2">
           <h2 id={id} className="m-0 t-h3 text-(--text-primary)">
             {title}

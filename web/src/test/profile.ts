@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { server } from "./server";
-import type { Notifications, Profile, Services, Session, StoreSettings } from "../lib/profile";
+import type { Notifications, Profile, Session, StoreSettings } from "../lib/profile";
 
 const envelope = (data: unknown, meta: unknown = null): Response => HttpResponse.json({ success: true, data, error: null, meta });
 export const failure = (message: string, status = 400): Response => HttpResponse.json({ success: false, data: null, error: { code: "ERR", message }, meta: null }, { status });
@@ -23,7 +23,7 @@ export const profile = (over: Partial<Profile> = {}): Profile => ({
 });
 
 export const notifications = (over: Partial<Notifications> = {}): Notifications => ({
-  inApp: { request_created: true, low_stock: true, out_of_stock: true, invoice_arrived: true, po_overdue: true, request_decided: true },
+  inApp: { request_created: true, low_stock: true, out_of_stock: true, po_overdue: true, request_decided: true },
   dailySummary: "off",
   ...over,
 });
@@ -48,10 +48,6 @@ export const store = (over: Partial<StoreSettings> = {}): StoreSettings => ({
   ...over,
 });
 
-export const services = (over: Partial<Services["mailbox"]> = {}): Services => ({
-  mailbox: { configured: true, connected: true, lastCheckedAt: new Date(Date.now() - 120_000).toISOString(), error: null, address: "invoices@accretion.test", ...over },
-});
-
 export interface Person {
   id: string;
   name: string;
@@ -73,7 +69,6 @@ export interface Sent {
   transfer: unknown[];
   deleted: number;
   avatar: { uploaded: number; removed: number };
-  mailboxChecks: number;
 }
 
 export interface Served {
@@ -81,19 +76,17 @@ export interface Served {
   notifications: Notifications;
   sessions: Session[];
   store: StoreSettings;
-  services: Services;
   people: Person[];
 }
 
 /** Serves the profile endpoints and records what was sent. Anything in `over` replaces the default answer. */
 export function serveProfile(over: Partial<Served> = {}): Sent {
-  const sent: Sent = { profile: [], notifications: [], password: [], signedOut: [], signedOutOthers: 0, store: [], transfer: [], deleted: 0, avatar: { uploaded: 0, removed: 0 }, mailboxChecks: 0 };
+  const sent: Sent = { profile: [], notifications: [], password: [], signedOut: [], signedOutOthers: 0, store: [], transfer: [], deleted: 0, avatar: { uploaded: 0, removed: 0 } };
   const served: Served = {
     profile: profile(),
     notifications: notifications(),
     sessions: [session()],
     store: store(),
-    services: services(),
     people: [person({ id: "u1", name: "Asha Rao", role: "admin" }), person()],
     ...over,
   };
@@ -139,7 +132,6 @@ export function serveProfile(over: Partial<Served> = {}): Sent {
       served.store = body;
       return envelope(body);
     }),
-    http.get("/api/store/services", () => envelope(served.services)),
     http.get("/api/users", () => envelope({ items: served.people, totals: { all: served.people.length, manager: 1, store: 0 } })),
     http.post("/api/me/transfer-admin", async ({ request }) => {
       sent.transfer.push(await request.json());
@@ -157,10 +149,6 @@ export function serveProfile(over: Partial<Served> = {}): Sent {
     http.delete("/api/me/avatar", () => {
       sent.avatar.removed += 1;
       return envelope({ removed: true });
-    }),
-    http.post("/api/invoices/mailbox/check", () => {
-      sent.mailboxChecks += 1;
-      return envelope({ mails: 2, added: 1, duplicates: 0, unreadable: 0, message: "Read 2 mails and added 1 invoice." });
     }),
     http.post("/api/me/password", async ({ request }) => {
       sent.password.push(await request.json());

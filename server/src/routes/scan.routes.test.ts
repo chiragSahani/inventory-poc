@@ -86,17 +86,17 @@ describe("GET /api/users?role=mechanic", () => {
   });
 });
 
-describe("issue request with requestedByName, and undo", () => {
+describe("issue request for a department, and undo", () => {
   it("should store who the part is for", async () => {
     await part(10, { criticality: "Vital" });
-    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, requestedByName: "Rahul Verma" });
+    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Quality" });
     expect(res.status).toBe(201);
-    expect((await IssueRequest.findById(res.body.data.id))?.requested_by_name).toBe("Rahul Verma");
+    expect((await IssueRequest.findById(res.body.data.id))?.requested_by_name).toBe("Quality");
   });
 
   it("should cancel a pending request on undo", async () => {
     await part(10, { criticality: "Vital" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2 });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Loom" });
     const res = await post(`/api/issue-requests/${made.body.data.id}/undo`);
     expect(res.body.data).toMatchObject({ status: "cancelled" });
     expect((await IssueRequest.findById(made.body.data.id))?.status).toBe("cancelled");
@@ -104,7 +104,7 @@ describe("issue request with requestedByName, and undo", () => {
 
   it("should reverse an auto-approved issue on undo, once", async () => {
     await part(10, { price: "50.00" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2 });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Loom" });
     expect(made.body.data.status).toBe("approved");
     expect((await post(`/api/issue-requests/${made.body.data.id}/undo`)).status).toBe(200);
     const moves = await StockMove.find({ sku: "SP-0001" }).sort({ _id: 1 });
@@ -114,7 +114,7 @@ describe("issue request with requestedByName, and undo", () => {
 
   it("should refuse undo after 10 seconds or for another person's request", async () => {
     await part(10, { criticality: "Vital" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 1 });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 1, department: "Loom" });
     const other = await post(`/api/issue-requests/${made.body.data.id}/undo`, {}, "store", someoneElse);
     expect(other.status).toBe(404);
     await IssueRequest.collection.updateOne({ _id: made.body.data.id }, { $set: { created_at: new Date(Date.now() - 11_000) } });
@@ -126,26 +126,26 @@ describe("issue request with requestedByName, and undo", () => {
 
 describe("receive and undo", () => {
   const receive = (qty: number): Promise<request.Response> =>
-    post("/api/parts/SP-0001/moves", { type: "receive", qty }, "manager");
+    post("/api/parts/SP-0001/moves", { type: "receive", qty }, "admin");
 
   it("should reverse a receive within 10 seconds, once", async () => {
     await part(0);
     const done = await receive(24);
-    const undo = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager");
+    const undo = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin");
     expect(undo.status).toBe(200);
     expect(undo.body.data.onHand).toBe(0);
-    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager")).status).toBe(409);
+    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin")).status).toBe(409);
   });
 
   it("should refuse when some of it has been issued, when late, and for another user", async () => {
     await part(0);
     const done = await receive(5);
     await StockMove.create({ sku: "SP-0001", qty: -3, type: "issue" });
-    const blocked = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager");
+    const blocked = await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin");
     expect(blocked.body.error.code).toBe("NOT_ENOUGH_STOCK");
     await StockMove.create({ sku: "SP-0001", qty: 3, type: "adjust" });
     expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin", someoneElse)).status).toBe(409);
     await StockMove.collection.updateOne({ _id: new Types.ObjectId(done.body.data.id) }, { $set: { created_at: new Date(Date.now() - 11_000) } });
-    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "manager")).status).toBe(409);
+    expect((await post(`/api/parts/SP-0001/moves/${done.body.data.id}/undo`, {}, "admin")).status).toBe(409);
   });
 });

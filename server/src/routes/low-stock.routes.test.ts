@@ -42,6 +42,21 @@ describe("GET /api/low-stock", () => {
     expect(res.body.meta.totals).toEqual({ out: 1, low: 1, toOrder: 2, ordered: 0 });
   });
 
+  it("should use the suggested reorder level when none is typed in, and list an empty part with no level", async () => {
+    await Part.create({ _id: "SP-5", name: "Suggested", part_no: "PN-SP-5" });
+    await StockMove.create({ sku: "SP-5", qty: 4, type: "opening" });
+    await Part.db.collection<{ _id: string; reorder_point: number }>("part_insights").insertOne({ _id: "SP-5", reorder_point: 6 });
+    await Part.create({ _id: "SP-6", name: "Never stocked" });
+    await Part.create({ _id: "SP-7", name: "No level yet" });
+    await StockMove.create({ sku: "SP-7", qty: 3, type: "opening" });
+    const res = await call("get", "/api/low-stock?status=to-order", "store");
+    expect(res.body.data.map((r: { partId: string; reorderAt: number }) => [r.partId, r.reorderAt])).toEqual([
+      ["SP-6", 0],
+      ["SP-5", 6],
+    ]);
+    expect(res.body.meta.totals).toMatchObject({ out: 1, low: 1, toOrder: 2 });
+  });
+
   it("should return 403 for a mechanic", async () => {
     expect((await call("get", "/api/low-stock", "mechanic")).status).toBe(403);
   });

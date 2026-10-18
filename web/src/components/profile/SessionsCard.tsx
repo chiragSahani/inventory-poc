@@ -1,10 +1,8 @@
 import { useState, type ReactElement } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { HttpError } from "../../lib/http";
 import { whenOf } from "../../lib/format";
 import { SESSIONS_KEY, signOutOthers, signOutSession, type Session } from "../../lib/profile";
 import { useToast } from "../Toast";
-import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -28,29 +26,23 @@ function Activity({ session, now }: { session: Session; now: number }): ReactEle
 export function SessionsCard({ sessions }: { sessions: Session[] }): ReactElement {
   const client = useQueryClient();
   const toast = useToast();
-  const [problem, setProblem] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const others = sessions.filter((s) => !s.current);
 
   const refresh = (): Promise<void> => client.invalidateQueries({ queryKey: SESSIONS_KEY });
-  const fail = (err: unknown): void => setProblem(err instanceof HttpError ? err.message : "Couldn't sign that device out. Please try again.");
   const one = useMutation({
     mutationFn: (s: Session) => signOutSession(s.id),
-    onMutate: () => setProblem(null),
     onSuccess: async (_d, s) => {
       toast(`Signed out ${s.device}`);
       await refresh();
     },
-    onError: fail,
   });
   const all = useMutation({
     mutationFn: signOutOthers,
-    onMutate: () => setProblem(null),
     onSuccess: async () => {
       toast("Signed out of all other devices");
       await refresh();
     },
-    onError: fail,
   });
 
   return (
@@ -64,8 +56,7 @@ export function SessionsCard({ sessions }: { sessions: Session[] }): ReactElemen
         </Button>
       }
     >
-      {problem ? <Alert bare message={problem} /> : null}
-      <ul aria-label="Signed-in devices" className={`m-0 list-none divide-y divide-(--border-subtle) p-0 ${problem ? "mt-4" : ""}`}>
+      <ul aria-label="Signed-in devices" className="m-0 list-none divide-y divide-(--border-subtle) p-0">
         {sessions.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
             <span className="grid size-(--well-sm) shrink-0 place-items-center rounded-(--radius-lg) bg-(--bg-subtle) text-(--text-secondary)">

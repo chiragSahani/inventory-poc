@@ -15,7 +15,7 @@ const FORMAT: Record<Chart["unit"], { full: (n: number) => string; tick: (n: num
 // Every report's chart is a bar chart of one number against a name. The table below it is the full detail.
 export function ReportChart({ chart, loading }: { chart: Chart | undefined; loading: boolean }): ReactElement | null {
   if (!loading && (!chart || chart.points.length === 0)) return null;
-  const fmt = FORMAT[chart?.unit ?? "money"];
+  const fmt = FORMAT[chart?.unit ?? "int"];
   const points = chart?.points ?? [];
   const top = points[0];
   return (

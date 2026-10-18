@@ -7,10 +7,11 @@ import { bearer, call, roleMatrix, uid } from "../test/route-helpers.js";
 import request from "supertest";
 import { app } from "../app.js";
 
-// Columns: A name, B code, C part number, D category, E rack, F quantity, G reorder at
-const mapping = { fields: { name: 0, code: 1, partNo: 2, category: 3, rack: 4, qty: 5, minStock: 6, tracking: 7 } };
+// Columns: A name, B code, C part number, D category, E rack, F quantity, G reorder at, H size, I price
+const mapping = { fields: { name: 0, code: 1, partNo: 2, category: 3, rack: 4, qty: 5, minStock: 6, tracking: 7, price: 8 } };
+// A row with no price cell of its own costs 450.
 const sheet = (...cells: (string | number | null)[][]): { row: number; cells: (string | number | null)[] }[] =>
-  cells.map((c, i) => ({ row: i + 2, cells: c }));
+  cells.map((c, i) => ({ row: i + 2, cells: c.length > 8 ? c : [...c, ...Array<null>(8 - c.length).fill(null), 450] }));
 const validate = async (rows: ReturnType<typeof sheet>, role: "admin" | "manager" = "admin") =>
   call("post", "/api/parts/import/validate", await bearer(role), { rows, mapping });
 const commit = async (rows: ReturnType<typeof sheet>, onExisting: "update" | "skip" = "update", key?: string, id = uid()) => {
@@ -25,8 +26,8 @@ const onHand = async (sku: string): Promise<number> =>
 
 describe("import roles", () => {
   roleMatrix([
-    ["post", "/api/parts/import/validate", ["admin", "manager"]],
-    ["post", "/api/parts/import", ["admin", "manager"]],
+    ["post", "/api/parts/import/validate", ["admin"]],
+    ["post", "/api/parts/import", ["admin"]],
   ]);
 });
 
@@ -57,8 +58,8 @@ describe("POST /api/parts/import/validate", () => {
   });
 
   it("should accept a sheet of 5,000 rows in one request", async () => {
-    const rows = Array.from({ length: 5000 }, (_, i) => ({ row: i + 2, cells: [`Part ${i}`, null, null, "Seals", "R1", 1, 2] }));
-    const res = await call("post", "/api/parts/import/validate", await bearer("manager"), { rows, mapping });
+    const rows = Array.from({ length: 5000 }, (_, i) => ({ row: i + 2, cells: [`Part ${i}`, null, null, "Seals", "R1", 1, 2, null, 450] }));
+    const res = await call("post", "/api/parts/import/validate", await bearer("admin"), { rows, mapping });
     expect(res.status).toBe(200);
     expect(res.body.data.ready).toBe(5000);
   });
@@ -170,5 +171,45 @@ describe("POST /api/parts/import", () => {
     const res = await commit(sheet(["=SUM(A1)", null, ".*", null, null, 1, null]));
     expect(res.body.data.added).toBe(1);
     expect((await Part.findById(res.body.data.newPartIds[0]))?.name).toBe("=SUM(A1)");
+  });
+});
+
+describe("price column", () => {
+  const send = async (rows: ReturnType<typeof sheet>, role: "admin" | "manager" = "admin") =>
+    request(app).post("/api/parts/import").set("Authorization", await bearer(role)).send({ rows, mapping, onExisting: "update" });
+
+  it("should save the price on a new part as an imported price", async () => {
+    const res = await send(sheet(["Bearing", "TST-1", null, null, null, 4, 2, null, "₹1,250.50"]));
+    expect(res.body.data.added).toBe(1);
+    const part = await Part.findById("TST-1").lean();
+    expect(part?.price?.toString()).toBe("1250.50");
+    expect(part?.price_source).toBe("Import");
+  });
+
+  it("should fill a missing price on an existing part but never overwrite one already set", async () => {
+    await Part.create({ _id: "TST-1", name: "Bearing" });
+    await Part.create({ _id: "TST-2", name: "Seal", price: "90.00", price_source: "Invoice" });
+    await send(sheet(["Bearing", "TST-1", null, null, null, 0, null, null, 300], ["Seal", "TST-2", null, null, null, 0, null, null, 999]));
+    expect((await Part.findById("TST-1").lean())?.price?.toString()).toBe("300.00");
+    const kept = await Part.findById("TST-2").lean();
+    expect(kept?.price?.toString()).toBe("90.00");
+    expect(kept?.price_source).toBe("Invoice");
+  });
+
+  it("should flag a price that is not an amount", async () => {
+    const res = await call("post", "/api/parts/import/validate", await bearer("admin"), { rows: sheet(["Pin", null, null, null, null, 1, null, null, "about 50"]), mapping });
+    expect(res.body.data.problems).toEqual([expect.objectContaining({ field: "price" })]);
+  });
+
+  it("should leave out a new part with no price, and say why when checking", async () => {
+    const res = await send(sheet(["Pin", "TST-1", null, null, null, 1, null, null, null]));
+    expect(res.body.data).toMatchObject({ added: 0, skipped: 1 });
+    expect(await Part.findById("TST-1").lean()).toBeNull();
+    const checked = await validate(sheet(["Pin", null, null, null, null, 1, null, null, null]));
+    expect(checked.body.data.problems).toEqual([{ row: 2, field: "price", message: "Pin has no price.", fix: "Write what one piece cost, like 450." }]);
+  });
+
+  it("should not let a manager import", async () => {
+    expect((await send(sheet(["Bearing", "TST-1", null, null, null, 4, null, null, 500]), "manager")).status).toBe(403);
   });
 });

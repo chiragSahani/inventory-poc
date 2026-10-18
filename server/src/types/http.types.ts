@@ -14,8 +14,6 @@ export interface Meta {
   /** Names that can be picked in a "mechanic" filter. */
   mechanics?: string[];
   oldestOrderedAt?: string | null;
-  suppliers?: string[];
-  mailbox?: { connected: boolean; lastCheckedAt: string | null; configured?: boolean; error?: string | null };
   /** Which ABC classes are due for a count. */
   due?: { abc: string; cadenceDays: number; lastCountAt: string | null; due: boolean }[];
 }

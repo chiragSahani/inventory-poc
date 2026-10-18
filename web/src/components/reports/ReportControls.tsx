@@ -4,6 +4,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { DEFAULT_PARAMS, partsListOptions } from "../../lib/parts";
 import { MOVE_KINDS, PERIODS, type ReportInfo, type ReportParams } from "../../lib/reports";
 import { Select } from "../ui/Select";
+import { DateField } from "../ui/DateField";
 import { TextField } from "../ui/TextField";
 
 interface Props {
@@ -16,7 +17,7 @@ const GROUP_BY = [
   { value: "part", label: "Part" },
   { value: "category", label: "Category" },
   { value: "machine", label: "Machine" },
-  { value: "mechanic", label: "Customer" },
+  { value: "mechanic", label: "Department" },
 ];
 const IDLE = [
   { value: "dead", label: "Dead only" },
@@ -48,8 +49,8 @@ export function ReportControls({ info, params, onChange }: Props): ReactElement 
       ) : null}
       {info.period && custom ? (
         <>
-          <TextField label="From" type="date" value={params.from ?? ""} onChange={(e) => onChange({ from: e.target.value })} />
-          <TextField label="To" type="date" value={params.to ?? ""} onChange={(e) => onChange({ to: e.target.value })} />
+          <DateField label="From" value={params.from ?? ""} onChange={(from) => onChange({ from })} />
+          <DateField label="To" value={params.to ?? ""} onChange={(to) => onChange({ to })} />
         </>
       ) : null}
       {info.id === "consumption" ? <Select label="Group by" value={params.by || "part"} options={GROUP_BY} onChange={(v) => onChange({ by: v === "part" ? null : v })} /> : null}

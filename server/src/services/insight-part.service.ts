@@ -45,7 +45,7 @@ export async function getPartPurchases(sku: string): Promise<PartPurchaseDto[]> 
   return orders.map((o) => ({
     id: o._id,
     stage: o.stage,
-    supplier: suppliers.get(o.supplier_id.toString()) ?? "Unknown supplier",
+    supplier: o.supplier_id ? (suppliers.get(o.supplier_id.toString()) ?? "Unknown supplier") : "No vendor yet",
     qty: o.lines.find((l) => l.sku === sku)?.qty ?? 0,
     orderedAt: o.ordered_at ? o.ordered_at.toISOString() : null,
     receivedAt: o.received_at ? o.received_at.toISOString() : null,

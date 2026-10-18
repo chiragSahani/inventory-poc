@@ -4,6 +4,7 @@ import rateLimit, {
   type RateLimitRequestHandler,
 } from "express-rate-limit";
 
+import { config } from "../lib/env.js";
 import { sendError } from "../util/response.util.js";
 
 type RateLimitedRequest = Request & { rateLimit?: RateLimitInfo };
@@ -16,7 +17,7 @@ function retryAfterSeconds(resetTime: Date | undefined): number {
   return Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000));
 }
 
-function limiter(
+export function limiter(
   skipSuccessfulRequests: boolean,
   limit = 10,
 ): RateLimitRequestHandler {
@@ -48,3 +49,4 @@ export const codeVerifyLimiter = limiter(true);
 export const passwordChangeLimiter = limiter(true, 5);
 export const refreshLimiter = limiter(true, 60);
 export const inviteAcceptLimiter = limiter(true);
+export const apiLimiter = limiter(false, config.API_RATE_LIMIT);

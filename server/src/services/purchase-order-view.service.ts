@@ -29,7 +29,7 @@ export async function toViews(docs: PoHydrated[]): Promise<PurchaseOrderViewDto[
   const skus = [...new Set(docs.flatMap((d) => d.lines.map((l) => l.sku)))];
   const [received, suppliers, parts] = await Promise.all([
     receivedByPo(ids),
-    findSuppliersByIds([...new Set(docs.map((d) => d.supplier_id.toString()))]),
+    findSuppliersByIds([...new Set(docs.flatMap((d) => (d.supplier_id ? [d.supplier_id.toString()] : [])))]),
     findPartsByIds(skus),
   ]);
   const supplierName = new Map(suppliers.map((s) => [s.id as string, s.name]));
@@ -42,7 +42,7 @@ export async function toViews(docs: PoHydrated[]): Promise<PurchaseOrderViewDto[
     const status: PoStatus = poStatus({ stage: base.stage, cancelled: base.cancelledAt !== undefined, lines });
     return {
       ...base,
-      supplierName: supplierName.get(base.supplierId) ?? "Unknown vendor",
+      supplierName: base.supplierId ? (supplierName.get(base.supplierId) ?? "Unknown vendor") : "No vendor yet",
       lines,
       status,
       overdue: isOverdue(status, base.expectedOn, today),

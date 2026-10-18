@@ -1,10 +1,10 @@
 import { Suspense, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUrlParams } from "../hooks/useUrlParams";
-import { useAuth } from "../lib/auth";
+import { canSeeMoney, useAuth } from "../lib/auth";
 import { pendingRequestsOptions, summaryOptions, type PendingRequest } from "../lib/dashboard";
-import { PERIOD_OPTIONS, dashboardOptions, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
+import { PERIOD_OPTIONS, dashboardOptions, refreshInsights, type Dashboard, type DashboardParams, type PeriodKey } from "../lib/insights";
 import { ageOf, countOf, formatDeltaPct, formatINR, formatRelative } from "../lib/format";
 import { useDecisions, type LocalStatus } from "../hooks/useDecisions";
 import { Sparkline } from "../components/charts/lazy";
@@ -34,7 +34,7 @@ function subtitle(first: string, waiting: number): string {
 
 const asPeriod = (v: string | null): PeriodKey => (v === "week" || v === "quarter" ? v : "month");
 
-function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number }): ReactElement {
+function Kpis({ data, waiting, parts }: { data: Dashboard | undefined; waiting: number; parts: number | undefined }): ReactElement {
   if (!data) {
     return (
       <>
@@ -45,6 +45,8 @@ function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number 
     );
   }
   const { kpis, period } = data;
+  const stockValue = canSeeMoney() ? kpis.stockValue : undefined;
+  const consumption = canSeeMoney() ? kpis.consumption : undefined;
   const reorder = kpis.toReorder;
   const spark = (values: number[]): ReactElement => (
     <Suspense fallback={null}>
@@ -53,15 +55,19 @@ function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number 
   );
   return (
     <>
-      <KpiCard
-        label="Stock value"
-        icon="parts"
-        href="/parts"
-        info={`What the parts on the shelves are worth at cost. Exactly ${formatINR(kpis.stockValue.value)}.`}
-        value={formatINR(kpis.stockValue.value, { compact: true })}
-        delta={{ change: formatDeltaPct(kpis.stockValue.deltaPct, "up"), against: period.previousLabel }}
-        spark={spark(kpis.stockValue.spark)}
-      />
+      {stockValue ? (
+        <KpiCard
+          label="Stock value"
+          icon="parts"
+          href="/parts"
+          info={`What the parts on the shelves are worth at cost. Exactly ${formatINR(stockValue.value)}.`}
+          value={formatINR(stockValue.value, { compact: true })}
+          delta={{ change: formatDeltaPct(stockValue.deltaPct, "up"), against: period.previousLabel }}
+          spark={spark(stockValue.spark)}
+        />
+      ) : (
+        <KpiCard label="Parts in store" icon="parts" href="/parts" info="How many different parts are on your list." value={parts === undefined ? "" : String(parts)} />
+      )}
       <KpiCard
         label="Parts to reorder"
         icon="lowStock"
@@ -84,15 +90,17 @@ function Kpis({ data, waiting }: { data: Dashboard | undefined; waiting: number 
         value={String(waiting)}
         context={waiting > 0 && kpis.requests.oldestAt ? `Oldest is ${ageOf(kpis.requests.oldestAt)} old` : "Nothing to approve"}
       />
-      <KpiCard
-        label={`Consumption ${period.label.toLowerCase()}`}
-        icon="chart"
-        href="/parts"
-        info={`The value of parts issued ${period.label.toLowerCase()}. Exactly ${formatINR(kpis.consumption.value)}.`}
-        value={formatINR(kpis.consumption.value, { compact: true })}
-        delta={{ change: formatDeltaPct(kpis.consumption.deltaPct, "down"), against: period.previousLabel }}
-        spark={spark(kpis.consumption.bars.map((b) => b.value))}
-      />
+      {consumption ? (
+        <KpiCard
+          label={`Consumption ${period.label.toLowerCase()}`}
+          icon="chart"
+          href="/parts"
+          info={`The value of parts issued ${period.label.toLowerCase()}. Exactly ${formatINR(consumption.value)}.`}
+          value={formatINR(consumption.value, { compact: true })}
+          delta={{ change: formatDeltaPct(consumption.deltaPct, "down"), against: period.previousLabel }}
+          spark={spark(consumption.bars.map((b) => b.value))}
+        />
+      ) : null}
     </>
   );
 }
@@ -130,6 +138,8 @@ export function DashboardPage(): ReactElement {
   const summary = useQuery(summaryOptions());
   const dash = useQuery(dashboardOptions(params));
   const requests = useQuery(pendingRequestsOptions());
+  const queryClient = useQueryClient();
+  const refresh = useMutation({ mutationFn: refreshInsights, onSuccess: () => queryClient.invalidateQueries() });
   if (auth.status !== "signedIn") return <></>;
 
   const { user } = auth;
@@ -142,6 +152,7 @@ export function DashboardPage(): ReactElement {
     return r.approvedBy.includes(myRole) ? "waiting" : "pending";
   };
   const data = dash.data;
+  const money = canSeeMoney();
 
   return (
     <main id="main" tabIndex={-1} aria-busy={dash.isPending} className="mx-auto w-full max-w-(--content-max) px-4 pt-6 pb-12 min-[900px]:px-8 min-[900px]:pt-8">
@@ -154,14 +165,21 @@ export function DashboardPage(): ReactElement {
             <Skeleton className="mt-1 h-4.5 w-72 max-w-full" />
           )}
         </div>
-        <Select
-          label="Period"
-          size="sm"
-          className="[&>label]:sr-only [&>div]:mt-0 min-w-40"
-          value={params.period}
-          options={PERIOD_OPTIONS}
-          onChange={(p) => change({ period: p === "month" ? null : p })}
-        />
+        <div className="flex items-center gap-2">
+          {user.role === "admin" ? (
+            <Button variant="secondary" size="sm" loading={refresh.isPending} onClick={() => refresh.mutate()}>
+              Refresh figures
+            </Button>
+          ) : null}
+          <Select
+            label="Period"
+            size="sm"
+            className="[&>label]:sr-only [&>div]:mt-0 min-w-40"
+            value={params.period}
+            options={PERIOD_OPTIONS}
+            onChange={(p) => change({ period: p === "month" ? null : p })}
+          />
+        </div>
       </header>
 
       {decisions.error ? (
@@ -198,17 +216,19 @@ export function DashboardPage(): ReactElement {
       ) : (
         <>
           <div className="mt-6 grid gap-6">
-            <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
-              <Kpis data={data} waiting={waiting} />
+            <div className={`grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 ${money ? "min-[1200px]:grid-cols-4" : "min-[1200px]:grid-cols-3"}`}>
+              <Kpis data={data} waiting={waiting} parts={summary.data?.parts} />
             </div>
 
-            <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_340px]">
-              <ConsumptionCard data={data} params={params} onFilter={(key, value) => change({ [key]: value })} />
-              <div className="grid gap-4 min-[1200px]:grid-rows-[1fr_auto]">
-                <StockHealthCard data={data} />
-                <StockCountTile />
+            {money ? (
+              <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_340px]">
+                <ConsumptionCard data={data} params={params} onFilter={(key, value) => change({ [key]: value })} />
+                <div className="grid gap-4 min-[1200px]:grid-rows-[1fr_auto]">
+                  <StockHealthCard data={data} />
+                  <StockCountTile />
+                </div>
               </div>
-            </div>
+            ) : null}
 
             <div className="grid items-stretch gap-4 min-[1200px]:grid-cols-2">
               <RunsOutSoonest rows={data?.runsOutSoonest} />

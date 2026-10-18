@@ -293,10 +293,11 @@ describe("profile page: notifications", () => {
     serveProfile({ profile: profile({ role: "admin" }) });
     await open("admin");
     const table = within(box()).getByRole("table", { name: "Notification choices" });
-    expect(within(table).getAllByRole("rowheader").map((r) => r.textContent?.split(/(?<=[a-z])(?=When|So you|From|For)/)[0])).toHaveLength(5);
+    expect(within(table).getAllByRole("rowheader").map((r) => r.textContent?.split(/(?<=[a-z])(?=When|So you|From|For)/)[0])).toHaveLength(4);
     expect(within(table).getByRole("columnheader", { name: /Email/ })).toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: /WhatsApp/ })).toHaveTextContent("Coming soon");
     expect(within(table).queryByText("Your request is approved or declined")).not.toBeInTheDocument();
+    expect(within(table).queryByText("A new supplier invoice arrives")).not.toBeInTheDocument();
   });
 
   it("should show a storekeeper the out-of-stock and decided rows, with no Email column", async () => {
@@ -335,7 +336,7 @@ describe("profile page: notifications", () => {
     await open("admin");
     const sw = within(box()).getByRole("switch", { name: "A part drops to its reorder level, in the app" });
     await userEvent.click(sw);
-    expect(await within(box()).findByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The store is busy. Try again soon.");
     await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
   });
 
@@ -430,7 +431,7 @@ describe("profile page: sessions", () => {
     server.use(http.delete("/api/me/sessions/:id", () => failure("That device is not signed in any more.", 404)));
     await open();
     await userEvent.click(within(box()).getByRole("button", { name: "Sign out Safari on iOS" }));
-    expect(await within(box()).findByRole("alert")).toHaveTextContent("not signed in any more");
+    expect(await screen.findByRole("alert")).toHaveTextContent("not signed in any more");
   });
 });
 

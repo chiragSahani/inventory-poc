@@ -36,7 +36,9 @@ export async function listSuppliersController(
   try {
     const { page, limit } = res.locals.validated as ListPartsQuery;
     const { items, total } = await listSuppliers(page, limit);
-    sendOk(res, items, { page, limit, total });
+    // The store only picks a vendor while scanning; it gets names, not contact details.
+    const rows = req.user?.role === "store" ? items.map(({ id, name, blacklisted }) => ({ id, name, blacklisted })) : items;
+    sendOk(res, rows, { page, limit, total });
   } catch (err) {
     next(err);
   }

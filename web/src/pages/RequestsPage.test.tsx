@@ -47,7 +47,7 @@ describe("requests page", () => {
     await open();
     const t = await table();
     const headers = within(t).getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toEqual(["", "Part", "Customer", "Qty", "Stock", "Requested", "Actions"]);
+    expect(headers).toEqual(["", "Part", "Department or vendor", "Qty", "Stock", "Requested", "Actions"]);
     expect(within(t).getByRole("rowheader", { name: /Brake pad set, front/ })).toBeInTheDocument();
     expect(within(t).getByRole("columnheader", { name: "Requested" })).toHaveAttribute("aria-sort", "ascending");
     expect(within(t).getByText("quantity 6")).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe("requests page", () => {
     expect(within(t).getByText("On order")).toBeInTheDocument();
   });
 
-  it("should give each action the part and the mechanic, block Approve for partial stock and offer Reorder for none", async () => {
+  it("should give each action the part and the department, block Approve for partial stock and offer Reorder for none", async () => {
     serveRequests(mixed());
     await open();
     const t = await table();
@@ -73,6 +73,17 @@ describe("requests page", () => {
     expect(within(t).queryByRole("button", { name: /Approve Fuel injector/ })).not.toBeInTheDocument();
     expect(within(t).getByRole("button", { name: "Reorder Fuel injector seal kit" })).toBeEnabled();
     expect(within(t).getByRole("button", { name: "Reorder Fan belt" })).toBeDisabled();
+  });
+
+  it("should label the name Department for stock out and Vendor for stock in", async () => {
+    serveRequests(page([row("R-1"), row("R-2", { kind: "receive", mechanic: "Asha", vendor: { id: "v1", name: "Lohia Corp" } })]));
+    await open();
+    const t = await table();
+    const out = within(t).getByText("Rahul Verma").parentElement as HTMLElement;
+    expect(within(out).getByText("Department")).toBeInTheDocument();
+    const incoming = within(t).getByText("Lohia Corp").parentElement as HTMLElement;
+    expect(within(incoming).getByText("Vendor")).toBeInTheDocument();
+    expect(within(t).queryByText("Asha")).not.toBeInTheDocument();
   });
 
   it("should show that a second approver is needed when this person already approved", async () => {
@@ -173,13 +184,13 @@ describe("requests page URL state", () => {
     expect(screen.getByRole("tab", { name: /Approved/ })).toHaveFocus();
   });
 
-  it("should send search, mechanic and sort to the server and keep them in the URL", async () => {
+  it("should send search, department and sort to the server and keep them in the URL", async () => {
     const seen = serveRequests(mixed());
     await open();
     await table();
-    await userEvent.type(screen.getByRole("searchbox", { name: "Search part, code or customer" }), "brake");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search part, code or department" }), "brake");
     await waitFor(() => expect(seen.some((s) => s.includes("q=brake"))).toBe(true));
-    await userEvent.selectOptions(screen.getByLabelText("Customer"), "Imran Khan");
+    await userEvent.selectOptions(screen.getByLabelText("Department"), "Imran Khan");
     await waitFor(() => expect(seen.some((s) => s.includes("mechanic=Imran+Khan"))).toBe(true));
     await userEvent.selectOptions(screen.getByLabelText("Sort by"), "Newest first");
     await waitFor(() => expect(seen.at(-1)).toContain("sort=newest"));
@@ -226,7 +237,7 @@ describe("requests page, handled tabs", () => {
     serveRequests(page([handled(), handled({ id: "R-8", handledById: "someone-else" }), handled({ id: "R-7", handledAt: new Date(Date.now() - 60_000).toISOString() })]));
     await open("/requests?status=approved");
     const t = await screen.findByRole("table", { name: "Approved requests" });
-    expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Part", "Customer", "Qty", "Requested", "Handled by", "When", "Actions"]);
+    expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Part", "Department or vendor", "Qty", "Requested", "Handled by", "When", "Actions"]);
     expect(within(t).queryByRole("checkbox")).not.toBeInTheDocument();
     expect(within(t).getAllByRole("button", { name: /^Undo/ })).toHaveLength(1);
   });

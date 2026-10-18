@@ -31,7 +31,7 @@ export function toPurchaseOrderDto(
   const obj = doc.toObject();
   const dto: PurchaseOrderDto = {
     id: String(obj._id),
-    supplierId: obj.supplier_id.toString(),
+    supplierId: obj.supplier_id?.toString() ?? null,
     lines: obj.lines.map((l) => ({
       sku: l.sku,
       qty: l.qty,

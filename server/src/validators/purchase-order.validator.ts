@@ -19,10 +19,11 @@ const linesSchema = z
   });
 
 export const createPurchaseOrderSchema = z.strictObject({
-  supplierId: objectIdSchema,
+  supplierId: objectIdSchema.optional(),
   lines: linesSchema,
-  expectedOn: dateOnlySchema.optional(),
-  notes: z.string().trim().min(1).max(1000).optional(),
+  // The form sends null for an empty field, same as on edit; on create that just means "not given".
+  expectedOn: dateOnlySchema.nullish().transform((v) => v ?? undefined),
+  notes: z.string().trim().max(1000).nullish().transform((v) => v || undefined),
 });
 
 export const updatePurchaseOrderSchema = z.strictObject({

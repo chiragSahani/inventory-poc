@@ -1,8 +1,38 @@
-import { isObjectIdOrHexString, type HydratedDocument, type Types } from "mongoose";
+import { isObjectIdOrHexString, type HydratedDocument, type PipelineStage, type Types } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
+import { Part } from "../models/Part.js";
 import { StockMove, type StockMoveDoc } from "../models/StockMove.js";
+import type { StockMoveLean } from "../mappers/stock-move.mapper.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
+
+/** Puts a part's kept balance (parts.on_hand, see the StockMove model) on each row of a parts aggregate as `as`. */
+export function withOnHand(as: string): PipelineStage[] {
+  return [{ $addFields: { [as]: { $ifNull: ["$on_hand", 0] } } }];
+}
+
+// Sets `field` to the level a part is reordered at: the one typed in, else the one worked out from its use (0
+// before there is any). Every low-stock list uses this, so they all agree with the dashboard.
+export function withReorderLevel(field: string): PipelineStage[] {
+  return [
+    {
+      $lookup: {
+        from: "part_insights",
+        localField: "_id",
+        foreignField: "_id",
+        pipeline: [{ $project: { reorder_point: 1 } }],
+        as: "insight",
+      },
+    },
+    { $addFields: { [field]: { $ifNull: [`$${field}`, { $ifNull: [{ $first: "$insight.reorder_point" }, 0] }] } } },
+    { $project: { insight: 0 } },
+  ];
+}
+
+// Out of stock, or at or below a reorder level above zero.
+export const needsReorder = (onHand: string, level: string): PipelineStage.Match => ({
+  $match: { $expr: { $and: [{ $lte: [onHand, level] }, { $or: [{ $gt: [level, 0] }, { $lte: [onHand, 0] }] }] } },
+});
 
 async function sumRows(
   match: Record<string, unknown>,
@@ -46,13 +76,14 @@ export async function listMovesBySku(
   page: number,
   limit: number,
   session?: DbSession,
-): Promise<{ docs: HydratedDocument<StockMoveDoc>[]; total: number }> {
+): Promise<{ docs: StockMoveLean[]; total: number }> {
   const [docs, total] = await Promise.all([
     StockMove.find({ sku })
       .sort({ created_at: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .session(session ?? null),
+      .session(session ?? null)
+      .lean<StockMoveLean[]>(),
     StockMove.countDocuments({ sku }).session(session ?? null),
   ]);
   return { docs, total };
@@ -77,6 +108,22 @@ export async function sumReceiveCost(
     },
   ]).session(session ?? null);
   return row ? { num: row.num, den: row.den } : null;
+}
+
+export async function sumReceiveCostBySkus(
+  skus: string[],
+): Promise<Map<string, { num: Types.Decimal128; den: number }>> {
+  const rows = await StockMove.aggregate<{ _id: string; num: Types.Decimal128; den: number }>([
+    { $match: { sku: { $in: skus }, type: "receive", unit_cost: { $ne: null } } },
+    {
+      $group: {
+        _id: "$sku",
+        num: { $sum: { $multiply: ["$qty", "$unit_cost"] } },
+        den: { $sum: "$qty" },
+      },
+    },
+  ]);
+  return new Map(rows.map((r) => [r._id, { num: r.num, den: r.den }]));
 }
 
 export async function insertMoves(
@@ -119,10 +166,17 @@ export async function sumNewerThan(
   });
 }
 
-/**
- * Puts the invoice's rate on receipts that were scanned in without one, so the weighted average cost counts
- * them. Quantities are never touched.
- */
-export async function fillReceiptCost(ref: string, sku: string, rate: string, session: DbSession): Promise<void> {
-  await StockMove.updateMany({ ref, sku, type: "receive", unit_cost: null }, { $set: { unit_cost: rate } }, { session });
+/** Sets each part's kept balance back to its ledger sum where they differ. Returns the parts it corrected. */
+export async function rebuildOnHand(session: DbSession): Promise<string[]> {
+  const [sums, parts] = await Promise.all([
+    StockMove.aggregate<{ _id: string; total: number }>([{ $group: { _id: "$sku", total: { $sum: "$qty" } } }]).session(session),
+    Part.find({}, { on_hand: 1 }).session(session).lean<{ _id: string; on_hand?: number }[]>(),
+  ]);
+  const ledger = new Map(sums.map((r) => [r._id, r.total]));
+  const drifted = parts.filter((p) => p.on_hand !== (ledger.get(p._id) ?? 0));
+  if (drifted.length > 0) {
+    const ops = drifted.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { on_hand: ledger.get(p._id) ?? 0 } } } }));
+    await Part.bulkWrite(ops as unknown as Parameters<typeof Part.bulkWrite>[0], { session });
+  }
+  return drifted.map((p) => p._id);
 }

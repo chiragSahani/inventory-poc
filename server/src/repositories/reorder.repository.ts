@@ -2,6 +2,7 @@ import { isObjectIdOrHexString, Types, type HydratedDocument } from "mongoose";
 
 import type { DbSession } from "../lib/db.js";
 import { ReorderRequest, type ReorderDoc } from "../models/ReorderRequest.js";
+import { sumQtyBySkus } from "./stock-move.repository.js";
 import type { ReorderStatus } from "../types/reorder.types.js";
 
 export interface ReorderRow {
@@ -26,7 +27,7 @@ const first = (field: string): { $first: string } => ({ $first: field });
 export async function listReorders(
   match: Record<string, unknown>,
 ): Promise<ReorderRow[]> {
-  return ReorderRequest.aggregate<ReorderRow>([
+  const rows = await ReorderRequest.aggregate<Omit<ReorderRow, "on_hand">>([
     { $match: match },
     { $sort: { created_at: -1, _id: -1 } },
     {
@@ -46,15 +47,6 @@ export async function listReorders(
       },
     },
     {
-      $lookup: {
-        from: "stock_moves",
-        localField: "sku",
-        foreignField: "sku",
-        pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }],
-        as: "ledger",
-      },
-    },
-    {
       $project: {
         sku: 1,
         qty: 1,
@@ -67,10 +59,11 @@ export async function listReorders(
         part_no: first("$part.part_no"),
         min_stock: first("$part.min_stock"),
         requester: first("$user.name"),
-        on_hand: { $ifNull: [first("$ledger.total"), 0] },
       },
     },
   ]);
+  const stock = await sumQtyBySkus([...new Set(rows.map((r) => r.sku))]);
+  return rows.map((r) => ({ ...r, on_hand: stock.get(r.sku) ?? 0 }));
 }
 
 export async function findOpenReorder(

@@ -18,11 +18,6 @@ export const requestsQuerySchema = z.object({
   limit: limit(100, 4),
 });
 
-export const inboxQuerySchema = z.object({
-  unread: z.enum(["true", "false"]).default("true"),
-  limit: limit(100, 3),
-});
-
 export const declineSchema = z.strictObject({
   reason: z.string().trim().min(1).max(500).optional(),
 });

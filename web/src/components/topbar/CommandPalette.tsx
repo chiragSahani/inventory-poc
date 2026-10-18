@@ -24,7 +24,6 @@ function localResults(role: Role): Result[] {
   const actions: Result[] = [
     ...(manage ? [{ id: "a-add", group: "Actions" as const, label: "Add part", icon: "plus" as const, to: "/parts/new" }] : []),
     { id: "a-scan", group: "Actions", label: "Scan a part", icon: "scan", to: "/scan" },
-    ...(manage ? [{ id: "a-upload", group: "Actions" as const, label: "Upload invoice", icon: "upload" as const, to: "/invoices?upload=1" }] : []),
   ];
   const pages = navGroups.flatMap((g) =>
     g.items.filter((i) => !i.roles || i.roles.includes(role)).map((i): Result => ({ id: `p-${i.to}`, group: "Pages", label: i.label, hint: g.label, icon: i.icon, to: i.to })),

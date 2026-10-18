@@ -18,7 +18,9 @@ import {
 
 export const suppliersRouter = Router();
 
-const writers = requireRole("admin", "manager");
+// Only the owner adds or changes vendors. The store sees names only, for the scanner's picker.
+const writers = requireRole("admin");
+const staff = requireRole("admin", "manager");
 const readers = requireRole("admin", "manager", "store");
 
 suppliersRouter.use(requireAuth);
@@ -35,8 +37,8 @@ suppliersRouter.get(
   validate(listSuppliersQuerySchema, "query"),
   listSuppliersController,
 );
-suppliersRouter.get("/:id/overview", readers, supplierOverviewController);
-suppliersRouter.get("/:id", readers, getSupplierController);
+suppliersRouter.get("/:id/overview", staff, supplierOverviewController);
+suppliersRouter.get("/:id", staff, getSupplierController);
 suppliersRouter.patch(
   "/:id",
   writers,

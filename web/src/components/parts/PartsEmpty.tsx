@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { FIELDS } from "../../lib/partColumns";
+import { importFields } from "../../lib/partColumns";
 import { downloadTemplate } from "../../lib/partImport";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -72,7 +72,7 @@ function SheetNeeds(): ReactElement {
           </tr>
         </thead>
         <tbody>
-          {FIELDS.map((f) => (
+          {importFields().map((f) => (
             <tr key={f.key} className="border-b border-(--border-subtle) last:border-b-0">
               <th scope="row" className="px-5 py-3 text-left t-body-medium">
                 {f.label}

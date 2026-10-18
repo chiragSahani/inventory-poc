@@ -4,6 +4,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { app } from "../app.js";
+import { JWT_AUDIENCE, JWT_ISSUER } from "../lib/jwt.js";
 import { logger } from "../lib/logger.js";
 import { AppUser } from "../models/AppUser.js";
 import { RefreshToken } from "../models/RefreshToken.js";
@@ -291,6 +292,8 @@ describe("/api/me", () => {
     new SignJWT({ role })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(sub)
+      .setIssuer(JWT_ISSUER)
+      .setAudience(JWT_AUDIENCE)
       .setIssuedAt()
       .setExpirationTime(exp)
       .sign(new TextEncoder().encode(process.env.JWT_SECRET));

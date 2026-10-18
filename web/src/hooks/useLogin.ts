@@ -65,5 +65,5 @@ async function login(body: Credentials): Promise<Session> {
 }
 
 export function useLogin(): UseMutationResult<Session, LoginError, Credentials> {
-  return useMutation<Session, LoginError, Credentials>({ mutationFn: login });
+  return useMutation<Session, LoginError, Credentials>({ mutationFn: login, meta: { inlineError: true } });
 }

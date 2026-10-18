@@ -23,8 +23,6 @@ const { StockMove } = await import("../models/StockMove.js");
 const { Supplier } = await import("../models/Supplier.js");
 const { bearer } = await import("../test/route-helpers.js");
 const { metricValue } = await import("../test/metrics-helpers.js");
-const { createInvoiceDraft } = await import("./invoice-draft.service.js");
-const { postInvoice } = await import("./invoice-posting.service.js");
 const { createIssueRequest, decideIssueRequest } =
   await import("./issue-request.service.js");
 const { printLabels } = await import("./label.service.js");
@@ -102,34 +100,13 @@ describe("stock and issue request business metrics", () => {
   });
 });
 
-describe("invoice, import, labels and purchase order metrics", () => {
-  it("should count an invoice post once and log invoice.posted", async () => {
-    await seedPart();
-    const before = await metricValue("invoice_posts_total", {
-      outcome: "posted",
-    });
-    const { draft } = await createInvoiceDraft({
-      supplierName: "Acme Tools",
-      invoiceNo: "INV-9",
-      lines: [{ description: "Bearing", sku: "P-1", qty: 4, rate: 10 }],
-      receivedFrom: "app",
-    });
-    await postInvoice({ id: draft.id, userId: uid() });
-    expect(
-      await metricValue("invoice_posts_total", { outcome: "posted" }),
-    ).toBe(before + 1);
-    const posted = capture.lines().filter((l) => l.event === "invoice.posted");
-    expect(posted).toHaveLength(1);
-    expect(JSON.stringify(posted)).not.toContain("INV-9");
-    expect(JSON.stringify(posted)).not.toContain("Acme");
-  });
-
+describe("import, labels and purchase order metrics", () => {
   it("should count import commit rows and carry the request id", async () => {
     const rows = [
-      { row: 2, cells: ["Seal", "S-1", 5] },
-      { row: 3, cells: ["Pin", null, 2] },
+      { row: 2, cells: ["Seal", "S-1", 5, 450] },
+      { row: 3, cells: ["Pin", null, 2, 120] },
     ];
-    const mapping = { fields: { name: 0, partNo: 1, qty: 2 } };
+    const mapping = { fields: { name: 0, partNo: 1, qty: 2, price: 3 } };
     const adds = await metricValue("parts_import_rows_total", {
       action: "add",
     });

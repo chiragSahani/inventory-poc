@@ -23,6 +23,7 @@ export function toPartDto(doc: HydratedDocument<PartDoc>): PartDto {
   const dto: PartDto = { sku: obj._id, name: obj.name };
   if (obj.part_no != null) dto.partNo = obj.part_no;
   if (obj.category != null) dto.category = obj.category;
+  if (obj.department != null) dto.department = obj.department;
   if (obj.machine != null) dto.machine = obj.machine;
   if (obj.rack != null) dto.rack = obj.rack;
   if (obj.lead_days != null) dto.leadDays = obj.lead_days;
@@ -60,6 +61,7 @@ export function toPartInsertDoc(
     name: input.name,
     part_no: input.partNo,
     category: input.category,
+    department: input.department,
     machine: input.machine,
     rack: input.rack,
     lead_days: input.leadDays,
@@ -112,6 +114,7 @@ const PATCH_FIELDS = {
   name: "name",
   partNo: "part_no",
   category: "category",
+  department: "department",
   machine: "machine",
   rack: "rack",
   leadDays: "lead_days",

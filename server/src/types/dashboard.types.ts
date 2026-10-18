@@ -1,4 +1,3 @@
-import type { InvoiceKind } from "./invoice-draft.types.js";
 import type { VoterRole } from "./issue-request.types.js";
 
 export interface DashboardSummary {
@@ -19,6 +18,8 @@ export interface PendingRequestDto {
   sku: string;
   partName: string;
   mechanic: string;
+  /** Stock in: the vendor it came from. */
+  vendor?: { id: string; name: string };
   /** "receive" is a delivery waiting to be added to stock. */
   kind: "issue" | "receive";
   ref?: string;
@@ -30,6 +31,8 @@ export interface PendingRequestDto {
   reorderAt: number | null;
   onOrder: boolean;
   requestedById: string;
+  /** Who scanned it. Only the owner decides a manager's request. */
+  requestedByRole: "store" | "manager" | "admin";
   handledBy?: string;
   handledById?: string;
   handledAt?: string;
@@ -51,14 +54,6 @@ export interface MovementDto {
   who: string;
   qty: number;
   at: string;
-}
-
-export interface InboxInvoiceDto {
-  id: string;
-  supplier: string;
-  number: string;
-  at: string;
-  kind: InvoiceKind;
 }
 
 export interface UndoResult {

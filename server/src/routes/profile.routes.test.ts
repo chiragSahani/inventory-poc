@@ -228,7 +228,7 @@ describe("notifications", () => {
     const me = await signIn(email);
     const first = await get("/api/me/notifications", me);
     expect(first.body.data.dailySummary).toBe("off");
-    expect(Object.values(first.body.data.inApp)).toEqual([true, true, true, true, true, true]);
+    expect(Object.values(first.body.data.inApp)).toEqual([true, true, true, true, true]);
     const saved = await send("patch", "/api/me/notifications", me, { inApp: { low_stock: false }, dailySummary: "08:00" });
     expect(saved.body.data.inApp.low_stock).toBe(false);
     expect(saved.body.data.inApp.request_created).toBe(true);
@@ -355,13 +355,3 @@ describe("profile photo", () => {
   });
 });
 
-describe("GET /api/store/services", () => {
-  it("should report the invoice mailbox to the owner and managers, never to a storekeeper", async () => {
-    const owner = await signIn((await makeUser({ role: "admin" })).email);
-    const store = await signIn((await makeUser({ email: "s@accretion.test", role: "store", wa_phone: "919855555556" })).email);
-    const res = await get("/api/store/services", owner);
-    expect(res.status).toBe(200);
-    expect(res.body.data.mailbox).toMatchObject({ configured: false, connected: false, lastCheckedAt: null, address: null });
-    expect((await get("/api/store/services", store)).status).toBe(403);
-  });
-});

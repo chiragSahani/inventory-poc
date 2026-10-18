@@ -1,5 +1,7 @@
 import { Schema, model, Types, type InferSchemaType } from "mongoose";
 
+import { DEPARTMENTS } from "../lib/departments.js";
+
 const approvalSchema = new Schema(
   {
     role: { type: String, enum: ["manager", "admin"], required: true },
@@ -28,7 +30,12 @@ const issueRequestSchema = new Schema(
     requested_by: { type: Types.ObjectId, ref: "AppUser", required: true },
     machine: { type: String },
     requested_by_name: { type: String },
+    // Who scanned it. A manager's scan waits for the owner; missing on old requests, which were the store's.
+    requested_by_role: { type: String, enum: ["store", "manager", "admin"] },
     // Where the request came from. A WhatsApp request is the same record, made by a service function.
+    // Stock out goes to a department, stock in comes from a vendor (supplier).
+    department: { type: String, enum: DEPARTMENTS },
+    supplier_id: { type: Types.ObjectId, ref: "Supplier" },
     channel: { type: String, enum: ["counter", "whatsapp"], default: "counter" },
     reason: { type: String },
     via: { type: String },
@@ -55,7 +62,8 @@ const issueRequestSchema = new Schema(
 issueRequestSchema.index({ sku: 1, status: 1 });
 issueRequestSchema.index({ requested_by: 1, created_at: -1 });
 issueRequestSchema.index({ created_at: -1 });
-issueRequestSchema.index({ status: 1, created_at: 1 });
+// Request tabs: filter by status, page by time with _id as the tie-break.
+issueRequestSchema.index({ status: 1, created_at: 1, _id: 1 });
 
 export type IssueRequestDoc = InferSchemaType<typeof issueRequestSchema>;
 export const IssueRequest = model("IssueRequest", issueRequestSchema);

@@ -48,14 +48,6 @@ export interface Movement {
   at: string;
 }
 
-export interface InboxInvoice {
-  id: string;
-  supplier: string;
-  number: string;
-  at: string;
-  kind: "tax" | "proforma" | "unknown";
-}
-
 export type DecisionOutcome =
   | "waiting"
   | "approved"
@@ -76,7 +68,7 @@ const POLL_MS = 60_000;
 
 // Refetches on window focus (the client default) and every minute. The previous data stays on
 // screen while a refetch runs, so the layout does not jump.
-const live = { refetchInterval: POLL_MS, placeholderData: keepPreviousData } as const;
+const live = { refetchInterval: POLL_MS, staleTime: 0, placeholderData: keepPreviousData } as const;
 
 export const summaryOptions = () =>
   queryOptions({
@@ -88,7 +80,7 @@ export const summaryOptions = () =>
 export const pendingRequestsOptions = () =>
   queryOptions({
     queryKey: [...DASHBOARD_KEY, "requests"],
-    queryFn: () => getJson<List<PendingRequest>>("/api/requests?status=pending&limit=4"),
+    queryFn: () => getJson<List<PendingRequest>>("/api/requests?status=pending&limit=5"),
     ...live,
   });
 
@@ -106,12 +98,6 @@ export const movementsOptions = () =>
     ...live,
   });
 
-export const inboxOptions = () =>
-  queryOptions({
-    queryKey: [...DASHBOARD_KEY, "inbox"],
-    queryFn: () => getJson<List<InboxInvoice>>("/api/invoices?unread=true&limit=3"),
-    ...live,
-  });
 
 export const approveRequest = (id: string): Promise<Decision> =>
   sendJson<Decision>(`/api/requests/${encodeURIComponent(id)}/approve`, "POST", {});

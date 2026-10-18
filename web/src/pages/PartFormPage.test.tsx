@@ -192,3 +192,17 @@ describe("Edit part", () => {
     expect(await screen.findByText("Part not found.")).toBeInTheDocument();
   });
 });
+
+describe("money on the part form", () => {
+  it("should show the last cost field when the owner adds a part", async () => {
+    await open("/parts/new", "admin");
+    expect(await screen.findByRole("textbox", { name: "Last cost (₹)" })).toBeInTheDocument();
+  });
+
+  it("should hide the last cost field and send no price when a manager adds a part", async () => {
+    await open("/parts/new", "manager");
+    await screen.findByRole("heading", { level: 1, name: "Add new part" });
+    expect(screen.queryByRole("textbox", { name: "Last cost (₹)" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Lead time (days)" })).toBeInTheDocument();
+  });
+});

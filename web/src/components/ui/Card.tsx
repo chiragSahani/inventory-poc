@@ -18,3 +18,7 @@ export function Card({ as: Tag = "div", className = "", children, ...aria }: Car
     </Tag>
   );
 }
+
+// One header row for every card: the title sits 16px from the top edge, the same as the side gutter, whatever
+// controls share the row.
+export const cardHeaderClass = "flex min-h-(--control-md) items-center justify-between gap-3 px-4 pt-2";

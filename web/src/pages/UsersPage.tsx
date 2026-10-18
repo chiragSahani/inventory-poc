@@ -42,18 +42,13 @@ export function UsersPage(): ReactElement {
   const q = search.get("q") ?? "";
   const [text, setText] = useSearchText(q, (value) => change({ q: value }));
   const [open, setOpen] = useState<Open>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const query = useQuery({ ...usersOptions(role, q), placeholderData: keepPreviousData });
 
   const done = (message: string): void => {
-    setProblem(null);
     setOpen(null);
     toast(message);
   };
-  const failed = (e: Error): void => {
-    setOpen(null);
-    setProblem(e.message);
-  };
+  const failed = (): void => setOpen(null);
   const patch = useMutation({
     mutationFn: ({ user, ...changes }: Change) => updateUser(user.id, changes),
     onSuccess: (r) => done(r.message),
@@ -100,11 +95,6 @@ export function UsersPage(): ReactElement {
         </Button>
       </header>
 
-      {problem ? (
-        <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
-          <Alert bare message={problem} />
-        </div>
-      ) : null}
       {query.isError && !data ? (
         <div className="mt-6 rounded-(--radius-xl) bg-(--bg-surface)">
           <Alert bare message={query.error.message} onRetry={() => void query.refetch()} />

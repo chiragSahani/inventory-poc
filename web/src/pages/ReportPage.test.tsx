@@ -7,7 +7,7 @@ import { signIn } from "../test/parts";
 import { consumption, serveReports, valuation } from "../test/reports";
 import { renderApp } from "../test/utils";
 
-async function open(path: string, role: "admin" | "manager" | "store" = "manager"): Promise<void> {
+async function open(path: string, role: "admin" | "manager" | "store" = "admin"): Promise<void> {
   signIn(role);
   renderApp(path);
   await screen.findByRole("heading", { level: 1 });
@@ -92,5 +92,16 @@ describe("a report", () => {
     await open("/reports/valuation");
     expect(await screen.findByText("The report couldn't be made.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Try again|Retry/ })).toBeInTheDocument();
+  });
+});
+
+describe("who sees reports", () => {
+  it.each(["/reports", "/reports/valuation"])("should not open %s for a manager", async (path) => {
+    serveReports(valuation);
+    signIn("manager");
+    renderApp(path);
+    await waitFor(() => expect(screen.queryByRole("table", { name: "Stock valuation" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("heading", { level: 1, name: "Reports" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
   });
 });

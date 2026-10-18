@@ -17,6 +17,7 @@ export const ok = (data: unknown, meta: unknown = null): Response => HttpRespons
 
 export interface Seen {
   issued: unknown[];
+  receipts: unknown[];
   cancelled: string[];
   /** What GET /api/movements?by=me returns: POSTs add to it and undo removes from it. */
   rows: MyMovement[];
@@ -28,25 +29,26 @@ export const todayRow = (overrides: Partial<MyMovement> = {}): MyMovement => ({
   pending: false,
   sku: "SP-0001",
   partName: "Brake pad set, front",
-  who: "Rahul Verma",
+  who: "Loom",
   qty: 2,
   at: new Date().toISOString(),
   ...overrides,
 });
 
 export function serve(found: ScanPart | null = part()): Seen {
-  const seen: Seen = { issued: [], cancelled: [], rows: [] };
+  const seen: Seen = { issued: [], receipts: [], cancelled: [], rows: [] };
   server.use(
     http.get("/api/dashboard/summary", () => ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 })),
     http.get("/api/parts/by-code/:code", ({ params }) =>
       found && String(params.code).toUpperCase() === found.sku ? ok(found) : failure(`No part has the code ${String(params.code)}.`, 404),
     ),
-    http.get("/api/users", () => ok([{ id: "m1", name: "Rahul Verma" }], { page: 1, limit: 1, total: 1 })),
+    http.get("/api/suppliers", () => ok([{ id: "v1", name: "Lohia Corp", leadDays: 7, blacklisted: false }], { page: 1, limit: 100, total: 1 })),
     http.get("/api/movements", () => ok(seen.rows, { page: 1, limit: 50, total: seen.rows.length })),
     http.post("/api/issue-requests", async ({ request }) => {
-      const body = (await request.json()) as { qty: number; requestedByName: string };
-      seen.issued.push(body);
-      seen.rows.unshift(todayRow({ qty: body.qty, who: body.requestedByName }));
+      const body = (await request.json()) as { qty: number; kind?: string; department?: string };
+      if (body.kind === "receive") seen.receipts.push(body);
+      else seen.issued.push(body);
+      seen.rows.unshift(todayRow({ qty: body.qty, who: body.department ?? "" }));
       return ok({ id: "R-0001", status: "approved", partName: "Brake pad set, front", message: "ok" });
     }),
     http.post("/api/issue-requests/:id/undo", ({ params }) => {

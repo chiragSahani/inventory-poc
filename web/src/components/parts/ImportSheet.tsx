@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatNumber } from "../../lib/format";
 import { HttpError } from "../../lib/http";
-import { autoMatch, FIELDS, type Mapping } from "../../lib/partColumns";
+import { autoMatch, importFields, type Mapping } from "../../lib/partColumns";
 import {
   ImportStopped,
   downloadProblemRows,
@@ -150,7 +150,7 @@ function CheckContainer({ sheet, mapping, onExisting, onDone, ...rest }: CheckCo
     <CheckStep
       {...rest}
       sheet={sheet}
-      columns={FIELDS.filter((f) => mapping[f.key] !== null).length}
+      columns={importFields().filter((f) => mapping[f.key] !== null).length}
       validation={validation}
       error={error}
       onExisting={onExisting}

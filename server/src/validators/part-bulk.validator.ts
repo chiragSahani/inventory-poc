@@ -12,11 +12,13 @@ const mappingSchema = z.strictObject({
       code: column.optional(),
       partNo: column.optional(),
       category: column.optional(),
+      department: column.optional(),
       rack: column.optional(),
       qty: column,
       minStock: column.optional(),
       tracking: column.optional(),
       vendors: column.optional(),
+      price: column.optional(),
     })
     .refine((f) => new Set(Object.values(f)).size === Object.values(f).length, {
       message: "Each field needs its own column.",

@@ -19,6 +19,7 @@ import {
 import { isTypingTarget } from "../lib/scanner";
 import { useDecisions } from "../hooks/useDecisions";
 import { useNow } from "../hooks/useNow";
+import { usePageInRange } from "../hooks/usePageInRange";
 import { DeclineDialog } from "../components/dashboard/DeclineDialog";
 import { UndoToast } from "../components/dashboard/UndoToast";
 import { columnsFor, type RowContext } from "../components/requests/columns";
@@ -87,6 +88,7 @@ export function RequestsPage(): ReactElement {
   const query = useQuery(requestsOptions(params));
   const summary = useQuery(summaryOptions()).data;
   const data = query.data;
+  usePageInRange(params.page, PAGE_SIZE, data?.total, (page) => change({ page: String(page) }));
 
   const paramsKey = JSON.stringify(params);
   const selected = useMemo(() => (picked.key === paramsKey ? picked.ids : new Set<string>()), [picked, paramsKey]);
@@ -190,16 +192,16 @@ export function RequestsPage(): ReactElement {
           <div className="flex flex-wrap items-center gap-3 border-b border-(--border-subtle) p-4">
             <SearchField
               inputRef={searchRef}
-              label="Search part, code or customer"
-              placeholder="Search part, code or customer"
+              label="Search part, code or department"
+              placeholder="Search part, code or department"
               value={text}
               onChange={search}
             />
             <Select
-              label="Customer"
+              label="Department"
               className="[&>label]:sr-only min-w-44"
               value={params.mechanic}
-              placeholder="All customers"
+              placeholder="All departments"
               options={(data?.mechanics ?? []).map((m) => ({ value: m, label: m }))}
               onChange={(mechanic) => change({ mechanic })}
             />

@@ -1,5 +1,7 @@
+import type { Department } from "../lib/departments.js";
+
 export type BulkField =
-  "name" | "code" | "partNo" | "category" | "rack" | "qty" | "minStock" | "tracking" | "vendors";
+  "name" | "code" | "partNo" | "category" | "department" | "rack" | "qty" | "minStock" | "tracking" | "vendors" | "price";
 export type OnExisting = "update" | "skip";
 export type Cell = string | number | null;
 
@@ -21,10 +23,12 @@ export interface BulkRowData {
   code?: string;
   partNo?: string;
   category?: string;
+  department?: Department;
   rack?: string;
   qty?: number;
   minStock?: number;
   tracking?: "bulk" | "serial";
+  price?: number;
   /** Vendor names as typed, split on commas, semicolons or slashes. */
   vendors?: string[];
 }

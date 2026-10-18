@@ -115,17 +115,17 @@ describe("scan page", () => {
     expect(screen.getByText("Only 3 on hand.")).toBeInTheDocument();
   });
 
-  it("should issue to the chosen mechanic, name the button after the result, then undo", async () => {
+  it("should issue to the chosen department, name the button after the result, then undo", async () => {
     const seen = serve();
     await open();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     expect(screen.getByRole("button", { name: "Issue 1" })).toBeDisabled();
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
-    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, requestedByName: "Rahul Verma" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Loom");
+    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, department: "Loom" }]);
     expect(field()).toHaveFocus();
     expect(await screen.findByText("1 issued · 0 received today")).toBeInTheDocument();
 
@@ -134,11 +134,35 @@ describe("scan page", () => {
     expect(await screen.findByText("Nothing scanned yet today.")).toBeInTheDocument();
   });
 
+  it("should offer only the six departments, keep Issue disabled until one is chosen, and remember it", async () => {
+    serve();
+    await open();
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    const department = await screen.findByLabelText("Department");
+    const options = within(department).getAllByRole("option").map((o) => o.textContent);
+    expect(options.filter((o) => o !== "Choose a department")).toEqual(["Loom", "Plant", "Finishing", "Quality", "Electric", "Printing"]);
+    expect(screen.getByRole("button", { name: "Issue 1" })).toBeDisabled();
+    await userEvent.selectOptions(department, "Printing");
+    expect(screen.getByRole("button", { name: "Issue 1 to Printing" })).toBeEnabled();
+    expect(localStorage.getItem("scan.department")).toBe("Printing");
+  });
+
+  it("should keep the department in a queued entry when saved offline", async () => {
+    serve();
+    await open();
+    await scan("SP-0001");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Quality");
+    setOnline(false);
+    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Quality" }));
+    await waitFor(() => expect(localStorage.getItem("scan.queue")).toContain('"department":"Quality"'));
+  });
+
   it("should confirm with Ctrl+Enter", async () => {
     const seen = serve();
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await waitFor(() => expect(seen.issued).toHaveLength(1));
   });
@@ -161,10 +185,10 @@ describe("scan page", () => {
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     expect(within(group).getByText("Stock out")).toBeInTheDocument();
     expect(within(group).getByText("Stock in")).toBeInTheDocument();
-    expect(within(group).getByText("Parts leave the store for a person or a job.")).toBeInTheDocument();
+    expect(within(group).getByText("Parts leave the store for a department.")).toBeInTheDocument();
   });
 
-  it("should show an admin the Stock out and Stock in choice, but leave the scanning to the store", async () => {
+  it("should let the owner scan, with stock moving as soon as they confirm", async () => {
     serve();
     await open("admin");
     const group = screen.getByRole("radiogroup", { name: "Mode" });
@@ -172,9 +196,16 @@ describe("scan page", () => {
     expect(within(group).getByText("Stock in")).toBeInTheDocument();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
-    expect(screen.getByText(/The store scans stock in and out\. You approve it on the Requests page/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Issue to")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(Receive|Issue)/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Department")).toBeInTheDocument();
+    expect(screen.getByText(/Stock goes out as soon as you confirm\./)).toBeInTheDocument();
+  });
+
+  it("should tell a manager that the owner approves their scan", async () => {
+    serve();
+    await open("manager");
+    await scan("SP-0001");
+    await screen.findByRole("heading", { name: "Brake pad set, front" });
+    expect(screen.getByText(/The owner approves this before the stock goes out\./)).toBeInTheDocument();
   });
 
   it("should send a delivery for approval, and say no stock has moved yet", async () => {
@@ -186,9 +217,11 @@ describe("scan page", () => {
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     fireEvent.change(qtyBox(), { target: { value: "24" } });
+    expect(screen.getByRole("button", { name: "Receive 24" })).toBeDisabled();
+    await userEvent.selectOptions(await screen.findByLabelText("From vendor"), "Lohia Corp");
     await userEvent.click(screen.getByRole("button", { name: "Receive 24" }));
     expect(await screen.findByRole("status")).toHaveTextContent("R-0009 sent for approval: 24 × Brake pad set, front to stock in");
-    expect(body).toEqual({ sku: "SP-0001", qty: 24, kind: "receive" });
+    expect(body).toEqual({ sku: "SP-0001", qty: 24, supplierId: "v1", kind: "receive" });
   });
 
   it("should send a delivery for a purchase order for approval, with the order number", async () => {
@@ -211,6 +244,8 @@ describe("scan page", () => {
     expect(screen.getByRole("radio", { name: "Receive" })).toBeChecked();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
+    expect(screen.queryByLabelText("From vendor", { selector: "select" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Bosch India").length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: /^Receive/ }));
     await waitFor(() => expect(body).toEqual({ sku: "SP-0001", qty: 1, ref: "PO-001", kind: "receive" }));
   });
@@ -244,9 +279,9 @@ describe("scan page", () => {
     server.use(http.post("/api/issue-requests", () => failure("Only 1 × Brake pad set, front available", 409)));
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Only 1 × Brake pad set, front available");
     expect(qtyBox()).toHaveValue("2");
     expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
@@ -254,7 +289,7 @@ describe("scan page", () => {
 });
 
 async function pickMechanicAndMore(): Promise<void> {
-  await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+  await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
   await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
 }
 
@@ -330,9 +365,9 @@ describe("scan page states", () => {
     );
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Brake pad set, front is now low (1 left).",
     );
@@ -354,12 +389,12 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     await pickMechanicAndMore();
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save. Check your connection and try again.");
     expect(qtyBox()).toHaveValue("2");
     expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
+    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Loom");
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
@@ -379,10 +414,10 @@ describe("scan page states", () => {
     await open();
     await scan("SP-0001");
     await pickMechanicAndMore();
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     await screen.findByRole("alert");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 3 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 3 to Loom" }));
     await screen.findByRole("status");
     expect(keys[1]).not.toBe(keys[0]);
   });
@@ -401,7 +436,7 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await pickMechanicAndMore();
     setOnline(false);
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByText("Waiting to sync")).toBeInTheDocument();
     expect(keys).toHaveLength(0);
     expect(screen.getByText(/1 waiting to sync/)).toBeInTheDocument();
@@ -422,7 +457,7 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await pickMechanicAndMore();
     setOnline(false);
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     await screen.findByText("Waiting to sync");
     setOnline(true);
     fireEvent(window, new Event("online"));
@@ -441,9 +476,9 @@ describe("scan page states", () => {
     );
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Issue to"), "Rahul Verma");
-    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" }));
-    const busy = screen.getByRole("button", { name: "Issue 1 to Rahul Verma" });
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
+    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Loom" }));
+    const busy = screen.getByRole("button", { name: "Issue 1 to Loom" });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
     await screen.findByRole("status");

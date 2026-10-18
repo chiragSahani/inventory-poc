@@ -7,9 +7,6 @@ const part = { sku: "SP-0001", name: "Brake pad set, front", rack: "R2-B4", cate
 async function serve(page: Page): Promise<{ cancelled: string[] }> {
   const seen = { cancelled: [] as string[] };
   let today: object[] = [];
-  await page.route("**/api/invoices?**", (r) =>
-    r.fulfill({ json: { success: true, data: [], error: null, meta: { page: 1, limit: 0, total: 0, totals: { "to-review": 0, tax: 0, proforma: 0, all: 0 }, suppliers: [], mailbox: { connected: true, lastCheckedAt: null } } } }),
-  );
   await page.route("**/api/auth/refresh", (r) =>
     r.fulfill({ json: ok({ accessToken: "t", user: { id: "u1", name: "Sam Store", role: "store" } }) }),
   );

@@ -1,6 +1,8 @@
 import type { PipelineStage, Types } from "mongoose";
 
+import { AppUser } from "../models/AppUser.js";
 import { IssueRequest } from "../models/IssueRequest.js";
+import { Part } from "../models/Part.js";
 import type { RequestStatus, VoterRole } from "../types/issue-request.types.js";
 import { escapeRegex } from "../util/regex.util.js";
 
@@ -28,7 +30,10 @@ export interface RequestListRow {
   kind?: "issue" | "receive";
   ref?: string;
   mechanic_name: string;
+  supplier_id?: Types.ObjectId;
+  vendor_name?: string;
   requested_by: Types.ObjectId;
+  requested_by_role: "store" | "manager" | "admin";
   on_hand: number;
   on_order: boolean;
   approved_roles: VoterRole[];
@@ -37,6 +42,8 @@ export interface RequestListRow {
   handled_by?: string;
   decline_reason?: string;
 }
+
+const UNKNOWN = "Unknown";
 
 const first = (field: string): { $first: string } => ({ $first: field });
 
@@ -57,18 +64,19 @@ const SORTS: Record<RequestSort, Record<string, 1 | -1>> = {
 
 // Names come from the part and the person who asked. A request made at the counter carries the
 // mechanic's name; one from WhatsApp is made by the mechanic's own user.
-const named = (statuses: RequestStatus[]): PipelineStage[] => [
-  { $match: { status: { $in: statuses } } },
+const joins: PipelineStage[] = [
   { $lookup: { from: "parts", localField: "sku", foreignField: "_id", as: "part" } },
   { $lookup: { from: "app_users", localField: "requested_by", foreignField: "_id", as: "user" } },
   {
     $addFields: {
       part_name: first("$part.name"),
       min_stock: first("$part.min_stock"),
-      mechanic_name: { $ifNull: ["$requested_by_name", { $ifNull: [first("$user.name"), "Unknown"] }] },
+      mechanic_name: { $ifNull: ["$requested_by_name", { $ifNull: [first("$user.name"), UNKNOWN] }] },
     },
   },
 ];
+
+const named = (statuses: RequestStatus[]): PipelineStage[] => [{ $match: { status: { $in: statuses } } }, ...joins];
 
 function narrow(q: RequestQuery): PipelineStage[] {
   const stages: PipelineStage[] = [];
@@ -83,6 +91,7 @@ function narrow(q: RequestQuery): PipelineStage[] {
 const details: PipelineStage.FacetPipelineStage[] = [
   { $lookup: { from: "stock_moves", localField: "sku", foreignField: "sku", pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }], as: "ledger" } },
   { $lookup: { from: "reorder_requests", localField: "sku", foreignField: "sku", pipeline: [{ $match: { status: "ordered" } }, { $limit: 1 }], as: "ordered" } },
+  { $lookup: { from: "suppliers", localField: "supplier_id", foreignField: "_id", as: "vendor" } },
   { $addFields: { last_vote: { $last: "$approvals" } } },
   { $lookup: { from: "app_users", localField: "last_vote.user_id", foreignField: "_id", as: "handler" } },
   {
@@ -95,9 +104,12 @@ const details: PipelineStage.FacetPipelineStage[] = [
       part_name: 1,
       min_stock: 1,
       mechanic_name: 1,
+      supplier_id: 1,
+      vendor_name: first("$vendor.name"),
       kind: { $ifNull: ["$kind", "issue"] },
       ref: 1,
       requested_by: 1,
+      requested_by_role: { $ifNull: ["$requested_by_role", "store"] },
       on_hand: { $ifNull: [first("$ledger.total"), 0] },
       on_order: { $gt: [{ $size: "$ordered" }, 0] },
       approved_roles: {
@@ -113,7 +125,60 @@ const details: PipelineStage.FacetPipelineStage[] = [
   },
 ];
 
+// The search and mechanic filter read names from the part and the user. Looking those up first, in the small
+// parts and users collections, lets the request match use its own fields; null when the answer depends on
+// the "Unknown" fallback name, which only the full join can tell.
+async function nameFilter(q: RequestQuery): Promise<Record<string, unknown>[] | null> {
+  const and: Record<string, unknown>[] = [];
+  if (q.q) {
+    const re = new RegExp(escapeRegex(q.q), "i");
+    if (re.test(UNKNOWN)) return null;
+    const [parts, users] = await Promise.all([
+      Part.find({ name: re }, { _id: 1 }).lean<{ _id: string }[]>(),
+      AppUser.find({ name: re }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>(),
+    ]);
+    and.push({
+      $or: [
+        { sku: re },
+        { sku: { $in: parts.map((p) => p._id) } },
+        { requested_by_name: re },
+        { requested_by_name: null, requested_by: { $in: users.map((u) => u._id) } },
+      ],
+    });
+  }
+  if (q.mechanic) {
+    if (q.mechanic === UNKNOWN) return null;
+    const users = await AppUser.find({ name: q.mechanic }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>();
+    and.push({
+      $or: [{ requested_by_name: q.mechanic }, { requested_by_name: null, requested_by: { $in: users.map((u) => u._id) } }],
+    });
+  }
+  return and;
+}
+
+// Sorting by time needs nothing from the joined parts and users, so the page is cut first and only its rows
+// are joined.
+async function listByTime(q: RequestQuery, names: Record<string, unknown>[]): Promise<{ rows: RequestListRow[]; total: number }> {
+  const match = { status: { $in: STATUSES[q.status] }, ...(names.length > 0 ? { $and: names } : {}) };
+  const [rows, total] = await Promise.all([
+    IssueRequest.aggregate<RequestListRow>([
+      { $match: match },
+      { $sort: SORTS[q.sort] },
+      { $skip: (q.page - 1) * q.limit },
+      { $limit: q.limit },
+      ...joins,
+      ...details,
+    ]),
+    IssueRequest.countDocuments(match),
+  ]);
+  return { rows, total };
+}
+
 export async function listRequestRows(q: RequestQuery): Promise<{ rows: RequestListRow[]; total: number }> {
+  if (q.sort === "oldest" || q.sort === "newest") {
+    const names = await nameFilter(q);
+    if (names) return listByTime(q, names);
+  }
   const [out] = await IssueRequest.aggregate<{ rows: RequestListRow[]; count: { n: number }[] }>([
     ...named(STATUSES[q.status]),
     ...narrow(q),
@@ -142,8 +207,10 @@ export async function requestTotals(): Promise<Record<TabStatus, number>> {
 // Names a person can pick in the "mechanic" filter for the current tab.
 export async function requestMechanics(status: TabStatus): Promise<string[]> {
   const rows = await IssueRequest.aggregate<{ _id: string }>([
-    ...named(STATUSES[status]),
-    { $group: { _id: "$mechanic_name" } },
+    { $match: { status: { $in: STATUSES[status] } } },
+    { $group: { _id: { name: "$requested_by_name", user: "$requested_by" } } },
+    { $lookup: { from: "app_users", localField: "_id.user", foreignField: "_id", as: "user" } },
+    { $group: { _id: { $ifNull: ["$_id.name", { $ifNull: [first("$user.name"), UNKNOWN] }] } } },
     { $sort: { _id: 1 } },
   ]);
   return rows.map((r) => r._id);

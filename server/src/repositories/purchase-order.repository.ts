@@ -150,6 +150,19 @@ export async function receivedByPo(
   return out;
 }
 
+/** The rate on each part's latest order line that has one, in a single pass. */
+export async function latestRateBySkus(skus: string[]): Promise<Map<string, number>> {
+  if (skus.length === 0) return new Map();
+  const rows = await PurchaseOrder.aggregate<{ _id: string; rate: number }>([
+    { $match: { lines: { $elemMatch: { sku: { $in: skus }, rate: { $gt: 0 } } } } },
+    { $sort: { created_at: -1 } },
+    { $unwind: "$lines" },
+    { $match: { "lines.sku": { $in: skus }, "lines.rate": { $gt: 0 } } },
+    { $group: { _id: "$lines.sku", rate: { $first: "$lines.rate" } } },
+  ]);
+  return new Map(rows.map((r) => [r._id, r.rate]));
+}
+
 export async function setPoFields(
   id: string,
   set: Record<string, unknown>,

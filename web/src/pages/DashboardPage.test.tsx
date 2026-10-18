@@ -18,6 +18,28 @@ async function openDashboard(): Promise<void> {
 }
 
 describe("dashboard", () => {
+  it("should work the figures out again and reload them when the owner presses Refresh figures", async () => {
+    const seen = serveDashboard();
+    let runs = 0;
+    server.use(http.post("/api/insights/run", () => {
+      runs += 1;
+      return HttpResponse.json({ success: true, data: { parts: 3 }, error: null, meta: null });
+    }));
+    await openDashboard();
+    const before = seen.asked.length;
+    await userEvent.click(screen.getByRole("button", { name: "Refresh figures" }));
+    await waitFor(() => expect(seen.asked.length).toBeGreaterThan(before));
+    expect(runs).toBe(1);
+  });
+
+  it("should say so when refreshing the figures fails", async () => {
+    serveDashboard();
+    server.use(http.post("/api/insights/run", () => failure("Couldn't refresh the figures. Try again.")));
+    await openDashboard();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh figures" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't refresh the figures. Try again.");
+  });
+
   it("should show the greeting, four cards with their changes in words, and the panels", async () => {
     serveDashboard();
     await openDashboard();

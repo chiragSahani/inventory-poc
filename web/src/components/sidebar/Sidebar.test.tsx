@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -104,6 +104,23 @@ describe("sidebar", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Requests · 6 waiting");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("should leave vendors, stock count and reports out for the store, and stock count and reports for a manager", () => {
+    setWide(true);
+    open("store");
+    for (const name of ["Vendors", "Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    cleanup();
+    open("manager");
+    for (const name of ["Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Vendors" })).toBeInTheDocument();
+  });
+
+  it("should not list Customers, now that stock goes out to departments", () => {
+    setWide(true);
+    open("admin");
+    expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Sales")).not.toBeInTheDocument();
   });
 
   it("should hide the Admin group, not disable it, for roles with nothing in it", () => {

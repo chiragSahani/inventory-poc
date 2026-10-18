@@ -36,7 +36,6 @@ export const notificationsSchema = z.strictObject({
       request_created: z.boolean(),
       low_stock: z.boolean(),
       out_of_stock: z.boolean(),
-      invoice_arrived: z.boolean(),
       po_overdue: z.boolean(),
       request_decided: z.boolean(),
     })

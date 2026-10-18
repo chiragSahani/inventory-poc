@@ -36,7 +36,6 @@ export const NOTIFY_ROWS = [
   { key: "request_created", label: "A mechanic requests a part", note: "When the store raises an issue request that needs your vote.", roles: ["admin", "manager"] },
   { key: "low_stock", label: "A part drops to its reorder level", note: "So you can order it before it runs out.", roles: ["admin", "manager"] },
   { key: "out_of_stock", label: "A part runs out of stock", note: "When the count reaches zero.", roles: ["admin", "manager", "store"] },
-  { key: "invoice_arrived", label: "A new supplier invoice arrives", note: "From the invoice mailbox, ready to review.", roles: ["admin", "manager"] },
   { key: "po_overdue", label: "A purchase order is overdue", note: "When the expected date has passed.", roles: ["admin", "manager"] },
   { key: "request_decided", label: "Your request is approved or declined", note: "For the issue requests you raised.", roles: ["store"] },
 ] as const satisfies readonly { key: string; label: string; note: string; roles: readonly Role[] }[];
@@ -166,15 +165,9 @@ export interface StoreSettings {
   serviceLevel: number;
 }
 
-export interface Services {
-  mailbox: { configured: boolean; connected: boolean; lastCheckedAt: string | null; error: string | null; address: string | null };
-}
-
 export const STORE_KEY = ["store", "settings"] as const;
-export const SERVICES_KEY = ["store", "services"] as const;
 
 export const storeOptions = () => queryOptions({ queryKey: STORE_KEY, queryFn: () => getJson<StoreSettings>("/api/store") });
-export const servicesOptions = () => queryOptions({ queryKey: SERVICES_KEY, queryFn: () => getJson<Services>("/api/store/services") });
 
 export const saveStore = (body: StoreSettings): Promise<StoreSettings> => sendJson("/api/store", "PUT", body);
 

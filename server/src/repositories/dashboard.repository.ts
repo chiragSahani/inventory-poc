@@ -1,10 +1,9 @@
 import { Types } from "mongoose";
 
-import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import type { InvoiceKind } from "../types/invoice-draft.types.js";
+import { needsReorder, withOnHand, withReorderLevel } from "./stock-move.repository.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
 const countOf = (field: string): { $ifNull: [{ $first: string }, number] } => ({
@@ -88,18 +87,10 @@ export async function lowStockReport(limit: number): Promise<LowStockReport> {
     counts: { low: number; out: number }[];
     items: LowStockRow[];
   }>([
-    { $match: { min_stock: { $type: "number" } } },
-    {
-      $lookup: {
-        from: "stock_moves",
-        localField: "_id",
-        foreignField: "sku",
-        pipeline: [{ $group: { _id: null, total: { $sum: "$qty" } } }],
-        as: "ledger",
-      },
-    },
-    { $addFields: { on_hand: { $ifNull: [first("$ledger.total"), 0] } } },
-    { $match: { $expr: { $lte: ["$on_hand", "$min_stock"] } } },
+    { $project: { name: 1, min_stock: 1, on_hand: 1 } },
+    ...withOnHand("on_hand"),
+    ...withReorderLevel("min_stock"),
+    needsReorder("$on_hand", "$min_stock"),
     {
       $facet: {
         counts: [
@@ -184,32 +175,6 @@ export async function listRecentMovements(
   ]);
 }
 
-export interface InboxRow {
-  _id: Types.ObjectId;
-  supplier_name: string;
-  invoice_no: string;
-  created_at: Date;
-  kind: InvoiceKind;
-}
-
-export async function listInbox(
-  unreadOnly: boolean,
-  limit: number,
-): Promise<{ rows: InboxRow[]; total: number }> {
-  const filter = unreadOnly
-    ? { status: "staged", read_at: null }
-    : { status: { $ne: "rejected" } };
-  const [rows, total] = await Promise.all([
-    InvoiceDraft.find(filter)
-      .sort({ created_at: -1, _id: -1 })
-      .limit(limit)
-      .select("supplier_name invoice_no created_at kind")
-      .lean<InboxRow[]>(),
-    InvoiceDraft.countDocuments(filter),
-  ]);
-  return { rows, total };
-}
-
 export interface MyReceiveRow {
   _id: Types.ObjectId;
   sku: string;
@@ -232,16 +197,17 @@ export async function listMyReceives(
         created_at: { $gte: since },
       },
     },
+    { $sort: { created_at: -1, _id: -1 } },
     {
       $lookup: {
         from: "stock_moves",
         localField: "_id",
         foreignField: "reverses",
+        pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }],
         as: "undone",
       },
     },
     { $match: { undone: { $size: 0 } } },
-    { $sort: { created_at: -1, _id: -1 } },
     { $limit: limit },
     {
       $lookup: {

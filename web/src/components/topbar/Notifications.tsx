@@ -9,7 +9,6 @@ export interface NotificationCounts {
   requests: number;
   lowStock: number;
   outOfStock: number;
-  invoices: number;
 }
 
 interface Item {
@@ -27,7 +26,6 @@ export function notificationItems(counts: NotificationCounts, role: Role): Item[
   if (counts.outOfStock > 0) items.push({ to: "/low-stock", icon: "lowStock", text: `${plural(counts.outOfStock, "part is", "parts are")} out of stock` });
   const low = counts.lowStock - counts.outOfStock;
   if (low > 0) items.push({ to: "/low-stock", icon: "lowStock", text: `${plural(low, "part is", "parts are")} low` });
-  if (canManage(role) && counts.invoices > 0) items.push({ to: "/invoices", icon: "invoices", text: `${plural(counts.invoices, "invoice", "invoices")} to review` });
   return items;
 }
 

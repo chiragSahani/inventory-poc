@@ -2,16 +2,15 @@ import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
 
 import { connect, disconnect } from "../src/lib/db.js";
+import { repairOnHand } from "../src/services/stock.service.js";
 import { logger } from "../src/lib/logger.js";
 import { AppUser } from "../src/models/AppUser.js";
 import { Counter } from "../src/models/Counter.js";
-import { InvoiceDraft } from "../src/models/InvoiceDraft.js";
 import { IssueRequest } from "../src/models/IssueRequest.js";
 import { Part } from "../src/models/Part.js";
 import { PartInsight } from "../src/models/PartInsight.js";
 import { PurchaseOrder } from "../src/models/PurchaseOrder.js";
 import { ReorderRequest } from "../src/models/ReorderRequest.js";
-import { Setting } from "../src/models/Setting.js";
 import { StockMove } from "../src/models/StockMove.js";
 import { Supplier } from "../src/models/Supplier.js";
 
@@ -172,24 +171,6 @@ async function seedOrders(by: string): Promise<void> {
   ]);
 }
 
-async function seedInvoices(): Promise<void> {
-  if (await InvoiceDraft.exists({})) return;
-  const inv = (supplier: string, no: string, kind: string, status: string, age: Date, lines: [string, string | null, number, number][], extra: object = {}): object => ({
-    supplier_name: supplier, supplier_name_lc: supplier.toLowerCase(), invoice_no: no, kind, status, received_from: "mailbox", created_at: age,
-    invoice_date: age,
-    lines: lines.map(([description, sku, qty, rate]) => ({ description, sku, qty, rate: rate.toFixed(2) })),
-    total_before_tax: lines.reduce((s, [, , q, r]) => s + q * r, 0).toFixed(2), ...extra,
-  });
-  await InvoiceDraft.create([
-    inv("Bosch India", "BI-24-0912", "tax", "staged", ago(0, 3), [["Brake pad set, front", null, 12, 640], ["Brake pad set, rear", null, 12, 590], ["Oil filter", null, 40, 118]]),
-    inv("Lumax Auto", "PF-1187", "proforma", "staged", ago(1), [["Clutch plate", null, 6, 2150], ["Fan belt 8PK", null, 10, 410]]),
-    inv("Minda Spares", "MS/24/0455", "tax", "staged", ago(2), [["Hydraulic hose 1/2 in", null, 20, 345], ["Gasket kit", null, 10, 780]]),
-    inv("Bosch India", "BI-24-0877", "tax", "posted", ago(8), [["Air filter", "SP-0004", 30, 175], ["Spark plug", "SP-0009", 100, 92]], { posted_at: ago(8) }),
-    inv("Lumax Auto", "PF-1102", "proforma", "staged", ago(12), [["Radiator cap", "SP-0014", 20, 96]], { replaced_by: "tax-demo" }),
-  ]);
-  await Setting.updateOne({ _id: "mailbox" }, { $set: { value: { connected: true, last_checked_at: ago(0, 0.1) } } }, { upsert: true });
-}
-
 async function main(): Promise<void> {
   await connect();
   const ids = await seedUsers();
@@ -198,7 +179,7 @@ async function main(): Promise<void> {
   await PartInsight.deleteMany({});
   await seedRequests(ids);
   await seedOrders(owner);
-  await seedInvoices();
+  await repairOnHand();
   logger.info("Demo data is in. Demo users sign in with their email and the password Demo@1234.");
   await disconnect();
 }

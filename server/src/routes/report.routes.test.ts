@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 const ago = (days: number): Date => new Date(Date.now() - days * DAY);
 // The last 30 days, so a test does not depend on which day of the month it runs.
 const RECENT = `period=custom&from=${dayKey(ago(30))}&to=${dayKey(new Date())}`;
-const get = async (path: string, role: "admin" | "manager" | "store" = "manager"): Promise<Awaited<ReturnType<typeof call>>> => call("get", path, await bearer(role));
+const get = async (path: string, role: "admin" | "manager" | "store" = "admin"): Promise<Awaited<ReturnType<typeof call>>> => call("get", path, await bearer(role));
 
 async function seed(): Promise<{ supplier: string }> {
   const supplier = await seedSupplier("Acme Bearings");
@@ -35,9 +35,11 @@ async function seed(): Promise<{ supplier: string }> {
 }
 
 describe("reports access", () => {
-  it("should list the reports for the owner and managers only", async () => {
+  it("should list the reports for the owner only", async () => {
     expect((await call("get", "/api/reports")).status).toBe(401);
     expect((await get("/api/reports", "store")).status).toBe(403);
+    expect((await get("/api/reports", "manager")).status).toBe(403);
+    expect((await get("/api/reports/consumption", "manager")).status).toBe(403);
     const res = await get("/api/reports", "admin");
     expect(res.status).toBe(200);
     expect(res.body.data.map((r: { id: string }) => r.id)).toContain("valuation");
@@ -196,7 +198,7 @@ describe("export", () => {
 
   it("should give a PDF, and refuse a format that doesn't exist", async () => {
     await seed();
-    const res = await call("get", `/api/reports/consumption/export?format=pdf&${RECENT}`, await bearer("manager")).buffer(true).parse((r, cb) => {
+    const res = await call("get", `/api/reports/consumption/export?format=pdf&${RECENT}`, await bearer("admin")).buffer(true).parse((r, cb) => {
       const parts: Buffer[] = [];
       r.on("data", (c: Buffer) => parts.push(c));
       r.on("end", () => cb(null, Buffer.concat(parts)));

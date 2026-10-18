@@ -3,7 +3,6 @@ import { Router } from "express";
 import {
   approveController,
   declineController,
-  inboxController,
   lowStockController,
   movementsController,
   pendingRequestsController,
@@ -15,7 +14,6 @@ import { validate } from "../middleware/validate.middleware.js";
 import { emptyBodySchema } from "../validators/common.validator.js";
 import {
   declineSchema,
-  inboxQuerySchema,
   limitQuerySchema,
   movementsQuerySchema,
   requestsQuerySchema,
@@ -64,12 +62,4 @@ dashboardRouter.get(
   requireRole("admin", "manager", "store"),
   validate(movementsQuerySchema, "query"),
   movementsController,
-);
-// The dashboard inbox asks with ?unread=; anything else is the Invoices page (invoice.routes.ts).
-dashboardRouter.get(
-  "/invoices",
-  (req, _res, next) => next(req.query.unread === undefined ? "route" : undefined),
-  ...guard,
-  validate(inboxQuerySchema, "query"),
-  inboxController,
 );

@@ -1,6 +1,8 @@
 import { renderReport, type FileOut, type Format } from "../lib/report/export.js";
 import { resolveRange, type ReportTable } from "../lib/report/table.js";
+import type { Role } from "../types/auth.types.js";
 import { AppError } from "../util/app-error.js";
+import { maskFor, seesMoney } from "../util/money-mask.js";
 import type { ReportQuery } from "../validators/report.validator.js";
 import { consumptionReport, countVariancesReport, movementsReport } from "./report-activity.service.js";
 import { purchasesReport, suppliersReport } from "./report-orders.service.js";
@@ -28,6 +30,15 @@ export const REPORTS: ReportInfo[] = [
   { id: "count-variances", title: "Stock count differences", about: "Where counted stock did not match the system, and what it was worth.", group: "Audit", period: true },
   { id: "movements", title: "Stock movements", about: "The full record of what came in, went out or was changed.", group: "Audit", period: true },
 ];
+
+// Reports that are nothing but money; the rest lose their money columns for roles that cannot see it.
+const MONEY_ONLY = new Set(["valuation", "purchases"]);
+
+export const reportsFor = (role: Role): ReportInfo[] => (seesMoney(role) ? REPORTS : REPORTS.filter((r) => !MONEY_ONLY.has(r.id)));
+
+export function assertReport(id: string, role: Role): void {
+  if (!seesMoney(role) && MONEY_ONLY.has(id)) throw new AppError("FORBIDDEN", 403, "You don't have permission to do this.");
+}
 
 const SCREEN_ROWS = 500;
 const FILE_ROWS = 50_000;
@@ -63,6 +74,7 @@ function trim(t: ReportTable, full: boolean): ReportTable {
   return full || t.rows.length <= SCREEN_ROWS ? t : { ...t, rows: t.rows.slice(0, SCREEN_ROWS) };
 }
 
-export async function exportReport(id: string, q: ReportQuery, format: Format): Promise<FileOut> {
-  return renderReport(await buildReport(id, q, true), format);
+export async function exportReport(id: string, q: ReportQuery, format: Format, role: Role): Promise<FileOut> {
+  assertReport(id, role);
+  return renderReport(maskFor(role, await buildReport(id, q, true)), format);
 }

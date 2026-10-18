@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { app } from "../app.js";
 import { signToken } from "../lib/jwt.js";
 import { AppUser } from "../models/AppUser.js";
-import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
@@ -81,7 +80,6 @@ describe("dashboard access", () => {
     "/api/requests",
     "/api/stock/low",
     "/api/movements",
-    "/api/invoices",
   ])(
     "should return 401 without a token and 403 for a mechanic on %s",
     async (path) => {
@@ -160,25 +158,27 @@ describe("GET /api/requests", () => {
 });
 
 describe("GET /api/stock/low", () => {
-  it("should sort out of stock first, then by on hand against reorder level, and skip parts with no level", async () => {
+  it("should sort out of stock first, then by on hand against reorder level, and count an empty part with no level as out", async () => {
     await stock("OK", "Fine", 40, 5);
     await stock("NONE", "No level", 0);
+    await stock("SOME", "No level, some left", 7);
     await stock("L2", "Half", 3, 6);
     await stock("L1", "Almost gone", 1, 10);
     await stock("OUT", "Empty", 0, 4);
-    const res = await get("/api/stock/low?limit=3");
+    const res = await get("/api/stock/low?limit=4");
     expect(res.body.data.map((r: { sku: string }) => r.sku)).toEqual([
+      "NONE",
       "OUT",
       "L1",
       "L2",
     ]);
-    expect(res.body.data[0]).toEqual({
+    expect(res.body.data[1]).toEqual({
       sku: "OUT",
       name: "Empty",
       onHand: 0,
       reorderAt: 4,
     });
-    expect(res.body.meta.total).toBe(3);
+    expect(res.body.meta.total).toBe(4);
   });
 });
 
@@ -200,45 +200,6 @@ describe("GET /api/movements", () => {
       qty: 2,
     });
     expect(res.body.data[1]).toMatchObject({ kind: "received", qty: 24 });
-  });
-});
-
-describe("GET /api/invoices", () => {
-  const draft = (
-    no: string,
-    kind: string,
-    extra: object = {},
-  ): Promise<unknown> =>
-    InvoiceDraft.create({
-      supplier_name: "Bosch",
-      supplier_name_lc: "bosch",
-      invoice_no: no,
-      kind,
-      lines: [{ description: "x", qty: 1 }],
-      ...extra,
-    });
-
-  it("should list unread staged invoices with their kind and total", async () => {
-    await draft("T-1", "tax");
-    await draft("P-1", "proforma");
-    await draft("T-2", "tax", { read_at: new Date() });
-    await draft("T-3", "tax", { status: "posted" });
-    const res = await get("/api/invoices?unread=true&limit=3");
-    expect(
-      res.body.data.map((i: { number: string }) => i.number).sort(),
-    ).toEqual(["P-1", "T-1"]);
-    expect(
-      res.body.data.find((i: { number: string }) => i.number === "P-1").kind,
-    ).toBe("proforma");
-    expect(res.body.meta.total).toBe(2);
-  });
-
-  it("should list every invoice that is not rejected when unread is false", async () => {
-    await draft("T-1", "tax");
-    await draft("T-2", "unknown", { status: "posted" });
-    await draft("T-3", "tax", { status: "rejected" });
-    const res = await get("/api/invoices?unread=false&limit=50");
-    expect(res.body.data).toHaveLength(2);
   });
 });
 
@@ -315,22 +276,3 @@ describe("request decisions", () => {
   });
 });
 
-describe("proforma invoices", () => {
-  it("should never post a proforma to stock", async () => {
-    await Part.create({ _id: "A", name: "Pad" });
-    const created = await post("/api/invoice-drafts", await admin(), {
-      supplierName: "Bosch",
-      invoiceNo: "PF-1",
-      kind: "proforma",
-      lines: [{ description: "Pad", sku: "A", qty: 2 }],
-    });
-    expect(created.status).toBe(201);
-    const res = await post(
-      `/api/invoice-drafts/${created.body.data.draft.id}/post`,
-      await admin(),
-    );
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe("PROFORMA_NOT_POSTABLE");
-    expect(await StockMove.countDocuments({ sku: "A" })).toBe(0);
-  });
-});

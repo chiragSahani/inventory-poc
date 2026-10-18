@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { getJson, sendJson } from "./http";
 import type { Role } from "./auth";
 import type { List } from "./dashboard";
+import type { Vendor } from "./vendors";
 
 export type Mode = "issue" | "receive";
 
@@ -16,9 +17,15 @@ export interface ScanPart {
   pendingRequests: { id: string; mechanic: string; qty: number }[];
 }
 
-export interface Mechanic {
-  id: string;
-  name: string;
+// Who the stock goes to (out) or comes from (in), as the scan card needs it.
+export interface Party {
+  department: string;
+  onDepartment: (name: string) => void;
+  vendors: Vendor[];
+  vendorId: string;
+  onVendor: (id: string) => void;
+  /** Scanning for a purchase order: the vendor comes from the order, so it is shown, not chosen. */
+  orderVendor: { name: string } | null;
 }
 
 export interface IssueResult {
@@ -57,40 +64,41 @@ export const todayOptions = (enabled: boolean) =>
 
 export const UNDO_WINDOW_MS = 10_000;
 export const SAME_CODE_MS = 5_000;
-export const OTHER = "__other";
 
 // Only the store scans stock out and in. Each scan is a request that a manager or the owner approves on the
 // Requests screen; then the stock moves. Everyone else can look a part up but not change stock.
+// The store, a manager and the owner all scan. The store's scans wait for a manager or the owner, a
+// manager's for the owner, and the owner's move stock at once (see approvalNote).
 export function modesFor(role: Role): Mode[] {
-  return role === "store" ? ["issue", "receive"] : [];
+  return role === "store" || role === "manager" || role === "admin" ? ["issue", "receive"] : [];
 }
 
-// Who sees the Stock out / Stock in choice. A manager or the owner sees it too, to follow what the store is doing,
-// but only the store confirms a scan (see modesFor).
+export function approvalNote(role: Role, issuing: boolean): string {
+  if (role === "admin") return issuing ? "Stock goes out as soon as you confirm." : "Stock is added as soon as you confirm.";
+  if (role === "manager") return issuing ? "The owner approves this before the stock goes out." : "The owner approves this before the stock is added.";
+  return issuing
+    ? "A manager or the owner approves this before the stock goes out. Small routine items are approved at once."
+    : "A manager or the owner approves this before the stock is added.";
+}
+
 export const viewModesFor = (role: Role): Mode[] => (role === "store" || role === "admin" || role === "manager" ? ["issue", "receive"] : []);
 
 export const lookupPart = (code: string): Promise<ScanPart> =>
   getJson<ScanPart>(`/api/parts/by-code/${encodeURIComponent(code)}`);
 
-export const mechanicsOptions = () =>
-  queryOptions({
-    queryKey: ["scan", "mechanics"],
-    queryFn: () => getJson<List<Mechanic>>("/api/users?role=mechanic"),
-    staleTime: 5 * 60_000,
-  });
-
 // The Idempotency-Key makes a retry safe: the server does the work once and repeats its answer.
 const keyed = (key: string): Record<string, string> => ({ "Idempotency-Key": key });
 
-export const createIssue = (body: { sku: string; qty: number; requestedByName: string }, key: string): Promise<IssueResult> =>
+export const createIssue = (body: { sku: string; qty: number; department: string }, key: string): Promise<IssueResult> =>
   sendJson<IssueResult>("/api/issue-requests", "POST", body, keyed(key));
 
 export const cancelIssue = (id: string): Promise<unknown> =>
   sendJson(`/api/issue-requests/${encodeURIComponent(id)}/undo`, "POST", {});
 
 // A delivery is scanned as a receipt. It waits for one approval, then adds the stock. `ref` is the purchase
-// order it is for, so the order counts it once approved.
-export const createReceipt = (body: { sku: string; qty: number; ref?: string }, key: string): Promise<IssueResult> =>
+// order it is for, so the order counts it once approved and the vendor comes from the order. Without `ref`
+// the receipt needs the vendor it came from.
+export const createReceipt = (body: { sku: string; qty: number; ref?: string; supplierId?: string }, key: string): Promise<IssueResult> =>
   sendJson<IssueResult>("/api/issue-requests", "POST", { ...body, kind: "receive" }, keyed(key));
 
 export const receiveStock = (sku: string, qty: number, key: string, ref?: string): Promise<ReceiveResult> =>
@@ -99,8 +107,8 @@ export const receiveStock = (sku: string, qty: number, key: string, ref?: string
 export const undoReceive = (sku: string, moveId: string): Promise<unknown> =>
   sendJson(`/api/parts/${encodeURIComponent(sku)}/moves/${encodeURIComponent(moveId)}/undo`, "POST", {});
 
-// Per-person conveniences: the last mode and the last "Issue to" choice. Storage can be unavailable.
-export function remember(key: "scan.mode" | "scan.mechanic", value?: string): string | null {
+// Per-person conveniences: the last mode, department and vendor. Storage can be unavailable.
+export function remember(key: "scan.mode" | "scan.department" | "scan.vendor", value?: string): string | null {
   try {
     if (value === undefined) return localStorage.getItem(key);
     localStorage.setItem(key, value);

@@ -27,6 +27,8 @@ const reorderSchema = new Schema(
 // One open request per part: asking again returns the one that is already open.
 reorderSchema.index({ sku: 1 }, { unique: true, partialFilterExpression: { status: "open" } });
 reorderSchema.index({ status: 1, created_at: -1 });
+// The low-stock and request-list lookups ask per part for an "ordered" request.
+reorderSchema.index({ sku: 1, status: 1 });
 
 export type ReorderDoc = InferSchemaType<typeof reorderSchema>;
 export const ReorderRequest = model("ReorderRequest", reorderSchema);

@@ -213,9 +213,9 @@ export async function countSummary(): Promise<{ lastCountAt: string | null; accu
   return { lastCountAt: last?.approved_at?.toISOString() ?? null, accuracyPct: last?.accuracy_pct ?? null, open };
 }
 
-export async function countCsv(id: string): Promise<{ filename: string; csv: string }> {
+export async function countCsv(id: string, withMoney: boolean): Promise<{ filename: string; csv: string }> {
   const d = await getCount(id);
-  const rows: (string | number)[][] = [["Code", "Part", "Rack", "Bin", "Expected", "Counted", "Difference", "Value of difference (Rs)"]];
-  for (const l of d.lines) rows.push([l.sku, l.name, l.rack ?? "", l.bin ?? "", l.expected ?? "", l.counted ?? "", l.variance ?? "", l.valueDelta ?? ""]);
+  const rows: (string | number)[][] = [["Code", "Part", "Rack", "Bin", "Expected", "Counted", "Difference", ...(withMoney ? ["Value of difference (Rs)"] : [])]];
+  for (const l of d.lines) rows.push([l.sku, l.name, l.rack ?? "", l.bin ?? "", l.expected ?? "", l.counted ?? "", l.variance ?? "", ...(withMoney ? [l.valueDelta ?? ""] : [])]);
   return { filename: `${d.id}.csv`, csv: rows.map((r) => r.map((c) => csvCell(c)).join(",")).join("\r\n") + "\r\n" };
 }

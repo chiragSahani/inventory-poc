@@ -1,7 +1,9 @@
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
-import type { Mechanic, Mode, ScanPart } from "../../lib/scan";
-import { OTHER } from "../../lib/scan";
+import type { Role } from "../../lib/auth";
+import { DEPARTMENTS } from "../../lib/departments";
+import type { Mode, Party, ScanPart } from "../../lib/scan";
+import { approvalNote } from "../../lib/scan";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -11,7 +13,6 @@ import { Select } from "../ui/Select";
 import { Skeleton } from "../ui/Skeleton";
 import { Stepper } from "../ui/Stepper";
 import { StockBadge, stockLevel } from "../ui/StockBadge";
-import { TextField } from "../ui/TextField";
 import { formatNumber } from "../../lib/format";
 import type { ReorderState } from "../../lib/reorders";
 import type { SaveError } from "../../lib/scanSave";
@@ -23,15 +24,15 @@ export type Lookup =
   | { kind: "result"; part: ScanPart };
 
 interface PartCardProps {
+  /** Opened from a purchase order: the vendor comes from the order. */
+  orderScoped: boolean;
+  /** Who is scanning, which decides who approves it. */
+  role: Role;
   lookup: Lookup;
   mode: Mode | null;
   qty: number;
   onQty: (qty: number) => void;
-  mechanics: Mechanic[];
-  who: string;
-  onWho: (who: string) => void;
-  otherName: string;
-  onOtherName: (name: string) => void;
+  party: Party;
   saving: boolean;
   saveError: SaveError | null;
   onConfirm: () => void;
@@ -62,9 +63,6 @@ function Loading(): ReactElement {
     </div>
   );
 }
-
-export const whoName = (who: string, mechanics: Mechanic[], other: string): string =>
-  who === OTHER ? other.trim() : (mechanics.find((m) => m.id === who)?.name ?? "");
 
 export function confirmLabel(mode: Mode, qty: number, name: string): string {
   if (mode === "receive") return `Receive ${formatNumber(qty)}`;
@@ -120,56 +118,66 @@ function blocker(
   );
 }
 
+function DepartmentPick({ party }: { party: Party }): ReactElement {
+  return (
+    <Select
+      label="Department"
+      value={party.department}
+      onChange={party.onDepartment}
+      placeholder="Choose a department"
+      required
+      options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+    />
+  );
+}
+
+function VendorPick({ party, orderScoped }: { party: Party; orderScoped: boolean }): ReactElement | null {
+  if (party.orderVendor) {
+    return (
+      <div>
+        <p className="m-0 t-small-medium text-(--text-secondary)">From vendor</p>
+        <p className="m-0 mt-1 t-body text-(--text-primary)">{party.orderVendor.name}</p>
+      </div>
+    );
+  }
+  // The order is still loading: its vendor will show here, so there is nothing to choose.
+  if (orderScoped) return null;
+  return (
+    <Select
+      label="From vendor"
+      value={party.vendorId}
+      onChange={party.onVendor}
+      placeholder="Choose a vendor"
+      required
+      options={party.vendors.map((v) => ({ value: v.id, label: v.name }))}
+    />
+  );
+}
+
 function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   const {
     part,
     mode,
     qty,
     onQty,
-    mechanics,
-    who,
-    onWho,
-    otherName,
-    onOtherName,
+    party,
     saving,
     saveError,
     onConfirm,
   } = props;
   const reorderAt = part.reorderAt;
   const level = stockLevel(part.onHand, reorderAt ?? 0);
-  const name = whoName(who, mechanics, otherName);
+  const name = party.department;
   const issuing = mode === "issue";
   const small = part.tracking !== "serial";
   const outOfStock = issuing && part.onHand <= 0;
-  const ready = issuing ? name !== "" : true;
+  const fromOrder = party.orderVendor !== null || props.orderScoped;
+  const ready = issuing ? name !== "" : fromOrder || party.vendorId !== "";
   const notice = blocker(mode, outOfStock, { onSwitchToReceive: props.onSwitchToReceive, onReorder: props.onReorder, reorder: props.reorder });
 
   const form = (
     <div className="mt-6 grid gap-4">
-      {issuing ? (
-        <>
-          <Select
-            label="Issue to"
-            value={who}
-            onChange={onWho}
-            placeholder="Choose a person"
-            required
-            options={[
-              ...mechanics.map((m) => ({ value: m.id, label: m.name })),
-              { value: OTHER, label: "Someone else" },
-            ]}
-          />
-          {who === OTHER ? (
-            <TextField
-              label="Name"
-              value={otherName}
-              onChange={(e) => onOtherName(e.target.value)}
-              autoComplete="off"
-              maxLength={100}
-            />
-          ) : null}
-        </>
-      ) : null}
+      {issuing ? <DepartmentPick party={party} /> : <VendorPick party={party} orderScoped={props.orderScoped} />}
       <Stepper
         label="Quantity"
         autoFocus={small}
@@ -182,13 +190,11 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
         size={props.sheet ? "lg" : "md"}
       />
       {saveError ? <Alert bare message={saveError.message} onRetry={saveError.retry ? onConfirm : undefined} /> : null}
-      <Button size="lg" className="w-full" loading={saving} disabled={!ready} onClick={onConfirm}>
+      <Button size="lg" className="w-full" loading={saving} disabled={!ready || qty < 1} onClick={onConfirm}>
         {confirmLabel(mode ?? "receive", qty, name)}
       </Button>
       <p className="m-0 t-caption text-(--text-secondary)">
-        {issuing
-          ? "A manager or the owner approves this before the stock goes out. Small routine items are approved at once."
-          : "A manager or the owner approves this before the stock is added."}{" "}
+        {approvalNote(props.role, issuing)}{" "}
         Press Ctrl+Enter or Cmd+Enter to confirm.
       </p>
     </div>

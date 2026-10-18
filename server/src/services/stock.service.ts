@@ -1,5 +1,5 @@
 import { recordStockUnits } from "../lib/business-metrics.js";
-import type { DbSession } from "../lib/db.js";
+import { withTransaction, type DbSession } from "../lib/db.js";
 import { logger } from "../lib/logger.js";
 import { toStockMoveDto } from "../mappers/stock-move.mapper.js";
 import { findPartById } from "../repositories/part.repository.js";
@@ -7,10 +7,12 @@ import { markReordersReceived } from "../repositories/reorder.repository.js";
 import {
   insertMove,
   listMovesBySku,
+  rebuildOnHand,
   sumIssuedSince,
   sumNewerThan,
   sumQtyBySku,
   sumReceiveCost,
+  sumReceiveCostBySkus,
 } from "../repositories/stock-move.repository.js";
 import type {
   RecordedMoveDto,
@@ -45,6 +47,15 @@ export async function partCost(
   const row = await sumReceiveCost(sku, session);
   if (!row || row.den === 0) return null;
   return Math.round((Number(row.num.toString()) / row.den) * 100) / 100;
+}
+
+export async function partCosts(skus: string[]): Promise<Map<string, number>> {
+  const rows = await sumReceiveCostBySkus(skus);
+  const out = new Map<string, number>();
+  for (const [sku, { num, den }] of rows) {
+    if (den !== 0) out.set(sku, Math.round((Number(num.toString()) / den) * 100) / 100);
+  }
+  return out;
 }
 
 async function requirePart(sku: string): Promise<void> {
@@ -97,4 +108,10 @@ export async function listMoves(
     return row;
   });
   return { items, total };
+}
+
+/** Puts every part's kept balance back to its ledger sum. Runs at start-up (which also fills it in the first time) and nightly. */
+export async function repairOnHand(): Promise<void> {
+  const fixed = await withTransaction((session) => rebuildOnHand(session));
+  if (fixed.length > 0) logger.warn({ count: fixed.length, parts: fixed.slice(0, 20) }, "stock.on_hand_repaired");
 }

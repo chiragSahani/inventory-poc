@@ -1,0 +1,18 @@
+[Unit]
+Description=Inventory API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=deploy
+WorkingDirectory=/srv/inventory/current
+EnvironmentFile=/etc/inventory/server.env
+ExecStart=/usr/bin/node --import ./dist/src/instrumentation.js dist/src/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

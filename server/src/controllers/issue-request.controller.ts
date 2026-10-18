@@ -8,6 +8,7 @@ import {
   getIssueRequest,
   listIssueRequests,
 } from "../services/issue-request-query.service.js";
+import type { Department } from "../lib/departments.js";
 import type { AuthUser } from "../types/auth.types.js";
 import type { ListIssueRequestsQuery } from "../types/issue-request.types.js";
 import { AppError } from "../util/app-error.js";
@@ -33,11 +34,16 @@ export async function createIssueRequestController(
       reason?: string;
       kind?: "issue" | "receive";
       ref?: string;
+      department?: Department;
+      supplierId?: string;
     };
+    const user = currentUser(req);
     const result = await createIssueRequest({
       ...body,
       via: "app",
-      requestedBy: currentUser(req).sub,
+      requireVendor: true,
+      requestedBy: user.sub,
+      requesterRole: user.role === "admin" || user.role === "manager" ? user.role : "store",
     });
     sendOk(res, result, null, 201);
   } catch (err) {

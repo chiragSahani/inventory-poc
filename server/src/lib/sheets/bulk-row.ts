@@ -5,10 +5,12 @@ import type {
   BulkRowData,
   Cell,
 } from "../../types/parts-bulk.types.js";
-import { cleanText, displayCell, letterOf, parseWhole } from "./cell-parse.js";
+import { DEPARTMENTS } from "../departments.js";
+import { cleanText, displayCell, letterOf, parseAmount, parseWhole } from "./cell-parse.js";
 
 const MAX_TEXT = 200;
 const MAX_QTY = 1_000_000;
+const MAX_PRICE = 99_999_999.99;
 export const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$/;
 
 export const LABELS: Record<BulkField, string> = {
@@ -16,11 +18,13 @@ export const LABELS: Record<BulkField, string> = {
   code: "Code",
   partNo: "Part number",
   category: "Category",
+  department: "Department",
   rack: "Rack",
   qty: "Quantity",
   minStock: "Reorder at",
   tracking: "Part size",
   vendors: "Vendors",
+  price: "Price",
 };
 
 export interface ParsedBulkRow {
@@ -113,10 +117,25 @@ export function parseBulkRow(
     const value = text(cells, fields, f, out);
     if (value !== undefined) data[f] = value;
   }
+  const dept = cleanText(cellOf(cells, fields, "department"));
+  if (dept !== null) {
+    const match = DEPARTMENTS.find((d) => d.toLowerCase() === dept.toLowerCase());
+    if (match) data.department = match;
+    else out.add("department", `Department "${dept}" is not on the list.`, `Write one of: ${DEPARTMENTS.join(", ")}.`);
+  }
   const qty = whole(cells, fields, "qty", MAX_QTY, out);
   if (qty !== undefined) data.qty = qty;
   const minStock = whole(cells, fields, "minStock", MAX_QTY, out);
   if (minStock !== undefined) data.minStock = minStock;
+  const rawPrice = cellOf(cells, fields, "price");
+  const price = parseAmount(rawPrice);
+  if (price.kind === "bad" || (price.kind === "ok" && price.value > MAX_PRICE)) {
+    out.add("price", `Price must be an amount in rupees. Found "${displayCell(rawPrice)}".`, "Write a number, like 450 or 450.50.");
+  } else if (price.kind === "ok") {
+    const rupees = Math.round(price.value * 100) / 100;
+    if (rupees > 0) data.price = rupees;
+    else out.add("price", "Price must be more than 0.", "Write what one piece cost, like 450.");
+  }
   const vendors = text(cells, fields, "vendors", out);
   if (vendors !== undefined) data.vendors = vendors.split(/[,;/]/).map((v) => v.trim()).filter((v) => v !== "");
   const size = cleanText(cellOf(cells, fields, "tracking"));

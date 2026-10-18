@@ -44,6 +44,16 @@ export async function seedSupplier(name = "Acme"): Promise<string> {
   return (await Supplier.create({ name })).id as string;
 }
 
+/** Fills in the department (stock out) or vendor (stock in) the app route now requires. */
+export async function withParty(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (body.kind === "receive") {
+    if (body.supplierId) return body;
+    const vendor = await Supplier.findOne({ name: "Test Vendor" });
+    return { ...body, supplierId: (vendor ?? (await Supplier.create({ name: "Test Vendor" }))).id as string };
+  }
+  return body.department ? body : { ...body, department: "Loom" };
+}
+
 export async function seedPart(sku = "P-1"): Promise<void> {
   await Part.updateOne(
     { _id: sku },

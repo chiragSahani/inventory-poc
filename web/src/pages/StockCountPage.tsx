@@ -5,6 +5,7 @@ import { useCountQueue } from "../hooks/useCountQueue";
 import { useCountSave } from "../hooks/useCountSave";
 import { useAuth } from "../lib/auth";
 import { HttpError } from "../lib/http";
+import { invalidateStock } from "../lib/invalidate";
 import { formatDate } from "../lib/format";
 import { COUNTS_KEY, STATUS_LABEL, approveCount, cancelCount, countOptions, fetchCountCsv, finishCount, flushMessage, isOfflineError, reopenCount, type CountLine } from "../lib/stockCounts";
 import { CountingPanel } from "../components/stockCount/CountingPanel";
@@ -49,7 +50,6 @@ export function StockCountPage(): ReactElement {
   const [revealed, setRevealed] = useState<CountLine | null>(null);
   const [saving, setSaving] = useState(false);
   const [ask, setAsk] = useState<Ask>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const count = query.data;
   const manage = auth.status === "signedIn" && (auth.user.role === "admin" || auth.user.role === "manager");
   const waiting = useMemo(() => new Set(sync.waiting.map((w) => w.sku)), [sync.waiting]);
@@ -77,10 +77,8 @@ export function StockCountPage(): ReactElement {
           : { finish: "Counting finished. Check the differences.", reopen: "Back to counting.", approve: "Stock updated from the count.", cancel: "Count cancelled." }[what],
       );
       setAsk(null);
-      setProblem(null);
     },
-    onError: (e) => setProblem(e.message),
-    onSettled: () => client.invalidateQueries({ queryKey: COUNTS_KEY }),
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: COUNTS_KEY }), invalidateStock(client)]),
   });
 
   if (query.isError) {
@@ -147,7 +145,7 @@ export function StockCountPage(): ReactElement {
       const a = Object.assign(document.createElement("a"), { href: url, download: `${id}.csv` });
       a.click();
       URL.revokeObjectURL(url);
-    }, (e: unknown) => setProblem(e instanceof Error ? e.message : "Couldn't make the file."));
+    }, (e: unknown) => toast(e instanceof HttpError ? e.message : "Couldn't make the file.", "error"));
   };
 
   return (
@@ -180,7 +178,6 @@ export function StockCountPage(): ReactElement {
           <Alert bare tone="info" message={`Waiting to send: ${queued.map((a) => a.label).join(", ")}. It is sent when you are back online, after any counts saved here.`} />
         </div>
       ) : null}
-      {problem ? <div className="mt-4 rounded-(--radius-xl) bg-(--bg-surface)"><Alert bare message={problem} /></div> : null}
 
       {open ? (
         <div className="mt-6 grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,440px)_1fr]">
@@ -211,7 +208,6 @@ export function StockCountPage(): ReactElement {
         <div className="mt-2 grid gap-4">
           {!navigator.onLine ? <Alert bare tone="info" message="You are offline. This is sent when you are back online." /> : null}
           <p className="m-0 t-body text-(--text-secondary)">Each difference is added to the stock record as a "Stock count" change. Parts that were not counted stay as they are. This can't be undone.</p>
-          {problem ? <Alert bare message={problem} /> : null}
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={() => setAsk(null)}>Not yet</Button>
             <Button loading={act.isPending} onClick={() => act.mutate("approve")}>Update stock</Button>

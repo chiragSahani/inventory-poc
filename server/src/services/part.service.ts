@@ -1,5 +1,6 @@
 import { recordStockUnits } from "../lib/business-metrics.js";
 import { withTransaction } from "../lib/db.js";
+import { announceMovement } from "../lib/movement-events.js";
 import {
   toCreateOpeningMove,
   toPartDto,
@@ -100,6 +101,8 @@ export async function createPart(
       return created;
     });
     if (input.openingStock > 0) recordStockUnits("opening", input.openingStock);
+    // Even with nothing on the shelf a new part needs its figures, or it is missing from the dashboard until night.
+    announceMovement(doc._id);
     return { ...toPartDto(doc), onHand: input.openingStock };
   } catch (err) {
     if (!isIdDuplicate(err)) throw err;
@@ -107,15 +110,19 @@ export async function createPart(
   }
 }
 
+/** `priceRequired`: the owner can't save a part that still has no price. */
 export async function updatePart(
   sku: string,
   input: UpdatePartInput,
+  priceRequired = false,
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
   await requireVendors(input.supplierIds);
   await requireImages(input.imageIds);
   const current = await findPartById(sku);
   if (!current) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  if (priceRequired && current.price == null && input.price === undefined)
+    throw new AppError("VALIDATION_ERROR", 400, "Enter the price.");
   const stored =
     current.price == null ? null : Number(current.price.toString());
   const changed =
@@ -126,6 +133,11 @@ export async function updatePart(
   const hasWrite = Object.keys(set).length + Object.keys(unset).length > 0;
   const doc = hasWrite ? await updatePartFields(sku, set, unset) : current;
   if (!doc) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  // A new price changes what the stock is worth, and lead time, MOQ and pack size go into the reorder point and
+  // suggested order, so any of them has the figures worked out again like after a movement.
+  const differs = (next: number | null | undefined, now: number | null | undefined): boolean => next !== undefined && next !== (now ?? null);
+  if (changed || differs(input.leadDays, current.lead_days) || differs(input.moq, current.moq) || differs(input.packSize, current.pack_size))
+    announceMovement(sku);
   return { ...toPartDto(doc), onHand: await sumQtyBySku(sku) };
 }
 

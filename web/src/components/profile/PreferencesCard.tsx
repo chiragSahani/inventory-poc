@@ -1,9 +1,7 @@
-import { useState, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSavedFlash } from "../../hooks/useSavedFlash";
-import { HttpError } from "../../lib/http";
 import { PROFILE_KEY, saveProfile, type Preferences, type Profile } from "../../lib/profile";
-import { Alert } from "../ui/Alert";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
@@ -34,20 +32,17 @@ function Row({ label, note, saved, children }: { label: string; note?: string; s
 export function PreferencesCard({ value }: PreferencesCardProps): ReactElement {
   const client = useQueryClient();
   const [saved, flash] = useSavedFlash();
-  const [problem, setProblem] = useState<string | null>(null);
 
   const save = useMutation({
     mutationFn: (change: Partial<Preferences>) => saveProfile({ preferences: change }),
     onMutate: async (change) => {
-      setProblem(null);
       await client.cancelQueries({ queryKey: PROFILE_KEY });
       const before = client.getQueryData<Profile>(PROFILE_KEY);
       if (before) client.setQueryData<Profile>(PROFILE_KEY, { ...before, preferences: { ...before.preferences, ...change } });
       return { before };
     },
-    onError: (err, _change, ctx) => {
+    onError: (_err, _change, ctx) => {
       if (ctx?.before) client.setQueryData(PROFILE_KEY, ctx.before);
-      setProblem(err instanceof HttpError ? err.message : "Couldn't save that. Please try again.");
     },
     onSuccess: (_data, change) => flash(Object.keys(change)[0] ?? ""),
   });
@@ -55,8 +50,7 @@ export function PreferencesCard({ value }: PreferencesCardProps): ReactElement {
 
   return (
     <SectionCard id="preferences" title="Preferences" description="How the app looks and behaves for you. Changes save as you make them.">
-      {problem ? <Alert bare message={problem} /> : null}
-      <div className={problem ? "mt-4" : ""}>
+      <div>
         <Row label="Language" saved={false}>
           <Select
             label="Language"

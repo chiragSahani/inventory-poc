@@ -7,8 +7,8 @@ import { reportQuerySchema } from "../validators/report.validator.js";
 
 export const reportsRouter = Router();
 
-// Stock values and vendor spend: for the owner and managers only.
-reportsRouter.use(requireAuth, requireRole("admin", "manager"));
+// Stock values and vendor spend: for the owner only.
+reportsRouter.use(requireAuth, requireRole("admin"));
 
 reportsRouter.get("/", listReportsController);
 reportsRouter.get("/:id", validate(reportQuerySchema, "query"), getReportController);

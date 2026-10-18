@@ -8,7 +8,7 @@ async function draft(extra: Record<string, unknown> = {}): Promise<{ id: string;
   const sid = await seedSupplier("Bosch India");
   await seedPart("P-1");
   await seedPart("P-2");
-  const res = await call("post", "/api/purchase-orders", await bearer("manager"), {
+  const res = await call("post", "/api/purchase-orders", await bearer("admin"), {
     supplierId: sid,
     lines: [
       { sku: "P-1", qty: 4, rate: 250, gstRate: 18 },
@@ -27,7 +27,7 @@ const act = async (id: string, action: string, body?: object, role: "admin" | "m
 describe("a purchase order from draft to received", () => {
   it("should show names, rates and totals on a draft", async () => {
     const { id } = await draft({ notes: "Deliver to gate 2" });
-    const res = await call("get", `/api/purchase-orders/${id}`, await as("store"));
+    const res = await call("get", `/api/purchase-orders/${id}`, await as("admin"));
     expect(res.body.data).toMatchObject({
       status: "draft",
       supplierName: "Bosch India",
@@ -38,12 +38,20 @@ describe("a purchase order from draft to received", () => {
     expect(res.body.data.lines[0]).toMatchObject({ sku: "P-1", name: "Part P-1", qty: 4, rate: 250, gstRate: 18, receivedQty: 0 });
   });
 
+  it("should create a draft when the form leaves the date and notes empty", async () => {
+    const { id } = await draft({ expectedOn: null, notes: null });
+    const res = await call("get", `/api/purchase-orders/${id}`, await as("admin"));
+    expect(res.body.data.status).toBe("draft");
+    expect(res.body.data.expectedOn ?? null).toBeNull();
+    expect(res.body.data.notes ?? null).toBeNull();
+  });
+
   it("should let a draft be changed but not a sent order", async () => {
     const { id } = await draft();
-    const edit = await call("patch", `/api/purchase-orders/${id}`, await as("manager"), { lines: [{ sku: "P-1", qty: 9, rate: 300 }], expectedOn: "2026-12-01" });
+    const edit = await call("patch", `/api/purchase-orders/${id}`, await as("admin"), { lines: [{ sku: "P-1", qty: 9, rate: 300 }], expectedOn: "2026-12-01" });
     expect(edit.body.data).toMatchObject({ expectedOn: "2026-12-01", totals: { subtotal: 2700 } });
     expect((await act(id, "send")).body.data).toMatchObject({ status: "sent", expectedOn: "2026-12-01" });
-    const again = await call("patch", `/api/purchase-orders/${id}`, await as("manager"), { lines: [{ sku: "P-1", qty: 1 }] });
+    const again = await call("patch", `/api/purchase-orders/${id}`, await as("admin"), { lines: [{ sku: "P-1", qty: 1 }] });
     expect(again.status).toBe(409);
   });
 
@@ -72,7 +80,7 @@ describe("a purchase order from draft to received", () => {
   it("should count a receive made on the Scan screen against the order, and reopen it when that is undone", async () => {
     const { id } = await draft({ expectedOn: "2026-12-01" });
     await act(id, "send");
-    const token = await as("manager");
+    const token = await as("admin");
     for (const [sku, qty] of [["P-1", 4], ["P-2", 1]] as const) {
       const move = await call("post", `/api/parts/${sku}/moves`, token, { type: "receive", qty, ref: id });
       expect(move.status).toBe(201);
@@ -127,11 +135,11 @@ describe("the list", () => {
 describe("sharing", () => {
   it("should give the order as WhatsApp text and as a PDF", async () => {
     const { id } = await draft({ expectedOn: "2026-12-01" });
-    const text = await call("get", `/api/purchase-orders/${id}/share?format=text`, await as("manager"));
+    const text = await call("get", `/api/purchase-orders/${id}/share?format=text`, await as("admin"));
     expect(text.body.data.text).toContain(`Purchase order ${id}`);
     expect(text.body.data.text).toContain("Bosch India");
     expect(text.body.data.text).toContain("Part P-1 (P-1): 4");
-    const pdf = await call("get", `/api/purchase-orders/${id}/share?format=pdf`, await as("manager")).buffer(true).parse((res, cb) => {
+    const pdf = await call("get", `/api/purchase-orders/${id}/share?format=pdf`, await as("admin")).buffer(true).parse((res, cb) => {
       const parts: Buffer[] = [];
       res.on("data", (c: Buffer) => parts.push(c));
       res.on("end", () => cb(null, Buffer.concat(parts)));
@@ -150,7 +158,7 @@ describe("from Low stock", () => {
       { _id: "L-2", name: "Belt", supplier_ids: [b], min_stock: 5 },
       { _id: "L-3", name: "Filter", min_stock: 5 },
     ]);
-    const token = await as("manager");
+    const token = await as("admin");
     const items = [{ partId: "L-1", qty: 6 }, { partId: "L-2", qty: 3 }];
     const res = await call("post", "/api/purchase-orders/from-low-stock", token, { items });
     expect(res.status).toBe(201);
@@ -165,7 +173,7 @@ describe("from Low stock", () => {
   it("should say which parts need a vendor, and accept one picked for them", async () => {
     await Part.create({ _id: "L-3", name: "Filter", min_stock: 5 });
     const sid = await seedSupplier("Gates");
-    const token = await as("manager");
+    const token = await as("admin");
     const no = await call("post", "/api/purchase-orders/from-low-stock", token, { items: [{ partId: "L-3", qty: 2 }] });
     expect(no.status).toBe(400);
     expect(no.body.error.message).toContain("Filter");
@@ -189,7 +197,7 @@ describe("vendor overview", () => {
     const { id, sid } = await draft();
     await Part.updateOne({ _id: "P-1" }, { $set: { supplier_id: sid, supplier_part_no: "B-100", price: "250.00" } });
     await act(id, "send", { expectedOn: "2030-01-01" });
-    const token = await as("manager");
+    const token = await as("admin");
     await call("patch", `/api/suppliers/${sid}`, token, { contactName: "Ravi", email: "ravi@bosch.example", paymentTerms: "30 days" });
     const res = await call("get", `/api/suppliers/${sid}/overview`, token);
     expect(res.status).toBe(200);

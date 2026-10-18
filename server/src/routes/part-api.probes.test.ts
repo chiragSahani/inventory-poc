@@ -29,7 +29,7 @@ describe("races on POST /api/parts", () => {
       await reset();
       const res = await Promise.all(
         [1, 2, 3, 4, 5].map((n) =>
-          call("post", "/api/parts", token, { name: `P${n}`, openingStock: n }),
+          call("post", "/api/parts", token, { price: 100, name: `P${n}`, openingStock: n }),
         ),
       );
       expect(res.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);
@@ -54,8 +54,8 @@ describe("races on POST /api/parts", () => {
         { _id: "SP-0002", name: "b" },
       ]);
       const res = await Promise.all([
-        call("post", "/api/parts", token, { name: "auto", openingStock: 2 }),
-        call("post", "/api/parts", token, {
+        call("post", "/api/parts", token, { price: 100, name: "auto", openingStock: 2 }),
+        call("post", "/api/parts", token, { price: 100,
           name: "explicit",
           sku: "SP-0003",
           openingStock: 3,
@@ -169,7 +169,7 @@ describe("GET /api/parts probes", () => {
         name: id,
       })),
     );
-    const token = await bearer("manager");
+    const token = await bearer("admin");
     const res = await call("get", "/api/parts", token);
     expect(res.body.data.items.map((i: { sku: string }) => i.sku)).toEqual([
       "A",
@@ -201,7 +201,7 @@ describe("POST /api/parts probes", () => {
   it.each([-1, 2.5, "5", 1_000_001, 1e21, null, true])(
     "should reject openingStock %j",
     async (openingStock) => {
-      const res = await call("post", "/api/parts", await bearer("admin"), {
+      const res = await call("post", "/api/parts", await bearer("admin"), { price: 100,
         name: "x",
         openingStock,
       });
@@ -213,7 +213,7 @@ describe("POST /api/parts probes", () => {
   it.each(["a/b", "a".repeat(21), "-x", "", ".x", "a b", "é"])(
     "should reject explicit code %j",
     async (sku) => {
-      const res = await call("post", "/api/parts", await bearer("admin"), {
+      const res = await call("post", "/api/parts", await bearer("admin"), { price: 100,
         name: "x",
         sku,
       });
@@ -224,7 +224,8 @@ describe("POST /api/parts probes", () => {
 
   it("should accept 20-char and 1_000_000 boundaries and set by_user", async () => {
     const id = uid();
-    const res = await call("post", "/api/parts", await bearer("manager", id), {
+    const res = await call("post", "/api/parts", await bearer("admin", id), {
+      price: 100,
       name: "x",
       sku: "A".repeat(20),
       openingStock: 1_000_000,
@@ -239,12 +240,12 @@ describe("POST /api/parts probes", () => {
 
   it("should check suppliers", async () => {
     const t = await bearer("admin");
-    const unknown = await call("post", "/api/parts", t, {
+    const unknown = await call("post", "/api/parts", t, { price: 100,
       name: "x",
       supplierId: new Types.ObjectId().toHexString(),
     });
     expect(unknown.status).toBe(404);
-    const bad = await call("post", "/api/parts", t, {
+    const bad = await call("post", "/api/parts", t, { price: 100,
       name: "x",
       supplierId: "nothex",
     });
@@ -255,13 +256,13 @@ describe("POST /api/parts probes", () => {
   it("should reject unknown keys like onHand and printedAt", async () => {
     const t = await bearer("admin");
     for (const extra of [{ onHand: 3 }, { printedAt: "x" }]) {
-      const res = await call("post", "/api/parts", t, { name: "x", ...extra });
+      const res = await call("post", "/api/parts", t, { price: 100, name: "x", ...extra });
       expect(res.status).toBe(400);
     }
   });
 
   it("should reject a whitespace-only name", async () => {
-    const res = await call("post", "/api/parts", await bearer("admin"), {
+    const res = await call("post", "/api/parts", await bearer("admin"), { price: 100,
       name: "   ",
     });
     expect(res.status).toBe(400);
@@ -339,7 +340,7 @@ describe("PATCH /api/parts/:sku probes", () => {
       const res = await call(
         "patch",
         "/api/parts/SP-0001",
-        await bearer("manager"),
+        await bearer("admin"),
         { price },
       );
       expect(res.status).toBe(200);
@@ -375,7 +376,7 @@ describe("PATCH /api/parts/:sku probes", () => {
   });
 
   it("should set, clear and validate supplier, and null optional text", async () => {
-    await seed({ part_no: "PN", category: "c", machine: "m" });
+    await seed({ part_no: "PN", category: "c", machine: "m", price: "5.00" });
     const t = await bearer("admin");
     const sid = await seedSupplier();
     const set = await call("patch", "/api/parts/SP-0001", t, {
