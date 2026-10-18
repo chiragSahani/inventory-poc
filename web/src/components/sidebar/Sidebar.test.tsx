@@ -106,23 +106,21 @@ describe("sidebar", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("should leave customers, vendors, stock count and reports out for the store, and stock count and reports for a manager", () => {
+  it("should leave vendors, stock count and reports out for the store, and stock count and reports for a manager", () => {
     setWide(true);
     open("store");
-    for (const name of ["Customers", "Vendors", "Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    for (const name of ["Vendors", "Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
     cleanup();
     open("manager");
     for (const name of ["Stock count", "Reports"]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vendors" })).toBeInTheDocument();
   });
 
-  it("should list Customers in a Sales group between Inventory and Purchasing for a manager", () => {
+  it("should not list Customers, now that stock goes out to departments", () => {
     setWide(true);
-    open("manager");
-    const labels = screen.getAllByText(/^(Inventory|Sales|Purchasing)$/).map((n) => n.textContent);
-    expect(labels).toEqual(["Inventory", "Sales", "Purchasing"]);
-    const sales = screen.getByRole("list", { name: "Sales" });
-    expect(within(sales).getByRole("link", { name: "Customers" })).toHaveAttribute("href", "/customers");
+    open("admin");
+    expect(screen.queryByRole("link", { name: "Customers" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Sales")).not.toBeInTheDocument();
   });
 
   it("should hide the Admin group, not disable it, for roles with nothing in it", () => {
