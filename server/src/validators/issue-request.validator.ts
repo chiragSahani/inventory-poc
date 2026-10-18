@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEPARTMENTS } from "../lib/departments.js";
 import { listPartsQuerySchema } from "./part.validator.js";
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Choose from the list.");
@@ -13,12 +14,12 @@ export const createIssueRequestSchema = z
   reason: z.string().min(1).optional(),
   kind: z.enum(["issue", "receive"]).optional(),
   ref: z.string().regex(/^PO-\d+$/, "Use an order number like PO-0007.").optional(),
-  customerId: objectId.optional(),
+  department: z.enum(DEPARTMENTS, { error: "Choose a department from the list." }).optional(),
   supplierId: objectId.optional(),
   })
-  .refine((b) => b.kind === "receive" || b.customerId !== undefined, {
-    message: "Choose the customer this is for.",
-    path: ["customerId"],
+  .refine((b) => b.kind === "receive" || b.department !== undefined, {
+    message: "Choose the department this is for.",
+    path: ["department"],
   });
 
 export const listIssueRequestsQuerySchema = listPartsQuerySchema.extend({
