@@ -110,15 +110,19 @@ export async function createPart(
   }
 }
 
+/** `priceRequired`: the owner can't save a part that still has no price. */
 export async function updatePart(
   sku: string,
   input: UpdatePartInput,
+  priceRequired = false,
 ): Promise<PartListItemDto> {
   if (input.supplierId) await requireSupplier(input.supplierId);
   await requireVendors(input.supplierIds);
   await requireImages(input.imageIds);
   const current = await findPartById(sku);
   if (!current) throw new AppError("NOT_FOUND", 404, "Part not found.");
+  if (priceRequired && current.price == null && input.price === undefined)
+    throw new AppError("VALIDATION_ERROR", 400, "Enter the price.");
   const stored =
     current.price == null ? null : Number(current.price.toString());
   const changed =

@@ -68,7 +68,7 @@ export async function updatePartController(
 ): Promise<void> {
   try {
     const input = maskFor(req.user?.role, res.locals.validated as UpdatePartInput);
-    sendOk(res, await updatePart(String(req.params.sku), input));
+    sendOk(res, await updatePart(String(req.params.sku), input, req.user?.role === "admin"));
   } catch (err) {
     next(err);
   }
