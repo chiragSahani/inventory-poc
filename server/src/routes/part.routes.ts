@@ -47,19 +47,19 @@ partsRouter.use(requireAuth);
 
 partsRouter.post(
   "/",
-  requireRole("admin", "manager"),
+  requireRole("admin"),
   validate(createPartSchema, "body"),
   createPartController,
 );
 partsRouter.post(
   "/import/validate",
-  requireRole("admin", "manager"),
+  requireRole("admin"),
   validate(bulkValidateSchema, "body"),
   validateBulkController,
 );
 partsRouter.post(
   "/import",
-  requireRole("admin", "manager"),
+  requireRole("admin"),
   idempotent,
   validate(bulkImportSchema, "body"),
   importBulkController,
