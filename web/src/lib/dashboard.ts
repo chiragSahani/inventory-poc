@@ -48,14 +48,6 @@ export interface Movement {
   at: string;
 }
 
-export interface InboxInvoice {
-  id: string;
-  supplier: string;
-  number: string;
-  at: string;
-  kind: "tax" | "proforma" | "unknown";
-}
-
 export type DecisionOutcome =
   | "waiting"
   | "approved"
@@ -106,12 +98,6 @@ export const movementsOptions = () =>
     ...live,
   });
 
-export const inboxOptions = () =>
-  queryOptions({
-    queryKey: [...DASHBOARD_KEY, "inbox"],
-    queryFn: () => getJson<List<InboxInvoice>>("/api/invoices?unread=true&limit=3"),
-    ...live,
-  });
 
 export const approveRequest = (id: string): Promise<Decision> =>
   sendJson<Decision>(`/api/requests/${encodeURIComponent(id)}/approve`, "POST", {});
