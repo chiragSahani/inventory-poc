@@ -121,3 +121,16 @@ export const STATUS_TONE: Record<PoStatus, "neutral" | "info" | "success" | "war
 
 export const lineTotal = (l: { qty: number; rate?: number; gstRate?: number }): number =>
   Math.round(l.qty * (l.rate ?? 0) * (1 + (l.gstRate ?? 0) / 100) * 100) / 100;
+
+export interface PartOption {
+  id: string;
+  name: string;
+  partNo: string | null;
+}
+
+export const partOptionsQuery = () =>
+  queryOptions({
+    queryKey: ["part-options"],
+    queryFn: () => getJson<{ items: PartOption[] }>("/api/purchase-orders/part-options"),
+    staleTime: 5 * 60_000,
+  });

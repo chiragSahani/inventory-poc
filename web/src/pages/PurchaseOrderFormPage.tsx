@@ -3,9 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../lib/auth";
 import { invalidateStock } from "../lib/invalidate";
-import { partOptionsQuery } from "../lib/invoices";
 import { emptyPo, hasErrors, newLine, poBody, validatePo, valuesFromPo, type PoValues } from "../lib/poEditor";
-import { createPo, poOptions, updatePo, type PurchaseOrder } from "../lib/purchaseOrders";
+import { createPo, partOptionsQuery, poOptions, updatePo, type PurchaseOrder } from "../lib/purchaseOrders";
 import { vendorsOptions } from "../lib/vendors";
 import { LinesEditor } from "../components/purchaseOrders/LinesEditor";
 import { useUnsavedGuard } from "../components/partForm/useUnsavedGuard";

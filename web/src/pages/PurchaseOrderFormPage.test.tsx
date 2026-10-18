@@ -17,7 +17,7 @@ function serve(): void {
   server.use(
     http.get("/api/dashboard/summary", () => ok({ pendingRequests: 0, oldestPendingAt: null, lowStock: 0, outOfStock: 0, parts: 1, categories: 1, labelsToPrint: 0, newPartsForLabels: 0 })),
     http.get("/api/suppliers", () => ok([{ id: "v1", name: "Bosch India", leadDays: 5, blacklisted: false }, { id: "v9", name: "Banned Co", leadDays: 5, blacklisted: true }], { page: 1, limit: 100, total: 2 })),
-    http.get("/api/invoices/part-options", () => ok([{ id: "SP-1", name: "Brake pad set", partNo: "BP-1" }, { id: "SP-2", name: "Oil filter", partNo: null }], { page: 1, limit: 2, total: 2 })),
+    http.get("/api/purchase-orders/part-options", () => ok([{ id: "SP-1", name: "Brake pad set", partNo: "BP-1" }, { id: "SP-2", name: "Oil filter", partNo: null }], { page: 1, limit: 2, total: 2 })),
     http.post("/api/purchase-orders", async ({ request }) => {
       posted.push(await request.json());
       return ok(order({ id: "PO-010", status: "draft" }));

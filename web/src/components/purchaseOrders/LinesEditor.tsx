@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { canSeeMoney } from "../../lib/auth";
 import { GST_RATES } from "../../lib/partEditor";
 import type { LineValues, PoErrors } from "../../lib/poEditor";
-import type { PartOption } from "../../lib/invoices";
+import type { PartOption } from "../../lib/purchaseOrders";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { Select } from "../ui/Select";
