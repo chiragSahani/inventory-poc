@@ -6,26 +6,9 @@ import { StockMove, type StockMoveDoc } from "../models/StockMove.js";
 import type { StockMoveLean } from "../mappers/stock-move.mapper.js";
 import type { MoveInsertDoc } from "../types/stock-move.types.js";
 
-/**
- * Pipeline stages for a parts aggregate: puts the ledger sum on every part as `as`, working out all stock in
- * one pass over stock_moves instead of one lookup per part. Only `keep` is carried through, so a caller that
- * needs the full document looks it up again for the rows it shows. Stock for codes that are not parts is dropped.
- */
-export function withLedgerSum(keep: string[], as: string): PipelineStage[] {
-  return [
-    { $addFields: { isPart: 1 } },
-    { $unionWith: { coll: "stock_moves", pipeline: [{ $group: { _id: "$sku", total: { $sum: "$qty" } } }] } },
-    {
-      $group: {
-        _id: "$_id",
-        isPart: { $max: "$isPart" },
-        ...Object.fromEntries(keep.map((f) => [f, { $max: `$${f}` }])),
-        [as]: { $sum: "$total" },
-      },
-    },
-    { $match: { isPart: 1 } },
-    { $project: { isPart: 0 } },
-  ];
+/** Puts a part's kept balance (parts.on_hand, see the StockMove model) on each row of a parts aggregate as `as`. */
+export function withOnHand(as: string): PipelineStage[] {
+  return [{ $addFields: { [as]: { $ifNull: ["$on_hand", 0] } } }];
 }
 
 // Sets `field` to the level a part is reordered at: the one typed in, else the one worked out from its use (0
@@ -165,21 +148,6 @@ export async function findMoveById(
   id: string,
   session?: DbSession,
 ): Promise<HydratedDocument<StockMoveDoc> | null> {
-
-/** Sets each part's kept balance back to its ledger sum where they differ. Returns the parts it corrected. */
-export async function rebuildOnHand(session: DbSession): Promise<string[]> {
-  const [sums, parts] = await Promise.all([
-    StockMove.aggregate<{ _id: string; total: number }>([{ $group: { _id: "$sku", total: { $sum: "$qty" } } }]).session(session),
-    Part.find({}, { on_hand: 1 }).session(session).lean<{ _id: string; on_hand?: number }[]>(),
-  ]);
-  const ledger = new Map(sums.map((r) => [r._id, r.total]));
-  const drifted = parts.filter((p) => p.on_hand !== (ledger.get(p._id) ?? 0));
-  if (drifted.length > 0) {
-    const ops = drifted.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { on_hand: ledger.get(p._id) ?? 0 } } } }));
-    await Part.bulkWrite(ops as unknown as Parameters<typeof Part.bulkWrite>[0], { session });
-  }
-  return drifted.map((p) => p._id);
-}
   if (!isObjectIdOrHexString(id)) return null;
   return StockMove.findById(id).session(session ?? null);
 }
@@ -196,4 +164,19 @@ export async function sumNewerThan(
       { created_at: than.created_at, _id: { $gt: than._id } },
     ],
   });
+}
+
+/** Sets each part's kept balance back to its ledger sum where they differ. Returns the parts it corrected. */
+export async function rebuildOnHand(session: DbSession): Promise<string[]> {
+  const [sums, parts] = await Promise.all([
+    StockMove.aggregate<{ _id: string; total: number }>([{ $group: { _id: "$sku", total: { $sum: "$qty" } } }]).session(session),
+    Part.find({}, { on_hand: 1 }).session(session).lean<{ _id: string; on_hand?: number }[]>(),
+  ]);
+  const ledger = new Map(sums.map((r) => [r._id, r.total]));
+  const drifted = parts.filter((p) => p.on_hand !== (ledger.get(p._id) ?? 0));
+  if (drifted.length > 0) {
+    const ops = drifted.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { on_hand: ledger.get(p._id) ?? 0 } } } }));
+    await Part.bulkWrite(ops as unknown as Parameters<typeof Part.bulkWrite>[0], { session });
+  }
+  return drifted.map((p) => p._id);
 }

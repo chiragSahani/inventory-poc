@@ -1,6 +1,6 @@
 import type { DbSession } from "../lib/db.js";
 import { Part } from "../models/Part.js";
-import { needsReorder, withLedgerSum, withReorderLevel } from "./stock-move.repository.js";
+import { needsReorder, withOnHand, withReorderLevel } from "./stock-move.repository.js";
 import { ReorderRequest } from "../models/ReorderRequest.js";
 
 export interface LowPartRow {
@@ -18,8 +18,8 @@ export interface LowPartRow {
 // `min_stock` comes back as the level used: the one typed in, else the suggested one.
 export async function listPartsToOrder(): Promise<LowPartRow[]> {
   return Part.aggregate<LowPartRow>([
-    { $project: { name: 1, min_stock: 1 } },
-    ...withLedgerSum(["name", "min_stock"], "on_hand"),
+    { $project: { name: 1, min_stock: 1, on_hand: 1 } },
+    ...withOnHand("on_hand"),
     ...withReorderLevel("min_stock"),
     needsReorder("$on_hand", "$min_stock"),
     {

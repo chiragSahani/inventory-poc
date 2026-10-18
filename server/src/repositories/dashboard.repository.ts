@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import { needsReorder, withLedgerSum, withReorderLevel } from "./stock-move.repository.js";
+import { needsReorder, withOnHand, withReorderLevel } from "./stock-move.repository.js";
 
 const first = (field: string): { $first: string } => ({ $first: field });
 const countOf = (field: string): { $ifNull: [{ $first: string }, number] } => ({
@@ -87,8 +87,8 @@ export async function lowStockReport(limit: number): Promise<LowStockReport> {
     counts: { low: number; out: number }[];
     items: LowStockRow[];
   }>([
-    { $project: { name: 1, min_stock: 1 } },
-    ...withLedgerSum(["name", "min_stock"], "on_hand"),
+    { $project: { name: 1, min_stock: 1, on_hand: 1 } },
+    ...withOnHand("on_hand"),
     ...withReorderLevel("min_stock"),
     needsReorder("$on_hand", "$min_stock"),
     {
