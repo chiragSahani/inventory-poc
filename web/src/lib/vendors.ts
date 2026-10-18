@@ -100,7 +100,6 @@ export interface VendorOverview {
   stats: VendorStats;
   parts: { sku: string; name: string; supplierPartNo?: string; lastCost?: number }[];
   orders: import("./purchaseOrders").PurchaseOrder[];
-  invoices: { id: string; number: string; type: string; status: string; receivedAt: string }[];
 }
 
 export const vendorOverviewOptions = (id: string) =>

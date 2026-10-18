@@ -13,7 +13,6 @@ const overview = {
   stats: { openOrders: 2, avgLeadDays: 6.5, onTimePct: 80, spendThisYear: 125000 },
   parts: [{ sku: "SP-1", name: "Brake pad set", supplierPartNo: "B-100", lastCost: 250 }],
   orders: [order()],
-  invoices: [{ id: "i1", number: "INV-77", type: "tax", status: "posted", receivedAt: "2026-09-20T00:00:00.000Z" }],
 };
 
 async function open(role: "admin" | "manager" | "store" = "admin", data: unknown = overview): Promise<void> {
@@ -27,7 +26,7 @@ async function open(role: "admin" | "manager" | "store" = "admin", data: unknown
 }
 
 describe("vendor page", () => {
-  it("should show the stats, contact details, parts with supplier part numbers, orders and invoices", async () => {
+  it("should show the stats, contact details, parts with supplier part numbers and orders", async () => {
     await open();
     expect(screen.getByText("Open orders").parentElement).toHaveTextContent("2");
     expect(screen.getByText("Average lead time").parentElement).toHaveTextContent("6.5 days");
@@ -39,7 +38,6 @@ describe("vendor page", () => {
     expect(within(parts).getByText("B-100")).toBeInTheDocument();
     expect(within(parts).getByText("₹250")).toBeInTheDocument();
     expect(within(screen.getByRole("table", { name: "Orders to this vendor" })).getByRole("link", { name: "PO-001" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "INV-77" })).toHaveAttribute("href", "/invoices/i1");
   });
 
   it("should start a purchase order for this vendor", async () => {
@@ -48,7 +46,7 @@ describe("vendor page", () => {
   });
 
   it("should say nothing about numbers it doesn't have", async () => {
-    await open("manager", { ...overview, stats: { openOrders: 0, avgLeadDays: null, onTimePct: null, spendThisYear: 0 }, parts: [], orders: [], invoices: [] });
+    await open("manager", { ...overview, stats: { openOrders: 0, avgLeadDays: null, onTimePct: null, spendThisYear: 0 }, parts: [], orders: [] });
     expect(screen.getByText("No orders yet.")).toBeInTheDocument();
     expect(screen.getByText("No parts are linked to this vendor yet.")).toBeInTheDocument();
   });

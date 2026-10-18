@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { canSeeMoney, useAuth } from "../lib/auth";
-import { formatDate, formatNumber, formatRupees } from "../lib/format";
+import { formatNumber, formatRupees } from "../lib/format";
 import { HttpError } from "../lib/http";
 import { vendorOverviewOptions } from "../lib/vendors";
 import { poColumns } from "../components/purchaseOrders/columns";
@@ -150,22 +150,6 @@ export function VendorPage(): ReactElement {
       </Section>
       <Section id="vendor-orders" title="Purchase orders">
         {data.orders.length === 0 ? <Empty text="No orders yet." /> : <DataTable cards caption="Orders to this vendor" columns={poColumns()} rows={data.orders} rowKey={(o) => o.id} />}
-      </Section>
-      <Section id="vendor-invoices" title="Invoices">
-        {data.invoices.length === 0 ? (
-          <Empty text="No invoices from this vendor yet." />
-        ) : (
-          <ul aria-label="Invoices from this vendor" className="m-0 list-none divide-y divide-(--border-subtle) p-0">
-            {data.invoices.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-                <Link to={`/invoices/${encodeURIComponent(i.id)}`} className="t-body-medium text-(--text-brand) no-underline hover:underline">
-                  {i.number}
-                </Link>
-                <span className="t-caption text-(--text-secondary)">{`${i.type === "proforma" ? "Proforma" : "Tax invoice"} · ${formatDate(i.receivedAt)}`}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </Section>
     </main>
   );
