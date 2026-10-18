@@ -4,8 +4,6 @@ import { markRouteBase } from "../middleware/request-observer.middleware.js";
 import { authRouter } from "./auth.routes.js";
 import { dashboardRouter } from "./dashboard.routes.js";
 import { insightsRouter } from "./insight.routes.js";
-import { invoiceDraftsRouter } from "./invoice-draft.routes.js";
-import { invoicesRouter } from "./invoice.routes.js";
 import { issueRequestsRouter } from "./issue-request.routes.js";
 import { labelsRouter } from "./label.routes.js";
 import { lowStockRouter, ordersRouter } from "./low-stock.routes.js";
@@ -39,17 +37,11 @@ apiRouter.use(
   markRouteBase("/api/purchase-orders"),
   purchaseOrdersRouter,
 );
-apiRouter.use(
-  "/invoice-drafts",
-  markRouteBase("/api/invoice-drafts"),
-  invoiceDraftsRouter,
-);
 apiRouter.use(dashboardRouter);
 apiRouter.use("/users", markRouteBase("/api/users"), usersRouter);
 apiRouter.use("/reorders", reordersRouter);
 apiRouter.use("/low-stock", markRouteBase("/api/low-stock"), lowStockRouter);
 apiRouter.use("/orders", markRouteBase("/api/orders"), ordersRouter);
-apiRouter.use("/invoices", markRouteBase("/api/invoices"), invoicesRouter);
 apiRouter.use("/stock-counts", markRouteBase("/api/stock-counts"), stockCountsRouter);
 apiRouter.use("/reports", markRouteBase("/api/reports"), reportsRouter);
 apiRouter.use("/insights", markRouteBase("/api/insights"), insightsRouter);
