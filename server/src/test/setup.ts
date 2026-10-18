@@ -26,10 +26,8 @@ const { Setting } = await import("../models/Setting.js");
 const { Supplier } = await import("../models/Supplier.js");
 const { Customer } = await import("../models/Customer.js");
 const { PurchaseOrder } = await import("../models/PurchaseOrder.js");
-const { InvoiceDraft } = await import("../models/InvoiceDraft.js");
 const { StockCount } = await import("../models/StockCount.js");
 const { PartInsight } = await import("../models/PartInsight.js");
-const { PartAlias } = await import("../models/PartAlias.js");
 const limiters = await import("../middleware/rate-limit.middleware.js");
 
 await mongoose.connect(process.env.MONGO_URI);
@@ -48,7 +46,6 @@ await Promise.all([
   Supplier.init(),
   Customer.init(),
   PurchaseOrder.init(),
-  InvoiceDraft.init(),
 ]);
 
 // The per-IP limiters keep counts in memory for the whole test file; start each test with a clean slate.
@@ -81,9 +78,7 @@ beforeEach(async () => {
     Supplier.deleteMany({}),
     Customer.deleteMany({}),
     PurchaseOrder.deleteMany({}),
-    InvoiceDraft.deleteMany({}),
     StockCount.deleteMany({}),
     PartInsight.deleteMany({}),
-    PartAlias.deleteMany({}),
   ]);
 });
