@@ -8,9 +8,8 @@ export interface Pending {
   sku: string;
   partName: string;
   qty: number;
-  /** Stock out: who it goes to. */
-  customerId?: string;
-  customerName?: string;
+  /** Stock out: the department it goes to. */
+  department?: string;
   /** Stock in without an order: the vendor it came from. */
   supplierId?: string;
   at: number;
@@ -38,14 +37,14 @@ export async function saveMove(p: Pending): Promise<SavedMove> {
       undo: () => cancelIssue(made.id),
     };
   }
-  const made = await createIssue({ sku: p.sku, qty: p.qty, customerId: p.customerId ?? "" }, p.key);
+  const made = await createIssue({ sku: p.sku, qty: p.qty, department: p.department ?? "" }, p.key);
   const awaitingApproval = made.status === "pending";
   return {
     id: made.id,
     awaitingApproval,
     message: awaitingApproval
-      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.customerName ?? "the customer"}`
-      : `${p.qty} × ${p.partName} issued to ${p.customerName ?? "the customer"}`,
+      ? `${made.id} sent for approval: ${p.qty} × ${p.partName} for ${p.department ?? "the department"}`
+      : `${p.qty} × ${p.partName} issued to ${p.department ?? "the department"}`,
     undo: () => cancelIssue(made.id),
   };
 }

@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { getJson, sendJson } from "./http";
 import type { Role } from "./auth";
 import type { List } from "./dashboard";
-import type { Customer } from "./customers";
 import type { Vendor } from "./vendors";
 
 export type Mode = "issue" | "receive";
@@ -20,15 +19,8 @@ export interface ScanPart {
 
 // Who the stock goes to (out) or comes from (in), as the scan card needs it.
 export interface Party {
-  customers: Customer[];
-  customerId: string;
-  onCustomer: (id: string) => void;
-  newName: string;
-  onNewName: (name: string) => void;
-  newPhone: string;
-  onNewPhone: (phone: string) => void;
-  /** Only the owner adds customers; everyone else picks one already set up. */
-  canAddCustomer: boolean;
+  department: string;
+  onDepartment: (name: string) => void;
   vendors: Vendor[];
   vendorId: string;
   onVendor: (id: string) => void;
@@ -72,7 +64,6 @@ export const todayOptions = (enabled: boolean) =>
 
 export const UNDO_WINDOW_MS = 10_000;
 export const SAME_CODE_MS = 5_000;
-export const NEW_CUSTOMER = "__new";
 
 // Only the store scans stock out and in. Each scan is a request that a manager or the owner approves on the
 // Requests screen; then the stock moves. Everyone else can look a part up but not change stock.
@@ -98,7 +89,7 @@ export const lookupPart = (code: string): Promise<ScanPart> =>
 // The Idempotency-Key makes a retry safe: the server does the work once and repeats its answer.
 const keyed = (key: string): Record<string, string> => ({ "Idempotency-Key": key });
 
-export const createIssue = (body: { sku: string; qty: number; customerId: string }, key: string): Promise<IssueResult> =>
+export const createIssue = (body: { sku: string; qty: number; department: string }, key: string): Promise<IssueResult> =>
   sendJson<IssueResult>("/api/issue-requests", "POST", body, keyed(key));
 
 export const cancelIssue = (id: string): Promise<unknown> =>
@@ -116,8 +107,8 @@ export const receiveStock = (sku: string, qty: number, key: string, ref?: string
 export const undoReceive = (sku: string, moveId: string): Promise<unknown> =>
   sendJson(`/api/parts/${encodeURIComponent(sku)}/moves/${encodeURIComponent(moveId)}/undo`, "POST", {});
 
-// Per-person conveniences: the last mode, customer and vendor. Storage can be unavailable.
-export function remember(key: "scan.mode" | "scan.customer" | "scan.vendor", value?: string): string | null {
+// Per-person conveniences: the last mode, department and vendor. Storage can be unavailable.
+export function remember(key: "scan.mode" | "scan.department" | "scan.vendor", value?: string): string | null {
   try {
     if (value === undefined) return localStorage.getItem(key);
     localStorage.setItem(key, value);
