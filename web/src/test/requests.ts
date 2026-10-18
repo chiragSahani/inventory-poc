@@ -4,13 +4,8 @@ import type { RequestRow, RequestsPage } from "../lib/requests";
 
 const minutesAgo = (m: number): string => new Date(Date.now() - m * 60_000).toISOString();
 
-// Stock out names its customer, and `mechanic` carries the same name.
-export const row = (id: string, overrides: Partial<RequestRow> = {}): RequestRow => {
-  const made = base(id, overrides);
-  return made.kind === "issue" && !made.customer ? { ...made, customer: { id: `c-${made.mechanic}`, name: made.mechanic } } : made;
-};
-
-const base = (id: string, overrides: Partial<RequestRow>): RequestRow => ({
+// Stock out carries its department in `mechanic`.
+export const row = (id: string, overrides: Partial<RequestRow> = {}): RequestRow => ({
   id,
   sku: "SP-0001",
   partName: "Brake pad set, front",

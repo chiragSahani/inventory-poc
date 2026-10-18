@@ -133,7 +133,7 @@ const partyCell = (row: RequestRow): ReactElement => {
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
       {name ? <Avatar name={name} /> : null}
       <span>
-        <span className="block t-footnote text-(--text-secondary)">{isReceive(row) ? "Vendor" : "Customer"}</span>
+        <span className="block t-footnote text-(--text-secondary)">{isReceive(row) ? "Vendor" : "Department"}</span>
         <span className="block t-body text-(--text-primary)">{name || "—"}</span>
       </span>
     </span>
@@ -175,7 +175,7 @@ export function columnsFor(ctx: RowContext, sort: Sort): Column<RequestRow>[] {
   const pending = ctx.tab === "pending";
   const base: Column<RequestRow>[] = [
     { id: "part", header: "Part", rowHeader: true, sort: sortOn(sort, "part"), cell: partCell },
-    { id: "mechanic", header: "Customer or vendor", sort: sortOn(sort, "mechanic"), cell: partyCell },
+    { id: "mechanic", header: "Department or vendor", sort: sortOn(sort, "mechanic"), cell: partyCell },
     { id: "qty", header: "Qty", align: "right", cell: qtyCell },
   ];
   const requested: Column<RequestRow> = {

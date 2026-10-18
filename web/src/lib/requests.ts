@@ -9,10 +9,8 @@ export interface RequestRow {
   id: string;
   sku: string;
   partName: string;
-  /** Holds the customer's name for stock out. */
+  /** Holds the department for stock out. */
   mechanic: string;
-  /** Stock out: who the parts go to. */
-  customer?: { id: string; name: string };
   /** Stock in: who the parts come from. */
   vendor?: { id: string; name: string };
   /** "receive" is a delivery waiting to be added to stock. */
@@ -53,14 +51,14 @@ export const TABS: Tab[] = ["pending", "approved", "declined", "all"];
 export const SORTS: { value: Sort; label: string }[] = [
   { value: "oldest", label: "Oldest first" },
   { value: "newest", label: "Newest first" },
-  { value: "mechanic", label: "Customer" },
+  { value: "mechanic", label: "Department" },
   { value: "part", label: "Part" },
 ];
 
 export const isReceive = (r: RequestRow): boolean => r.kind === "receive";
 
-// The customer for stock out, the vendor for stock in. Empty when an older request never recorded one.
-export const partyName = (r: RequestRow): string => (isReceive(r) ? (r.vendor?.name ?? "") : (r.customer?.name ?? r.mechanic));
+// The department for stock out, the vendor for stock in. Empty when an older request never recorded one.
+export const partyName = (r: RequestRow): string => (isReceive(r) ? (r.vendor?.name ?? "") : r.mechanic);
 
 // "Brake pad for Rahul" going out, "Brake pad from Lohia" coming in.
 export function partLabel(r: RequestRow): string {
