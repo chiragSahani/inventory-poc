@@ -1,7 +1,6 @@
 import { supplierStats, type OrderFacts } from "../lib/supplier-stats.js";
 import { poTotals } from "../lib/po-view.js";
 import { toSupplierDto } from "../mappers/supplier.mapper.js";
-import { InvoiceDraft } from "../models/InvoiceDraft.js";
 import { Part } from "../models/Part.js";
 import { PurchaseOrder } from "../models/PurchaseOrder.js";
 import { findSupplierById } from "../repositories/supplier.repository.js";
@@ -42,22 +41,18 @@ export interface SupplierOverview {
   stats: SupplierStats;
   parts: { sku: string; name: string; supplierPartNo?: string; lastCost?: number }[];
   orders: PurchaseOrderViewDto[];
-  invoices: { id: string; number: string; type: string; status: string; receivedAt: string }[];
 }
 
 export async function supplierOverview(id: string): Promise<SupplierOverview> {
   const doc = await findSupplierById(id);
   if (!doc) throw new AppError("NOT_FOUND", 404, "Supplier not found.");
   const oid = doc._id;
-  const [stats, parts, orders, invoices] = await Promise.all([
+  const [stats, parts, orders] = await Promise.all([
     statsFor([id]),
     Part.find({ $or: [{ supplier_ids: oid }, { supplier_id: oid }] }, { name: 1, supplier_part_no: 1, price: 1 }).sort({ name: 1 }).limit(200).lean<
       { _id: string; name: string; supplier_part_no?: string; price?: { toString(): string } }[]
     >(),
     PurchaseOrder.find({ supplier_id: oid }).sort({ created_at: -1 }).limit(20),
-    InvoiceDraft.find({ supplier_name_lc: doc.name.toLowerCase() }).sort({ created_at: -1 }).limit(20).lean<
-      { _id: { toString(): string }; invoice_no: string; kind: string; status: string; created_at: Date }[]
-    >(),
   ]);
   return {
     supplier: toSupplierDto(doc),
@@ -69,6 +64,5 @@ export async function supplierOverview(id: string): Promise<SupplierOverview> {
       ...(p.price ? { lastCost: Number(p.price.toString()) } : {}),
     })),
     orders: await toViews(orders),
-    invoices: invoices.map((i) => ({ id: i._id.toString(), number: i.invoice_no, type: i.kind, status: i.status, receivedAt: i.created_at.toISOString() })),
   };
 }
