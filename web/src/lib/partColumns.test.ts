@@ -5,6 +5,12 @@ import { autoMatch, columnLetter, importFields, missingRequired } from "./partCo
 const as = (role: Role): void => startSession({ accessToken: "t", user: { id: "u1", name: "Asha", role } });
 
 describe("autoMatch", () => {
+  it.each(["Department", "Dept", "Dept."])("should map %s to the department, not the part number", (header) => {
+    const m = autoMatch(["Part name", "Qty", header]);
+    expect(m.department).toBe(2);
+    expect(m.partNo).toBeNull();
+  });
+
   it("should offer and map the price column only to the owner", () => {
     as("admin");
     expect(autoMatch(["Part name", "Qty", "Unit price"]).price).toBe(2);
@@ -23,7 +29,7 @@ describe("autoMatch", () => {
 
   it("should map the usual headers of a stock sheet", () => {
     const m = autoMatch(["Sr No", "Item Name", "Part No.", "Category", "Rack / Bin", "Opening Qty", "Min stock", "Item Code"]);
-    expect(m).toEqual({ name: 1, partNo: 2, category: 3, rack: 4, qty: 5, minStock: 6, code: 7, tracking: null, vendors: null, price: null });
+    expect(m).toEqual({ name: 1, partNo: 2, department: null, category: 3, rack: 4, qty: 5, minStock: 6, code: 7, tracking: null, vendors: null, price: null });
   });
 
   it("should not take a part number or code column as the name", () => {

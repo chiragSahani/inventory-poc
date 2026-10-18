@@ -1,6 +1,7 @@
 import { canSeeMoney } from "./auth";
+import { DEPARTMENTS } from "./departments";
 
-export type FieldKey = "name" | "qty" | "partNo" | "category" | "rack" | "minStock" | "code" | "tracking" | "vendors" | "price";
+export type FieldKey = "name" | "qty" | "partNo" | "department" | "category" | "rack" | "minStock" | "code" | "tracking" | "vendors" | "price";
 
 export interface Field {
   key: FieldKey;
@@ -14,6 +15,7 @@ export interface Field {
 const ALL_FIELDS: readonly Field[] = [
   { key: "name", label: "Part name", required: true, rule: "Required", example: "Ball bearing 6205" },
   { key: "partNo", label: "Part number", required: false, rule: "Optional", example: "BRG-6205" },
+  { key: "department", label: "Department", required: false, rule: `Optional: one of ${DEPARTMENTS.join(", ")}`, example: "Loom" },
   { key: "category", label: "Category", required: false, rule: "Optional", example: "Bearings" },
   { key: "rack", label: "Rack", required: false, rule: "Optional", example: "R2-B4" },
   { key: "qty", label: "Quantity on hand", required: true, rule: "Required, a whole number", example: "12" },
@@ -43,6 +45,7 @@ const RULES: [FieldKey, (h: string) => boolean][] = [
   ["tracking", (h) => has(h, "partsize", "size", "tracking", "bigsmall")],
   ["vendors", (h) => has(h, "vendor", "supplier")],
   ["price", (h) => has(h, "price", "rate", "cost", "mrp")],
+  ["department", (h) => has(h, "depart", "dept")],
   ["category", (h) => has(h, "categor", "group") || h === "type"],
   ["rack", (h) => has(h, "rack", "bin", "shelf", "location")],
   ["name", (h) => has(h, "name", "description") || h === "item" || h === "part"],
@@ -50,7 +53,7 @@ const RULES: [FieldKey, (h: string) => boolean][] = [
 
 /** Guesses which column holds each field from the header names. Each column is used once. */
 export function autoMatch(headers: string[]): Mapping {
-  const mapping: Mapping = { name: null, qty: null, partNo: null, category: null, rack: null, minStock: null, code: null, tracking: null, vendors: null, price: null };
+  const mapping: Mapping = { name: null, qty: null, partNo: null, department: null, category: null, rack: null, minStock: null, code: null, tracking: null, vendors: null, price: null };
   const used = new Set<number>();
   const offered = new Set(importFields().map((f) => f.key));
   for (const [key, test] of RULES) {
