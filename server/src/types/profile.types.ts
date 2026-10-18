@@ -16,7 +16,6 @@ export const NOTIFY_KEYS = [
   "request_created",
   "low_stock",
   "out_of_stock",
-  "invoice_arrived",
   "po_overdue",
   "request_decided",
 ] as const;
