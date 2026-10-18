@@ -9,6 +9,7 @@ export interface PartListQuery {
   q?: string;
   ids?: string[];
   category?: string;
+  department?: string;
   vendor?: string;
   filter: PartFilter;
   sort: PartSort;
@@ -37,6 +38,7 @@ function matchStage(q: PartListQuery): Record<string, unknown> {
     match.$or = [{ _id: re }, { name: re }, { part_no: re }];
   }
   if (q.category !== undefined) match.category = q.category;
+  if (q.department !== undefined) match.department = q.department;
   if (q.ids !== undefined) match._id = { $in: q.ids };
   if (q.vendor !== undefined) {
     const id = new Types.ObjectId(q.vendor);

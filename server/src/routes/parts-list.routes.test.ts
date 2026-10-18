@@ -10,9 +10,30 @@ const NOW = new Date();
 // 8 parts: 3 in stock, 2 low (at or under reorder), 2 out, one printed.
 async function seed(): Promise<void> {
   await Part.create([
-    { _id: "SP-0001", name: "Ball bearing 6205", part_no: "BRG-6205", category: "Bearings", rack: "R1", min_stock: 4, printed_at: NOW },
-    { _id: "SP-0002", name: "Brake pad set", part_no: "BP-1", category: "Brakes", rack: "R2", min_stock: 4 },
-    { _id: "SP-0003", name: "Air filter", category: "Filters", rack: "R3", min_stock: 2 },
+    {
+      _id: "SP-0001",
+      name: "Ball bearing 6205",
+      part_no: "BRG-6205",
+      category: "Bearings",
+      rack: "R1",
+      min_stock: 4,
+      printed_at: NOW,
+    },
+    {
+      _id: "SP-0002",
+      name: "Brake pad set",
+      part_no: "BP-1",
+      category: "Brakes",
+      rack: "R2",
+      min_stock: 4,
+    },
+    {
+      _id: "SP-0003",
+      name: "Air filter",
+      category: "Filters",
+      rack: "R3",
+      min_stock: 2,
+    },
     { _id: "SP-0004", name: "Belt", category: "Belts", min_stock: 5 },
     { _id: "SP-0005", name: "Clutch plate", category: "Brakes" },
     { _id: "SP-0006", name: "Door seal" },
@@ -28,17 +49,37 @@ async function seed(): Promise<void> {
 }
 const list = async (query = "", role: "admin" | "mechanic" = "admin") => {
   const res = await call("get", `/api/parts${query}`, await bearer(role));
-  return { res, skus: (res.body.data?.items ?? []).map((i: { sku: string }) => i.sku) as string[] };
+  return {
+    res,
+    skus: (res.body.data?.items ?? []).map(
+      (i: { sku: string }) => i.sku,
+    ) as string[],
+  };
 };
 
 describe("GET /api/parts filters, counts and sorting", () => {
   it("should count every filter for the current search and category", async () => {
     await seed();
     const { res } = await list();
-    expect(res.body.data.counts).toEqual({ all: 6, unprinted: 5, low: 2, out: 2 });
+    expect(res.body.data.counts).toEqual({
+      all: 6,
+      unprinted: 5,
+      low: 2,
+      out: 2,
+    });
     const brakes = await list("?category=Brakes");
-    expect(brakes.res.body.data.counts).toEqual({ all: 2, unprinted: 2, low: 1, out: 0 });
-    expect(res.body.data.categories).toEqual(["Bearings", "Belts", "Brakes", "Filters"]);
+    expect(brakes.res.body.data.counts).toEqual({
+      all: 2,
+      unprinted: 2,
+      low: 1,
+      out: 0,
+    });
+    expect(res.body.data.categories).toEqual([
+      "Bearings",
+      "Belts",
+      "Brakes",
+      "Filters",
+    ]);
   });
 
   it("should apply the stock rule: 0 is out, at or under the reorder level is low", async () => {
@@ -67,7 +108,10 @@ describe("GET /api/parts filters, counts and sorting", () => {
     await seed();
     expect((await list()).skus[0]).toBe("SP-0003");
     expect((await list("?sort=onHand&dir=desc")).skus[0]).toBe("SP-0001");
-    expect((await list("?sort=stock")).skus.slice(0, 2).sort()).toEqual(["SP-0004", "SP-0006"]);
+    expect((await list("?sort=stock")).skus.slice(0, 2).sort()).toEqual([
+      "SP-0004",
+      "SP-0006",
+    ]);
     expect((await list("?sort=label")).skus.at(-1)).toBe("SP-0001");
     expect((await list("?sort=category&dir=desc")).skus[0]).toBe("SP-0003");
     expect((await list("?sort=nope")).res.status).toBe(400);
@@ -75,9 +119,24 @@ describe("GET /api/parts filters, counts and sorting", () => {
 
   it("should return just the codes asked for, and refuse a long list", async () => {
     await seed();
-    expect((await list("?ids=SP-0002,SP-0005,NOPE")).skus).toEqual(["SP-0002", "SP-0005"]);
+    expect((await list("?ids=SP-0002,SP-0005,NOPE")).skus).toEqual([
+      "SP-0002",
+      "SP-0005",
+    ]);
     const many = Array.from({ length: 101 }, (_, i) => `C${i}`).join(",");
     expect((await list(`?ids=${many}`)).res.status).toBe(400);
+  });
+
+  it("should list only the parts of a department, and refuse one not on the list", async () => {
+    await seed();
+    await Part.updateMany(
+      { _id: { $in: ["SP-0002", "SP-0005"] } },
+      { department: "Loom" },
+    );
+    const loom = await list("?department=Loom");
+    expect(loom.skus).toEqual(["SP-0002", "SP-0005"]);
+    expect(loom.res.body.data.items[0].department).toBe("Loom");
+    expect((await list("?department=Sales")).res.status).toBe(400);
   });
 
   it("should still let a mechanic read", async () => {
@@ -94,16 +153,30 @@ describe("GET /api/parts/next-code", () => {
     const token = await bearer("admin");
     const first = await call("get", "/api/parts/next-code", token);
     expect(first.body.data.code).toBe("SP-0007");
-    expect((await call("get", "/api/parts/next-code", token)).body.data.code).toBe("SP-0007");
-    const made = await call("post", "/api/parts", token, { name: "New", openingStock: 0 });
+    expect(
+      (await call("get", "/api/parts/next-code", token)).body.data.code,
+    ).toBe("SP-0007");
+    const made = await call("post", "/api/parts", token, {
+      price: 100,
+      name: "New",
+      openingStock: 0,
+    });
     expect(made.body.data.sku).toBe("SP-0007");
-    expect((await call("get", "/api/parts/next-code", token)).body.data.code).toBe("SP-0008");
+    expect(
+      (await call("get", "/api/parts/next-code", token)).body.data.code,
+    ).toBe("SP-0008");
   });
 });
 
 describe("DELETE /api/parts/:sku", () => {
-  const del = async (sku: string, role: "admin" | "manager" | "store" = "admin") =>
-    (await import("supertest")).default((await import("../app.js")).app).delete(`/api/parts/${sku}`).set("Authorization", await bearer(role));
+  const del = async (
+    sku: string,
+    role: "admin" | "manager" | "store" = "admin",
+  ) =>
+    (await import("supertest"))
+      .default((await import("../app.js")).app)
+      .delete(`/api/parts/${sku}`)
+      .set("Authorization", await bearer(role));
 
   it("should delete a part nothing refers to, for the admin only", async () => {
     await seed();
@@ -119,15 +192,23 @@ describe("DELETE /api/parts/:sku", () => {
     const moves = await del("SP-0001");
     expect(moves.status).toBe(409);
     expect(moves.body.error.code).toBe("PART_HAS_HISTORY");
-    await IssueRequest.create({ _id: "R-0001", sku: "SP-0006", qty: 1, requested_by: uid(), via: "app" });
+    await IssueRequest.create({
+      _id: "R-0001",
+      sku: "SP-0006",
+      qty: 1,
+      requested_by: uid(),
+      via: "app",
+    });
     expect((await del("SP-0006")).status).toBe(409);
     expect(await Part.countDocuments()).toBe(6);
   });
 });
 
 describe("POST /api/labels/printed", () => {
-  const mark = async (body: object, role: "admin" | "mechanic" | "store" = "store") =>
-    call("post", "/api/labels/printed", await bearer(role), body);
+  const mark = async (
+    body: object,
+    role: "admin" | "mechanic" | "store" = "store",
+  ) => call("post", "/api/labels/printed", await bearer(role), body);
 
   it("should set the printed time on the parts named and ignore unknown codes", async () => {
     await seed();
