@@ -115,17 +115,17 @@ describe("scan page", () => {
     expect(screen.getByText("Only 3 on hand.")).toBeInTheDocument();
   });
 
-  it("should issue to the chosen customer, name the button after the result, then undo", async () => {
+  it("should issue to the chosen department, name the button after the result, then undo", async () => {
     const seen = serve();
     await open();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     expect(screen.getByRole("button", { name: "Issue 1" })).toBeDisabled();
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
-    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, customerId: "c1" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Loom");
+    expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 2, department: "Loom" }]);
     expect(field()).toHaveFocus();
     expect(await screen.findByText("1 issued · 0 received today")).toBeInTheDocument();
 
@@ -134,68 +134,35 @@ describe("scan page", () => {
     expect(await screen.findByText("Nothing scanned yet today.")).toBeInTheDocument();
   });
 
-  it("should keep Issue disabled until a customer is chosen, and remember the choice", async () => {
+  it("should offer only the six departments, keep Issue disabled until one is chosen, and remember it", async () => {
     serve();
     await open();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
-    expect(screen.queryByLabelText("Issue to")).not.toBeInTheDocument();
+    const department = await screen.findByLabelText("Department");
+    const options = within(department).getAllByRole("option").map((o) => o.textContent);
+    expect(options.filter((o) => o !== "Choose a department")).toEqual(["Loom", "Plant", "Finishing", "Quality", "Electric", "Printing"]);
     expect(screen.getByRole("button", { name: "Issue 1" })).toBeDisabled();
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
-    expect(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" })).toBeEnabled();
-    expect(localStorage.getItem("scan.customer")).toBe("c1");
+    await userEvent.selectOptions(department, "Printing");
+    expect(screen.getByRole("button", { name: "Issue 1 to Printing" })).toBeEnabled();
+    expect(localStorage.getItem("scan.department")).toBe("Printing");
   });
 
-  it("should let only the owner add a new customer while scanning", async () => {
+  it("should keep the department in a queued entry when saved offline", async () => {
     serve();
     await open();
     await scan("SP-0001");
-    const customer = await screen.findByLabelText("Customer");
-    await waitFor(() => expect(customer).toHaveTextContent("Rahul Verma"));
-    expect(customer).not.toHaveTextContent("Add a new customer");
-  });
-
-  it("should add a new customer first and then issue to it when Add a new customer is chosen", async () => {
-    const seen = serve();
-    await open("admin");
-    await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Add a new customer");
-    const confirmButton = screen.getByRole("button", { name: "Issue 1" });
-    expect(confirmButton).toBeDisabled();
-    await userEvent.type(screen.getByLabelText(/Customer name/), "Asha Traders");
-    await userEvent.type(screen.getByLabelText("Phone"), "9876543210");
-    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Asha Traders" }));
-    await waitFor(() => expect(seen.issued).toEqual([{ sku: "SP-0001", qty: 1, customerId: "c-new" }]));
-    expect(seen.customers).toEqual([{ name: "Asha Traders", phone: "9876543210" }]);
-  });
-
-  it("should show the duplicate customer error and not issue when the new name already exists", async () => {
-    const seen = serve();
-    server.use(http.post("/api/customers", () => failure("A customer with this name already exists", 409)));
-    await open("admin");
-    await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Add a new customer");
-    await userEvent.type(screen.getByLabelText(/Customer name/), "Rahul Verma");
-    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("A customer with this name already exists");
-    expect(seen.issued).toEqual([]);
-  });
-
-  it("should keep the customer and vendor in a queued entry when saved offline", async () => {
-    serve();
-    await open();
-    await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Quality");
     setOnline(false);
-    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" }));
-    await waitFor(() => expect(localStorage.getItem("scan.queue")).toContain('"customerId":"c1"'));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Quality" }));
+    await waitFor(() => expect(localStorage.getItem("scan.queue")).toContain('"department":"Quality"'));
   });
 
   it("should confirm with Ctrl+Enter", async () => {
     const seen = serve();
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await waitFor(() => expect(seen.issued).toHaveLength(1));
   });
@@ -218,7 +185,7 @@ describe("scan page", () => {
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     expect(within(group).getByText("Stock out")).toBeInTheDocument();
     expect(within(group).getByText("Stock in")).toBeInTheDocument();
-    expect(within(group).getByText("Parts leave the store for a person or a job.")).toBeInTheDocument();
+    expect(within(group).getByText("Parts leave the store for a department.")).toBeInTheDocument();
   });
 
   it("should let the owner scan, with stock moving as soon as they confirm", async () => {
@@ -229,7 +196,7 @@ describe("scan page", () => {
     expect(within(group).getByText("Stock in")).toBeInTheDocument();
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
-    expect(screen.getByLabelText("Customer")).toBeInTheDocument();
+    expect(screen.getByLabelText("Department")).toBeInTheDocument();
     expect(screen.getByText(/Stock goes out as soon as you confirm\./)).toBeInTheDocument();
   });
 
@@ -312,9 +279,9 @@ describe("scan page", () => {
     server.use(http.post("/api/issue-requests", () => failure("Only 1 × Brake pad set, front available", 409)));
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Only 1 × Brake pad set, front available");
     expect(qtyBox()).toHaveValue("2");
     expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
@@ -322,7 +289,7 @@ describe("scan page", () => {
 });
 
 async function pickMechanicAndMore(): Promise<void> {
-  await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+  await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
   await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
 }
 
@@ -398,9 +365,9 @@ describe("scan page states", () => {
     );
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Brake pad set, front is now low (1 left).",
     );
@@ -422,12 +389,12 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await screen.findByRole("heading", { name: "Brake pad set, front" });
     await pickMechanicAndMore();
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save. Check your connection and try again.");
     expect(qtyBox()).toHaveValue("2");
     expect(screen.getByRole("heading", { name: "Brake pad set, front" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Rahul Verma");
+    expect(await screen.findByRole("status")).toHaveTextContent("2 × Brake pad set, front issued to Loom");
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
@@ -447,10 +414,10 @@ describe("scan page states", () => {
     await open();
     await scan("SP-0001");
     await pickMechanicAndMore();
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     await screen.findByRole("alert");
     await userEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
-    await userEvent.click(screen.getByRole("button", { name: "Issue 3 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 3 to Loom" }));
     await screen.findByRole("status");
     expect(keys[1]).not.toBe(keys[0]);
   });
@@ -469,7 +436,7 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await pickMechanicAndMore();
     setOnline(false);
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     expect(await screen.findByText("Waiting to sync")).toBeInTheDocument();
     expect(keys).toHaveLength(0);
     expect(screen.getByText(/1 waiting to sync/)).toBeInTheDocument();
@@ -490,7 +457,7 @@ describe("scan page states", () => {
     await scan("SP-0001");
     await pickMechanicAndMore();
     setOnline(false);
-    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Rahul Verma" }));
+    await userEvent.click(screen.getByRole("button", { name: "Issue 2 to Loom" }));
     await screen.findByText("Waiting to sync");
     setOnline(true);
     fireEvent(window, new Event("online"));
@@ -509,9 +476,9 @@ describe("scan page states", () => {
     );
     await open();
     await scan("SP-0001");
-    await userEvent.selectOptions(await screen.findByLabelText("Customer"), "Rahul Verma");
-    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Rahul Verma" }));
-    const busy = screen.getByRole("button", { name: "Issue 1 to Rahul Verma" });
+    await userEvent.selectOptions(await screen.findByLabelText("Department"), "Loom");
+    await userEvent.click(screen.getByRole("button", { name: "Issue 1 to Loom" }));
+    const busy = screen.getByRole("button", { name: "Issue 1 to Loom" });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");
     await screen.findByRole("status");
