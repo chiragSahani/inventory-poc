@@ -17,7 +17,7 @@ const GROUP_BY = [
   { value: "part", label: "Part" },
   { value: "category", label: "Category" },
   { value: "machine", label: "Machine" },
-  { value: "mechanic", label: "Customer" },
+  { value: "mechanic", label: "Department" },
 ];
 const IDLE = [
   { value: "dead", label: "Dead only" },

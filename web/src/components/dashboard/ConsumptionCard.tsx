@@ -18,7 +18,7 @@ interface ConsumptionCardProps {
 
 const FILTERS: { key: FilterKey; label: string; all: string; list: "categories" | "mechanics" | "machines" }[] = [
   { key: "category", label: "Category", all: "All categories", list: "categories" },
-  { key: "mechanic", label: "Customer", all: "All customers", list: "mechanics" },
+  { key: "mechanic", label: "Department", all: "All departments", list: "mechanics" },
   { key: "machine", label: "Machine or job", all: "All machines", list: "machines" },
 ];
 
