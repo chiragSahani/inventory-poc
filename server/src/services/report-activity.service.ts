@@ -12,7 +12,7 @@ const dec = (v: { toString(): string } | null | undefined): number | null => (v 
 const requestId = (ref?: string): string | null => /^(R-[A-Za-z0-9]+)/.exec(ref ?? "")?.[1] ?? null;
 
 export type ConsumptionBy = "part" | "category" | "machine" | "mechanic";
-const BY_LABEL: Record<ConsumptionBy, string> = { part: "Part", category: "Category", machine: "Machine", mechanic: "Customer" };
+const BY_LABEL: Record<ConsumptionBy, string> = { part: "Part", category: "Category", machine: "Machine", mechanic: "Department" };
 
 export const MOVE_LABEL: Record<string, string> = {
   opening: "Opening stock",
