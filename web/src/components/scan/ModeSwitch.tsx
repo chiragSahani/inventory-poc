@@ -9,7 +9,7 @@ interface ModeSwitchProps {
 }
 
 const MODES: { value: Mode; name: string; title: string; text: string; icon: IconName }[] = [
-  { value: "issue", name: "Issue", title: "Stock out", text: "Parts leave the store for a person or a job.", icon: "arrowUp" },
+  { value: "issue", name: "Issue", title: "Stock out", text: "Parts leave the store for a department.", icon: "arrowUp" },
   { value: "receive", name: "Receive", title: "Stock in", text: "Parts arrive from a vendor or come back.", icon: "arrowDown" },
 ];
 
