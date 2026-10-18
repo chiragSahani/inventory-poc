@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import type { Customer } from "../lib/customers";
 import { useAuth, type Role } from "../lib/auth";
 import { formatNumber } from "../lib/format";
 import { HttpError } from "../lib/http";
@@ -10,7 +9,6 @@ import { requestReorder, type ReorderState } from "../lib/reorders";
 import {
   SAME_CODE_MS,
   lookupPart,
-  NEW_CUSTOMER,
   modesFor,
   viewModesFor,
   remember,
@@ -18,12 +16,12 @@ import {
   type Party,
   type ScanPart,
 } from "../lib/scan";
-import { customerChoicesOptions } from "../lib/customers";
+import { DEPARTMENTS } from "../lib/departments";
 import { poOptions } from "../lib/purchaseOrders";
 import { vendorsOptions } from "../lib/vendors";
 import { stockLevel } from "../components/ui/StockBadge";
 import { clampQty } from "../components/ui/Stepper";
-import { customerName, type Lookup } from "../components/scan/PartCard";
+import type { Lookup } from "../components/scan/PartCard";
 import { CODE_FIELD_ID } from "../components/scan/ScannerCard";
 import { useListening, useScannerBurst } from "./useScanner";
 import { useNow } from "./useNow";
@@ -57,26 +55,17 @@ export function useScan() {
   const [text, setText] = useState("");
   const [lookup, setLookup] = useState<Lookup>({ kind: "idle" });
   const [qty, setQty] = useState(1);
-  const [customerPick, setCustomerPick] = useState(() => remember("scan.customer") ?? "");
+  const [departmentPick, setDepartmentPick] = useState(() => remember("scan.department") ?? "");
   const [vendorPick, setVendorPick] = useState(() => remember("scan.vendor") ?? "");
-  const [newName, setNewName] = useState("");
-  const [newPhone, setNewPhone] = useState("");
   const [reorder, setReorder] = useState<ReorderState>({ kind: "idle" });
   const session = useScanSession(lookupPart, canScan);
   const listening = useListening(CODE_FIELD_ID);
   const now = useNow(session.rows.length > 0);
-  const customerList = useQuery({ ...customerChoicesOptions(), enabled: canScan }).data;
   const vendorList = useQuery({ ...vendorsOptions(), enabled: canScan && !poId }).data;
   const orderVendor = useQuery({ ...poOptions(poId ?? ""), enabled: canScan && Boolean(poId) }).data?.supplierName;
-  const [added, setAdded] = useState<Customer[]>([]);
-  const customers = useMemo(() => {
-    const listed = customerList?.items ?? [];
-    return [...listed, ...added.filter((a) => !listed.some((c) => c.id === a.id))];
-  }, [customerList, added]);
   const vendors = useMemo(() => (vendorList?.items ?? []).filter((v) => !v.blacklisted), [vendorList]);
   // A remembered choice only counts while it is still in the list.
-  const canAddCustomer = role === "admin";
-  const customerId = (canAddCustomer && customerPick === NEW_CUSTOMER) || customers.some((c) => c.id === customerPick) ? customerPick : "";
+  const department = (DEPARTMENTS as readonly string[]).includes(departmentPick) ? departmentPick : "";
   const vendorId = vendors.some((v) => v.id === vendorPick) ? vendorPick : "";
   const part: ScanPart | null = lookup.kind === "result" ? lookup.part : null;
   const { announce, clearError } = session;
@@ -128,39 +117,30 @@ export function useScan() {
 
   useScannerBurst((code) => void submitCode(code), focusField);
 
-  const pickCustomer = useCallback((id: string): void => {
-    setCustomerPick(id);
-    remember("scan.customer", id);
+  const pickDepartment = useCallback((name: string): void => {
+    setDepartmentPick(name);
+    remember("scan.department", name);
   }, []);
 
   const confirm = useCallback(async (): Promise<void> => {
     if (!canScan || !part || !mode || session.saving || qty < 1) return;
     const issuing = mode === "issue";
-    const customerArg = customerId === NEW_CUSTOMER ? { name: newName.trim(), phone: newPhone } : { id: customerId, name: customerName(customerId, customers, newName) };
-    if (issuing && !customerArg.name) return;
+    if (issuing && !department) return;
     const byOrder = poId && mode === "receive";
     if (mode === "receive" && !byOrder && !vendorId) return;
-    const onCustomerAdded = (c: Customer): void => {
-      setAdded((a) => [...a, c]);
-      pickCustomer(c.id);
-    };
     const receiptSource = byOrder ? { ref: poId } : { supplierId: vendorId };
     const result = await session.confirm({
       part,
       mode,
       qty,
-      ...(issuing ? { customer: customerArg, onCustomerAdded } : {}),
+      ...(issuing ? { department } : {}),
       ...(issuing ? {} : receiptSource),
     });
     if (result.status === "error") return;
     if (result.status === "saved" && result.part) setLookup({ kind: "result", part: result.part });
-    if (issuing) {
-      setNewName("");
-      setNewPhone("");
-    }
     setQty(1);
     focusField();
-  }, [canScan, part, mode, session, customerId, customers, newName, newPhone, vendorId, qty, focusField, poId, pickCustomer]);
+  }, [canScan, part, mode, session, department, vendorId, qty, focusField, poId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -197,14 +177,8 @@ export function useScan() {
   };
 
   const party: Party = {
-    customers,
-    customerId,
-    onCustomer: pickCustomer,
-    newName,
-    onNewName: setNewName,
-    newPhone,
-    onNewPhone: setNewPhone,
-    canAddCustomer,
+    department,
+    onDepartment: pickDepartment,
     vendors,
     vendorId,
     onVendor: (id: string): void => {

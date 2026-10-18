@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import type { Role } from "../../lib/auth";
-import type { Customer } from "../../lib/customers";
+import { DEPARTMENTS } from "../../lib/departments";
 import type { Mode, Party, ScanPart } from "../../lib/scan";
-import { NEW_CUSTOMER, approvalNote } from "../../lib/scan";
+import { approvalNote } from "../../lib/scan";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -13,7 +13,6 @@ import { Select } from "../ui/Select";
 import { Skeleton } from "../ui/Skeleton";
 import { Stepper } from "../ui/Stepper";
 import { StockBadge, stockLevel } from "../ui/StockBadge";
-import { TextField } from "../ui/TextField";
 import { formatNumber } from "../../lib/format";
 import type { ReorderState } from "../../lib/reorders";
 import type { SaveError } from "../../lib/scanSave";
@@ -64,9 +63,6 @@ function Loading(): ReactElement {
     </div>
   );
 }
-
-export const customerName = (id: string, customers: Customer[], newName: string): string =>
-  id === NEW_CUSTOMER ? newName.trim() : (customers.find((c) => c.id === id)?.name ?? "");
 
 export function confirmLabel(mode: Mode, qty: number, name: string): string {
   if (mode === "receive") return `Receive ${formatNumber(qty)}`;
@@ -122,27 +118,16 @@ function blocker(
   );
 }
 
-function CustomerPick({ party }: { party: Party }): ReactElement {
+function DepartmentPick({ party }: { party: Party }): ReactElement {
   return (
-    <>
-      <Select
-        label="Customer"
-        value={party.customerId}
-        onChange={party.onCustomer}
-        placeholder="Choose a customer"
-        required
-        options={[
-          ...party.customers.map((c) => ({ value: c.id, label: c.name })),
-          ...(party.canAddCustomer ? [{ value: NEW_CUSTOMER, label: "Add a new customer" }] : []),
-        ]}
-      />
-      {party.customerId === NEW_CUSTOMER ? (
-        <>
-          <TextField label="Customer name" value={party.newName} onChange={(e) => party.onNewName(e.target.value)} autoComplete="off" maxLength={100} required />
-          <TextField label="Phone" hint="Optional." value={party.newPhone} onChange={(e) => party.onNewPhone(e.target.value)} inputMode="tel" autoComplete="off" />
-        </>
-      ) : null}
-    </>
+    <Select
+      label="Department"
+      value={party.department}
+      onChange={party.onDepartment}
+      placeholder="Choose a department"
+      required
+      options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+    />
   );
 }
 
@@ -182,7 +167,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
   } = props;
   const reorderAt = part.reorderAt;
   const level = stockLevel(part.onHand, reorderAt ?? 0);
-  const name = customerName(party.customerId, party.customers, party.newName);
+  const name = party.department;
   const issuing = mode === "issue";
   const small = part.tracking !== "serial";
   const outOfStock = issuing && part.onHand <= 0;
@@ -192,7 +177,7 @@ function Result(props: PartCardProps & { part: ScanPart }): ReactElement {
 
   const form = (
     <div className="mt-6 grid gap-4">
-      {issuing ? <CustomerPick party={party} /> : <VendorPick party={party} orderScoped={props.orderScoped} />}
+      {issuing ? <DepartmentPick party={party} /> : <VendorPick party={party} orderScoped={props.orderScoped} />}
       <Stepper
         label="Quantity"
         autoFocus={small}
