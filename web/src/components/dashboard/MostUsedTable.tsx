@@ -11,7 +11,7 @@ import { useToast } from "../Toast";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ActionMenu } from "../ui/ActionMenu";
-import { Card } from "../ui/Card";
+import { Card, cardHeaderClass } from "../ui/Card";
 import { DataTable, type Column } from "../ui/DataTable";
 import { EmptyState } from "../ui/EmptyState";
 import { SkeletonRow } from "../ui/Skeleton";
@@ -81,9 +81,9 @@ export function MostUsedTable({ rows, label }: { rows: Row[] | undefined; label:
   ];
   return (
     <Card as="section" aria-labelledby="most-used" aria-busy={!rows} className="overflow-hidden">
-      <h2 id="most-used" className="m-0 px-4 pt-4 pb-2 t-h3 text-(--text-primary)">
+      <h2 id="most-used" className={`m-0 ${cardHeaderClass} justify-start gap-2 pb-2 t-h3 text-(--text-primary)`}>
         Most used parts
-        <span className="ml-2 t-caption font-normal text-(--text-secondary)">{label}</span>
+        <span className="t-caption font-normal text-(--text-secondary)">{label}</span>
       </h2>
       {!rows ? (
         <ul className="m-0 list-none p-0" aria-hidden="true">

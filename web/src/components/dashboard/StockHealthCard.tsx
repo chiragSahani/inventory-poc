@@ -5,7 +5,7 @@ import { ChartSkeleton } from "../charts/ChartCard";
 import { formatINR, formatPercent } from "../../lib/format";
 import { DonutChart } from "../charts/lazy";
 import type { Slice } from "../charts/DonutChart";
-import { Card } from "../ui/Card";
+import { Card, cardHeaderClass } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { Skeleton } from "../ui/Skeleton";
 
@@ -21,10 +21,10 @@ export function StockHealthCard({ data }: { data: Dashboard | undefined }): Reac
   const slices: Slice[] = data ? ROWS.map((r) => ({ name: r.label, value: data.health[r.key].value ?? 0, tone: r.tone })) : [];
   return (
     <Card as="section" aria-labelledby="health-title" aria-busy={!data} className="flex h-full flex-col">
-      <h2 id="health-title" className="m-0 px-4 pt-4 t-h3 text-(--text-primary)">
+      <h2 id="health-title" className={`m-0 ${cardHeaderClass} t-h3 text-(--text-primary)`}>
         Stock health
       </h2>
-      <div className="flex justify-center px-4 pt-4">
+      <div className="flex justify-center px-4 pt-2">
         {data ? (
           <Suspense fallback={<ChartSkeleton height={176} />}>
             <DonutChart
