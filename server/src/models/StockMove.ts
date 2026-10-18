@@ -1,8 +1,8 @@
-import { Schema, model, Types, type InferSchemaType } from "mongoose";
+import { Schema, model, Types, type ClientSession, type Document, type InferSchemaType } from "mongoose";
 
 import { DEPARTMENTS } from "../lib/departments.js";
-
 import { announceMovement } from "../lib/movement-events.js";
+import { Part } from "./Part.js";
 
 const stockMoveSchema = new Schema(
   {
@@ -46,11 +46,25 @@ stockMoveSchema.index({ sku: 1, created_at: 1 });
 // Lets the whole-ledger sum per part (parts list, low stock) read the index alone.
 stockMoveSchema.index({ sku: 1, qty: 1 });
 
-stockMoveSchema.post("save", (doc) => announceMovement(doc.sku));
+// Every move also adds to its part's kept balance (parts.on_hand) in the same session, so lists read one field
+// instead of summing the whole ledger. The ledger stays the truth: repairOnHand() rebuilds balances from it.
+async function addToOnHand(docs: { sku: string; qty: number }[], session: ClientSession | null): Promise<void> {
+  const bySku = new Map<string, number>();
+  for (const d of docs) bySku.set(d.sku, (bySku.get(d.sku) ?? 0) + d.qty);
+  const ops = [...bySku].map(([sku, qty]) => ({ updateOne: { filter: { _id: sku }, update: { $inc: { on_hand: qty } } } }));
+  await Part.bulkWrite(ops as unknown as Parameters<typeof Part.bulkWrite>[0], { session: session ?? undefined });
+}
+
+stockMoveSchema.post("save", async (doc) => {
+  await addToOnHand([doc], doc.$session());
+  announceMovement(doc.sku);
+});
 // insertMany skips save hooks; bulk part adds and register imports write opening stock this way.
-stockMoveSchema.post("insertMany", (docs: { sku: string }[]) =>
-  docs.forEach((d) => announceMovement(d.sku)),
-);
+stockMoveSchema.post("insertMany", async (docs: (Document & { sku: string; qty: number })[]) => {
+  if (docs.length === 0) return;
+  await addToOnHand(docs, docs[0]!.$session());
+  docs.forEach((d) => announceMovement(d.sku));
+});
 stockMoveSchema.index({ type: 1, created_at: -1 });
 // A move can be reversed once: a second undo hits this index.
 stockMoveSchema.index({ reverses: 1 }, { unique: true, sparse: true });

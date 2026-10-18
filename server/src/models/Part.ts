@@ -35,6 +35,8 @@ const partSchema = new Schema(
     supplier_part_no: { type: String },
     moq: { type: Number },
     image_ids: { type: [Types.ObjectId], default: undefined },
+    // Kept equal to the ledger sum by the StockMove hooks; a cache for lists, never written to fix stock.
+    on_hand: { type: Number, default: 0 },
   },
   {
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
