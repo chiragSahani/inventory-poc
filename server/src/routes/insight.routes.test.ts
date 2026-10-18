@@ -12,7 +12,9 @@ import { Part } from "../models/Part.js";
 import { PurchaseOrder } from "../models/PurchaseOrder.js";
 import { StockMove } from "../models/StockMove.js";
 import { claimDailyRun } from "../repositories/insight.repository.js";
+import { setPoFields } from "../repositories/purchase-order.repository.js";
 import { recomputeParts } from "../services/insight.service.js";
+import { cancelPo, sendPo } from "../services/purchase-order-flow.service.js";
 import type { Role } from "../types/auth.types.js";
 
 const DAY = 86_400_000;
@@ -308,8 +310,6 @@ describe("keeping figures fresh", () => {
     expect(seen).toEqual(["SP-1"]);
   });
 
-  it("should refresh just one part, keeping its ABC class from the last full run", async () => {
-    await steadyPart("SP-1", { perDay: 5, cost: 400, onHand: 100 });
   it("should announce a part when its lead time, MOQ or pack size changes, since they set the reorder point", async () => {
     await Part.create({ _id: "SP-1", name: "Pin", lead_days: 5, price: "5.00" });
     const seen: string[] = [];
@@ -338,6 +338,8 @@ describe("keeping figures fresh", () => {
     expect(seen).toEqual(["SP-1", "SP-2", "SP-1", "SP-2"]);
   });
 
+  it("should refresh just one part, keeping its ABC class from the last full run", async () => {
+    await steadyPart("SP-1", { perDay: 5, cost: 400, onHand: 100 });
     await steadyPart("SP-2", { perDay: 1, cost: 20, onHand: 100 });
     await call("post", "/api/insights/run");
     await StockMove.create({ sku: "SP-1", qty: -90, type: "issue" });
