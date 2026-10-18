@@ -24,7 +24,6 @@ const { IssueRequest } = await import("../models/IssueRequest.js");
 const { Counter } = await import("../models/Counter.js");
 const { Setting } = await import("../models/Setting.js");
 const { Supplier } = await import("../models/Supplier.js");
-const { Customer } = await import("../models/Customer.js");
 const { PurchaseOrder } = await import("../models/PurchaseOrder.js");
 const { StockCount } = await import("../models/StockCount.js");
 const { PartInsight } = await import("../models/PartInsight.js");
@@ -44,7 +43,6 @@ await Promise.all([
   Counter.init(),
   Setting.init(),
   Supplier.init(),
-  Customer.init(),
   PurchaseOrder.init(),
 ]);
 
@@ -76,7 +74,6 @@ beforeEach(async () => {
     Counter.deleteMany({}),
     Setting.deleteMany({}),
     Supplier.deleteMany({}),
-    Customer.deleteMany({}),
     PurchaseOrder.deleteMany({}),
     StockCount.deleteMany({}),
     PartInsight.deleteMany({}),

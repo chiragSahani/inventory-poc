@@ -4,7 +4,6 @@ import { Part } from "../models/Part.js";
 import {
   bearer,
   call,
-  seedCustomer,
   seedSupplier,
   supplierBearer,
 } from "../test/route-helpers.js";
@@ -50,9 +49,9 @@ async function runFlow(
 
   const received = await call("post", `/api/purchase-orders/${poId}/receive`, store, {
     lines: [{ sku, qty: 10 }],
+  });
   expect(received.status).toBe(200);
   expect((await call("patch", `/api/parts/${sku}`, admin, { price: 25 })).status).toBe(200);
-  });
 
   const partRes = await call("get", `/api/parts/${sku}`, admin);
   expect(partRes.body.data).toMatchObject({
@@ -70,7 +69,7 @@ async function runFlow(
     {
       sku,
       qty: 2,
-      customerId: await seedCustomer(),
+      department: "Plant",
     },
   );
   expect(issue.status).toBe(201);

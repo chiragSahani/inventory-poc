@@ -8,7 +8,6 @@ import { AppUser } from "../models/AppUser.js";
 import { IssueRequest } from "../models/IssueRequest.js";
 import { Part } from "../models/Part.js";
 import { StockMove } from "../models/StockMove.js";
-import { seedCustomer } from "../test/route-helpers.js";
 import type { Role } from "../types/auth.types.js";
 
 const storeId = new Types.ObjectId().toHexString();
@@ -87,17 +86,17 @@ describe("GET /api/users?role=mechanic", () => {
   });
 });
 
-describe("issue request for a customer, and undo", () => {
+describe("issue request for a department, and undo", () => {
   it("should store who the part is for", async () => {
     await part(10, { criticality: "Vital" });
-    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, customerId: await seedCustomer("Rahul Verma") });
+    const res = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Quality" });
     expect(res.status).toBe(201);
-    expect((await IssueRequest.findById(res.body.data.id))?.requested_by_name).toBe("Rahul Verma");
+    expect((await IssueRequest.findById(res.body.data.id))?.requested_by_name).toBe("Quality");
   });
 
   it("should cancel a pending request on undo", async () => {
     await part(10, { criticality: "Vital" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, customerId: await seedCustomer() });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Loom" });
     const res = await post(`/api/issue-requests/${made.body.data.id}/undo`);
     expect(res.body.data).toMatchObject({ status: "cancelled" });
     expect((await IssueRequest.findById(made.body.data.id))?.status).toBe("cancelled");
@@ -105,7 +104,7 @@ describe("issue request for a customer, and undo", () => {
 
   it("should reverse an auto-approved issue on undo, once", async () => {
     await part(10, { price: "50.00" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, customerId: await seedCustomer() });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 2, department: "Loom" });
     expect(made.body.data.status).toBe("approved");
     expect((await post(`/api/issue-requests/${made.body.data.id}/undo`)).status).toBe(200);
     const moves = await StockMove.find({ sku: "SP-0001" }).sort({ _id: 1 });
@@ -115,7 +114,7 @@ describe("issue request for a customer, and undo", () => {
 
   it("should refuse undo after 10 seconds or for another person's request", async () => {
     await part(10, { criticality: "Vital" });
-    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 1, customerId: await seedCustomer() });
+    const made = await post("/api/issue-requests", { sku: "SP-0001", qty: 1, department: "Loom" });
     const other = await post(`/api/issue-requests/${made.body.data.id}/undo`, {}, "store", someoneElse);
     expect(other.status).toBe(404);
     await IssueRequest.collection.updateOne({ _id: made.body.data.id }, { $set: { created_at: new Date(Date.now() - 11_000) } });
