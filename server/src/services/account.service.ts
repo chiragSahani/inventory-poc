@@ -1,13 +1,11 @@
 import bcrypt from "bcryptjs";
 
-import { config } from "../lib/env.js";
 import { AppUser } from "../models/AppUser.js";
 import { findSettingValue, saveSettingValue } from "../repositories/setting.repository.js";
 import { revokeOtherFamilies } from "../repositories/refresh-token.repository.js";
 import { findUserById } from "../repositories/user.repository.js";
 import type { StoreSettings } from "../types/profile.types.js";
 import { AppError } from "../util/app-error.js";
-import { mailboxStatus } from "./invoice.service.js";
 
 const STORE_KEY = "store";
 const DEFAULTS: StoreSettings = { name: "Accretion Industries", gstin: null, address: null, deadStockDays: 180, serviceLevel: 95 };
@@ -69,14 +67,4 @@ export async function transferAdmin(ownerId: string, targetId: string, password:
   await AppUser.updateOne({ _id: ownerId }, { $set: { role: "manager" } });
   await revokeOtherFamilies(targetId, undefined, new Date());
   await revokeOtherFamilies(ownerId, undefined, new Date());
-}
-
-export interface ServicesDto {
-  mailbox: { configured: boolean; connected: boolean; lastCheckedAt: string | null; error: string | null; address: string | null };
-}
-
-/** What the store is connected to. The mailbox is set up on the server, so this reports it and cannot change it. */
-export async function getServices(): Promise<ServicesDto> {
-  const mailbox = await mailboxStatus();
-  return { mailbox: { ...mailbox, address: mailbox.configured ? (config.MAILBOX_USER ?? null) : null } };
 }

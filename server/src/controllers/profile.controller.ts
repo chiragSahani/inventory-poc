@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from "express";
 
 import {
   deleteAccount,
-  getServices,
   getStoreSettings,  saveStoreSettings,
   transferAdmin,
 } from "../services/account.service.js";
@@ -110,6 +109,3 @@ export const getAvatarController = wrap(async (req, res) => {
   sendBinary(res, data, type, { "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff" });
 });
 
-export const getServicesController = wrap(async (_req, res) => {
-  sendOk(res, await getServices());
-});
