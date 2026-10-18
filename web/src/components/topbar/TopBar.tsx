@@ -26,7 +26,6 @@ export function TopBar({ role, counts, menuOpen, onOpenMenu, onSearch, onScan }:
   const items: MenuItem[] = [
     ...(manage ? [{ label: "Part", icon: "plus" as const, onSelect: () => navigate("/parts/new") }] : []),
     { label: "Scan a part", icon: "scan", onSelect: () => navigate("/scan") },
-    ...(manage ? [{ label: "Invoice", icon: "upload" as const, onSelect: () => navigate("/invoices?upload=1") }] : []),
   ];
   return (
     <header className={`sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--border-subtle) bg-(--bg-surface) px-2 pt-[env(safe-area-inset-top)] min-[900px]:gap-3 min-[900px]:px-8 ${onScan ? "max-[899px]:hidden" : ""}`}>
