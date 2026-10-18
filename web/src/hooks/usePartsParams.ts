@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { DEPARTMENTS } from "../lib/departments";
 import { DEFAULT_PARAMS, FILTERS, SORTS, type PartsParams } from "../lib/parts";
 
 export type ChangeParams = (changes: Record<string, string | null>) => void;
@@ -13,6 +14,7 @@ export function usePartsParams(): [PartsParams, ChangeParams] {
     q: search.get("q") ?? "",
     filter: asFilter(search.get("filter")),
     category: search.get("category") ?? "",
+    department: DEPARTMENTS.find((d) => d === search.get("department")) ?? "",
     vendor: search.get("vendor") ?? "",
     sort: asSort(search.get("sort")),
     dir: search.get("dir") === "desc" ? "desc" : "asc",

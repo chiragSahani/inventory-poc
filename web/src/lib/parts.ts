@@ -60,6 +60,7 @@ export interface PartsParams {
   q: string;
   filter: PartFilter;
   category: string;
+  department: string;
   /** A vendor id: only the parts that vendor supplies. */
   vendor: string;
   sort: PartSort;
@@ -80,13 +81,14 @@ export const PAGE_SIZE = 25;
 export const canManage = (role: Role): boolean => role === "admin" || role === "manager";
 export const canPrint = (role: Role): boolean => role === "admin" || role === "manager" || role === "store";
 
-export const DEFAULT_PARAMS: PartsParams = { q: "", filter: "all", category: "", vendor: "", sort: "name", dir: "asc", page: 1 };
+export const DEFAULT_PARAMS: PartsParams = { q: "", filter: "all", category: "", department: "", vendor: "", sort: "name", dir: "asc", page: 1 };
 
 function listPath(params: PartsParams, limit: number): string {
   const search = new URLSearchParams({ page: String(params.page), limit: String(limit) });
   if (params.q) search.set("q", params.q);
   if (params.filter !== "all") search.set("filter", params.filter);
   if (params.category) search.set("category", params.category);
+  if (params.department) search.set("department", params.department);
   if (params.vendor) search.set("vendor", params.vendor);
   search.set("sort", params.sort);
   search.set("dir", params.dir);
