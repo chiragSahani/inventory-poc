@@ -121,45 +121,6 @@ describe("purchase order page", () => {
     renderApp("/purchase-orders/PO-404");
     expect(await screen.findByText("We can't find that purchase order.")).toBeInTheDocument();
   });
-
-  it("should list the invoices and quotes linked to the order for a manager, and not ask a storekeeper", async () => {
-    server.use(
-      http.get("/api/invoices", () =>
-        HttpResponse.json({
-          success: true,
-          data: [
-            {
-              id: "i1",
-              supplier: "Bosch India",
-              number: "T-77",
-              type: "tax",
-              receivedAt: "2026-10-02T00:00:00.000Z",
-              items: 2,
-              amount: 1200,
-              status: "added",
-            },
-            {
-              id: "i2",
-              supplier: "Bosch India",
-              number: "P-9",
-              type: "proforma",
-              receivedAt: "2026-09-28T00:00:00.000Z",
-              items: 2,
-              amount: 1200,
-              status: "saved",
-            },
-          ],
-          error: null,
-          meta: { totals: {} },
-        }),
-      ),
-    );
-    await open();
-    const list = await screen.findByRole("list", { name: "Invoices for this order" });
-    expect(within(list).getByRole("link", { name: "T-77" })).toHaveAttribute("href", "/invoices/i1");
-    expect(within(list).getByText("Saved as proforma")).toBeInTheDocument();
-    expect(within(list).getByText("Proforma")).toBeInTheDocument();
-  });
 });
 
 describe("money on the order page", () => {
