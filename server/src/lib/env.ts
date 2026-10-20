@@ -31,6 +31,12 @@ const envSchema = z.object({
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .optional(),
   ),
+  // Phone alerts (Web Push). Make a pair with `npx web-push generate-vapid-keys`; leave empty to turn them off.
+  VAPID_PUBLIC_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  VAPID_PRIVATE_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  VAPID_SUBJECT: z.preprocess(blankToUndefined, z.string().optional()),
+  // Hour (in India) when overdue purchase orders are announced.
+  PO_OVERDUE_HOUR: z.coerce.number().int().min(0).max(23).default(9),
   INSIGHT_HOUR: z.coerce.number().int().min(0).max(23).default(2),
   SLOW_REQUEST_MS: z.coerce.number().int().min(0).default(1000),
   MONGO_SLOW_MS: z.coerce.number().int().min(0).default(200),

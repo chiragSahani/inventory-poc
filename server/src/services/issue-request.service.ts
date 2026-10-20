@@ -37,6 +37,7 @@ import type {
 import { AppError } from "../util/app-error.js";
 import { syncPoReceipts } from "./purchase-order-flow.service.js";
 import { partyOf, resolveParty, type Party, type ResolvedParty } from "./issue-party.service.js";
+import { alertRequestCreated, alertRequestDecided } from "./push.service.js";
 import { usualWeek } from "./stock.service.js";
 
 const ruleSchema = z.object({ on: z.boolean(), limit: z.number() });
@@ -240,6 +241,15 @@ export async function createIssueRequest(
     },
     "issue_request.created",
   );
+  void alertRequestCreated({
+    id: created.id,
+    status: created.status,
+    partName: created.partName,
+    qty: input.qty,
+    kind: input.kind,
+    requesterRole: input.requesterRole,
+    requestedBy: input.requestedBy,
+  });
   return created;
 }
 
@@ -412,6 +422,7 @@ export async function decideIssueRequest(
       if (decided.outcome === "approved")
         recordStockUnits(pending.receipt ? "receive" : "issue", pending.qty);
       reportDecision(input, decided);
+      if (decided.outcome === "approved" || decided.outcome === "rejected") void alertRequestDecided(decided.id);
       return decided;
     },
     { "app.issue_request.approve": input.approve },

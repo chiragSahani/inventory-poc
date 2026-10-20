@@ -2,6 +2,7 @@ import { isObjectIdOrHexString, type HydratedDocument } from "mongoose";
 
 import { AppUser, type AppUserDoc } from "../models/AppUser.js";
 import type { Role } from "../types/auth.types.js";
+import type { NotifyKey } from "../types/profile.types.js";
 
 export interface CreateUserInput {
   name: string;
@@ -56,6 +57,20 @@ export async function listActiveByRole(
   role: Role,
 ): Promise<HydratedDocument<AppUserDoc>[]> {
   return AppUser.find({ role, active: true }).sort({ name: 1 });
+}
+
+// Active users in these roles who have not switched this alert off (a missing choice means on).
+export async function idsWantingAlert(roles: Role[], key: NotifyKey, among?: string[]): Promise<string[]> {
+  const rows = await AppUser.find(
+    {
+      role: { $in: roles },
+      active: true,
+      [`notify_in_app.${key}`]: { $ne: false },
+      ...(among ? { _id: { $in: among.filter((id) => isObjectIdOrHexString(id)) } } : {}),
+    },
+    { _id: 1 },
+  ).lean<{ _id: { toString(): string } }[]>();
+  return rows.map((r) => r._id.toString());
 }
 
 export async function namesByIds(ids: string[]): Promise<Map<string, string>> {

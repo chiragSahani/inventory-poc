@@ -3,6 +3,7 @@ import { classifyAbc } from "../lib/intelligence/abc.js";
 import { explainCover, explainReorderPoint } from "../lib/intelligence/explain.js";
 import { annualConsumption, buildInsight, type InsightRecord } from "../lib/intelligence/insight.js";
 import { weightedAverageCost } from "../lib/intelligence/cost.js";
+import { stockAlert, stockLevel, type StockAlertItem } from "../lib/stock-alert.js";
 import type { Abc, Move } from "../lib/intelligence/types.js";
 import type { PartInsightDoc } from "../models/PartInsight.js";
 import {
@@ -15,6 +16,7 @@ import {
   removeInsightsExcept,
   saveInsights,
   storedClasses,
+  storedStock,
   type MoveRow,
   type PartRow,
 } from "../repositories/insight.repository.js";
@@ -72,13 +74,16 @@ export async function recomputeAll(now: Date = new Date()): Promise<{ parts: num
 }
 
 // Just these parts, keeping the ABC class from the last full run. After a stock movement.
-export async function recomputeParts(skus: string[], now: Date = new Date()): Promise<void> {
-  const [parts, moves, onOrder, lead, classes] = await Promise.all([
+// Recomputes these parts and returns the ones that just got worse (newly low or out), for the phone alerts.
+// A part with no earlier insight is new, so it has nothing to compare against and stays quiet.
+export async function recomputeParts(skus: string[], now: Date = new Date()): Promise<StockAlertItem[]> {
+  const [parts, moves, onOrder, lead, classes, before] = await Promise.all([
     loadParts(skus),
     loadMoves(skus),
     onOrderBySku(),
     learnedLeadDays(),
     storedClasses(skus),
+    storedStock(skus),
   ]);
   const bySku = groupBySku(moves);
   const records: InsightRecord[] = parts.map((p) =>
@@ -92,6 +97,17 @@ export async function recomputeParts(skus: string[], now: Date = new Date()): Pr
     }),
   );
   await saveInsights(records);
+  return records.flatMap((r, i) => {
+    const part = parts[i]!;
+    const was = before.get(r.sku);
+    if (!was) return [];
+    const manual = part.min_stock ?? null;
+    const level = stockAlert(
+      stockLevel(was.onHand, effectiveReorder(manual, was.reorderPoint)),
+      stockLevel(r.onHand, effectiveReorder(manual, r.reorderPoint)),
+    );
+    return level ? [{ sku: r.sku, name: part.name, onHand: r.onHand, level }] : [];
+  });
 }
 
 function healthBucket(r: Stored, level: number): "inStock" | "low" | "out" | "notMoving" {
