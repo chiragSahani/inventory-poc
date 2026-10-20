@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ReactElement } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { homeFor, refresh, useAuth } from "./lib/auth";
+import { relinkPhoneAlerts } from "./lib/push";
 import { queryClient } from "./lib/queryClient";
 import { LoginPage } from "./pages/LoginPage";
 import { InvitePage } from "./pages/InvitePage";
@@ -41,6 +42,11 @@ export function AppRoutes(): ReactElement {
   useEffect(() => {
     if (auth.status === "checking") void refresh();
   }, [auth.status]);
+
+  const userId = auth.status === "signedIn" ? auth.user.id : null;
+  useEffect(() => {
+    if (userId) relinkPhoneAlerts().catch(() => undefined);
+  }, [userId]);
 
   return (
     <ToastProvider>

@@ -125,7 +125,24 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
   return retry;
 }
 
+// A shared store phone must stop getting this person's alerts once they sign out.
+async function forgetThisPhone(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();
+  if (!sub) return;
+  await api("/api/me/push", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  });
+}
+
 export async function signOut(): Promise<void> {
+  try {
+    await forgetThisPhone();
+  } catch {
+    // The server drops it on its own the first time an alert can't be delivered.
+  }
   try {
     await send("/api/auth/logout", { method: "POST" });
   } catch {

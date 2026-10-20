@@ -6,6 +6,7 @@ import type { Role } from "../../lib/auth";
 import { Badge } from "../ui/Badge";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
+import { PhoneAlerts } from "./PhoneAlerts";
 import { SavedMark } from "./SavedMark";
 import { SectionCard } from "./SectionCard";
 
@@ -45,7 +46,8 @@ export function NotificationsCard({ role, value }: NotificationsCardProps): Reac
 
   const columns = showEmail ? 4 : 3;
   return (
-    <SectionCard id="notifications" title="Notifications" description="Choose what shows up in the app. Changes save as you make them.">
+    <SectionCard id="notifications" title="Notifications" description="Choose what shows up in the app and as alerts on your phone. Changes save as you make them.">
+      {rows.length > 0 ? <PhoneAlerts /> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] border-collapse">
           <caption className="sr-only">Notification choices</caption>

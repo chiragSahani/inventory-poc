@@ -4,6 +4,7 @@ import { app } from "./app.js";
 import { connect, disconnect } from "./lib/db.js";
 import { config } from "./lib/env.js";
 import { logger } from "./lib/logger.js";
+import { startAlertJob } from "./services/alert-job.service.js";
 import { startInsightJob, type InsightJob } from "./services/insight-job.service.js";
 import { repairOnHand } from "./services/stock.service.js";
 import { startMetricsServer } from "./lib/metrics-server.js";
@@ -79,8 +80,14 @@ async function main(): Promise<void> {
     logger.info({ port: config.METRICS_PORT }, "metrics server listening");
   }
   const server = await listen();
-  const job = startInsightJob(config.INSIGHT_HOUR);
-  installShutdown(server, metrics, job);
+  const insights = startInsightJob(config.INSIGHT_HOUR);
+  const alerts = startAlertJob(config.PO_OVERDUE_HOUR);
+  installShutdown(server, metrics, {
+    stop: () => {
+      insights.stop();
+      alerts.stop();
+    },
+  });
   logger.info({ port: config.PORT }, "server listening");
 }
 

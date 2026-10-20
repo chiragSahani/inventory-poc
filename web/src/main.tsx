@@ -19,3 +19,6 @@ if (el) {
     </StrictMode>,
   );
 }
+
+// The service worker only shows phone alerts; it caches nothing.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
