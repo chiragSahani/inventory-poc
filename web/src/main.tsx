@@ -1,7 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -13,8 +11,6 @@ import "./styles/apple-tokens.css";
 import "./styles/index.css";
 import { App } from "./App";
 
-gsap.registerPlugin(useGSAP);
-
 const el = document.getElementById("root");
 if (el) {
   createRoot(el).render(
@@ -23,3 +19,6 @@ if (el) {
     </StrictMode>,
   );
 }
+
+// The service worker only shows phone alerts; it caches nothing.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);

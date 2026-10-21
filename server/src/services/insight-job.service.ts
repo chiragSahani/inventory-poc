@@ -2,6 +2,7 @@ import { onMovementRecorded } from "../lib/movement-events.js";
 import { logger } from "../lib/logger.js";
 import { claimDailyRun } from "../repositories/insight.repository.js";
 import { recomputeAll, recomputeParts } from "./insight.service.js";
+import { alertStock } from "./push.service.js";
 import { repairOnHand } from "./stock.service.js";
 
 const REFRESH_AFTER_MS = 1500;
@@ -33,7 +34,9 @@ export function startInsightJob(hour = 2): InsightJob {
     flush = setTimeout(() => {
       const skus = [...pending];
       pending.clear();
-      recomputeParts(skus).catch((err: unknown) => logger.error({ err }, "insights.refresh_failed"));
+      recomputeParts(skus)
+        .then((alerts) => alertStock(alerts))
+        .catch((err: unknown) => logger.error({ err }, "insights.refresh_failed"));
     }, REFRESH_AFTER_MS);
     flush.unref();
   });

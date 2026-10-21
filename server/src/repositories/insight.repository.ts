@@ -123,11 +123,18 @@ export async function storedClasses(skus: string[]): Promise<Map<string, "A" | "
   return new Map(rows.map((r) => [r._id, r.abc]));
 }
 
-// One run a day across servers: the first to claim today's date wins, the others skip.
-export async function claimDailyRun(date: string): Promise<boolean> {
+// One run a day across servers: the first to claim today's date wins, the others skip. Each job has its own key.
+export async function storedStock(skus: string[]): Promise<Map<string, { onHand: number; reorderPoint: number }>> {
+  const rows = await PartInsight.find({ _id: { $in: skus } }, { on_hand: 1, reorder_point: 1 }).lean<
+    { _id: string; on_hand: number; reorder_point: number }[]
+  >();
+  return new Map(rows.map((r) => [r._id, { onHand: r.on_hand, reorderPoint: r.reorder_point }]));
+}
+
+export async function claimDailyRun(date: string, job = "intelligence_run"): Promise<boolean> {
   try {
     const res = await Setting.findOneAndUpdate(
-      { _id: "intelligence_run", "value.date": { $ne: date } },
+      { _id: job, "value.date": { $ne: date } },
       { $set: { value: { date } } },
       { upsert: true, new: true },
     );

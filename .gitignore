@@ -24,3 +24,7 @@ CLAUDE.md
 # Playwright
 web/test-results/
 web/playwright-report/
+
+# SSH deploy key
+/inv
+/inv.pub

@@ -3,14 +3,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
   type ReactNode,
 } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
 import { prefersReducedMotion } from "../hooks/useReducedMotion";
 import { FALLBACK_MESSAGE, HttpError } from "../lib/http";
 import { Icon } from "./ui/Icon";
@@ -33,15 +32,15 @@ function toastText(error: unknown): string | null {
 
 function Bubble({ text, tone }: { text: string; tone: Tone }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
-  useGSAP(
-    () => {
-      // A popover sits in the top layer, above an open dialog. Shown after the dialog, so on top of it.
-      ref.current?.showPopover?.();
-      if (!prefersReducedMotion())
-        gsap.from(ref.current, { y: 16, autoAlpha: 0, duration: 0.35, ease: "power3.out" });
-    },
-    { scope: ref },
-  );
+  useLayoutEffect(() => {
+    // A popover sits in the top layer, above an open dialog. Shown after the dialog, so on top of it.
+    ref.current?.showPopover?.();
+    if (!prefersReducedMotion())
+      ref.current?.animate?.(
+        [{ transform: "translateY(16px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 350, easing: "cubic-bezier(0.215, 0.61, 0.355, 1)" },
+      );
+  }, []);
   const error = tone === "error";
   return (
     <div

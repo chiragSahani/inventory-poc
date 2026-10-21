@@ -15,11 +15,13 @@ import {
   updateProfileController,
   uploadAvatarController,
 } from "../controllers/profile.controller.js";
+import { getPushKeyController, subscribePushController, unsubscribePushController } from "../controllers/push.controller.js";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 import { uploadAvatar } from "../middleware/avatar-upload.middleware.js";
 import { passwordChangeLimiter } from "../middleware/rate-limit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { emptyBodySchema } from "../validators/common.validator.js";
+import { pushSubscribeSchema, pushUnsubscribeSchema } from "../validators/push.validator.js";
 import {
   changePasswordSchema,
   deleteAccountSchema,
@@ -40,6 +42,9 @@ meRouter.post("/avatar", uploadAvatar, uploadAvatarController);
 meRouter.delete("/avatar", validate(emptyBodySchema, "body"), removeAvatarController);
 meRouter.get("/notifications", getNotificationsController);
 meRouter.patch("/notifications", validate(notificationsSchema, "body"), updateNotificationsController);
+meRouter.get("/push", getPushKeyController);
+meRouter.put("/push", validate(pushSubscribeSchema, "body"), subscribePushController);
+meRouter.delete("/push", validate(pushUnsubscribeSchema, "body"), unsubscribePushController);
 meRouter.get("/sessions", listSessionsController);
 meRouter.delete("/sessions", validate(emptyBodySchema, "body"), signOutOthersController);
 meRouter.delete("/sessions/:id", signOutSessionController);

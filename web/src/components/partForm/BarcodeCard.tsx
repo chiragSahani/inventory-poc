@@ -1,14 +1,13 @@
 import { useMemo, type ReactElement } from "react";
-import { useBwip, type Bwip } from "../../lib/bwip";
+import { code128 } from "../../lib/code128";
 import { CODE_RE } from "../../lib/partEditor";
 import { FormCard } from "./FormCard";
 import { Text } from "./Cards";
 import type { FormApi } from "./form";
 
 // Only a code the server would accept is drawn, so odd text never ends up in markup.
-export function code128Svg(bwip: Bwip, code: string): string | null {
-  if (!CODE_RE.test(code)) return null;
-  return bwip.toSVG({ bcid: "code128", text: code, scale: 2, height: 12, includetext: true, textxalign: "center" });
+export function code128Svg(code: string): string | null {
+  return CODE_RE.test(code) ? code128(code) : null;
 }
 
 interface Props {
@@ -20,9 +19,7 @@ interface Props {
 }
 
 export function BarcodeCard({ form, mode, code, printAfter, onPrintAfter }: Props): ReactElement {
-  const bwip = useBwip();
-  const svg = useMemo(() => (bwip ? code128Svg(bwip, code) : null), [bwip, code]);
-  const loading = bwip === null && CODE_RE.test(code);
+  const svg = useMemo(() => code128Svg(code), [code]);
   return (
     <FormCard title="Barcode">
       <Text
@@ -37,7 +34,7 @@ export function BarcodeCard({ form, mode, code, printAfter, onPrintAfter }: Prop
         {svg ? (
           <div aria-hidden="true" className="[&>svg]:mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-72" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : (
-          <span className="t-caption text-(--text-secondary)">{loading ? "Getting the barcode ready." : "The barcode shows once the code is valid."}</span>
+          <span className="t-caption text-(--text-secondary)">The barcode shows once the code is valid.</span>
         )}
       </div>
       {mode === "add" ? (
