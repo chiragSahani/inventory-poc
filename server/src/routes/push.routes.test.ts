@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -6,7 +8,7 @@ import { PushSubscription } from "../models/PushSubscription.js";
 import { bearer, uid } from "../test/route-helpers.js";
 
 const ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc123";
-const KEYS = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
+const KEYS = { p256dh: randomBytes(65).toString("base64url"), auth: randomBytes(16).toString("base64url") };
 
 const put = (auth: string, body: object) => request(app).put("/api/me/push").set("Authorization", auth).send(body);
 const del = (auth: string, body: object) => request(app).delete("/api/me/push").set("Authorization", auth).send(body);
