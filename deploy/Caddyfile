@@ -1,7 +1,6 @@
-# Web droplet. Serves the built app and forwards /api to the API droplet over the private network,
+# Serves the built app and forwards /api to the API on this same droplet,
 # so the browser only ever talks to one origin (the app calls relative /api and its CSP allows only 'self').
-# Replace the domain and the API droplet's private IP before installing.
-inventory.example.com {
+store.accretionindustries.in {
 	encode zstd gzip
 
 	header {
@@ -12,7 +11,7 @@ inventory.example.com {
 	}
 
 	handle /api/* {
-		reverse_proxy 10.122.0.2:3000
+		reverse_proxy 127.0.0.1:3000
 	}
 
 	handle {

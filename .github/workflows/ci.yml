@@ -61,10 +61,14 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H ${{ vars.API_HOST }} ${{ vars.WEB_HOST }} >> ~/.ssh/known_hosts
+          # Pinned host keys (repo variable), not ssh-keyscan: a spoofed host must not receive SERVER_ENV.
+          printf '%s\n' "${{ vars.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
 
       - name: Deploy API
+        env:
+          SERVER_ENV: ${{ secrets.SERVER_ENV }}
         run: |
+          printf '%s\n' "$SERVER_ENV" | ssh deploy@${{ vars.API_HOST }} 'umask 077 && cat > /etc/inventory/server.env'
           scp server.tgz deploy/release-api.sh deploy@${{ vars.API_HOST }}:/tmp/
           ssh deploy@${{ vars.API_HOST }} "bash /tmp/release-api.sh ${{ github.sha }}"
 
