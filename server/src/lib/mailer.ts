@@ -6,6 +6,7 @@ export interface MailInput {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 let transport: Transporter | undefined;
@@ -29,14 +30,14 @@ function getTransport(): { transport: Transporter; from: string } {
 
 /** Sends through Resend's HTTP API. Until a domain is verified Resend only delivers to the account owner's own address. */
 export async function sendViaResend(
-  { to, subject, text }: MailInput,
+  { to, subject, text, html }: MailInput,
   settings: { key: string; from: string; replyTo?: string },
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
   const res = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${settings.key}` },
-    body: JSON.stringify({ from: settings.from, to: [to], subject, text, ...(settings.replyTo ? { reply_to: settings.replyTo } : {}) }),
+    body: JSON.stringify({ from: settings.from, to: [to], subject, text, ...(html ? { html } : {}), ...(settings.replyTo ? { reply_to: settings.replyTo } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
   if (res.ok) return;
@@ -54,5 +55,5 @@ export async function sendMail(input: MailInput): Promise<void> {
     return;
   }
   const { transport: t, from } = getTransport();
-  await t.sendMail({ from, to: input.to, subject: input.subject, text: input.text, ...(config.MAIL_REPLY_TO ? { replyTo: config.MAIL_REPLY_TO } : {}) });
+  await t.sendMail({ from, to: input.to, subject: input.subject, text: input.text, ...(input.html ? { html: input.html } : {}), ...(config.MAIL_REPLY_TO ? { replyTo: config.MAIL_REPLY_TO } : {}) });
 }
