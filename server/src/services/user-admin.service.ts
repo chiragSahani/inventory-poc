@@ -5,6 +5,7 @@ import type { HydratedDocument } from "mongoose";
 
 import { config } from "../lib/env.js";
 import { logger } from "../lib/logger.js";
+import { renderLinkEmail } from "../lib/mail-templates.js";
 import { sendMail } from "../lib/mailer.js";
 import type { AppUserDoc } from "../models/AppUser.js";
 import { revokeUserTokens } from "../repositories/refresh-token.repository.js";
@@ -60,24 +61,19 @@ function newInvite(): { token: string; hash: string; expiresAt: Date } {
 }
 
 async function mailLink(
-  user: { name: string; email: string },
+  user: { name: string; email: string; role?: string },
   token: string,
   kind: "invite" | "reset",
 ): Promise<void> {
-  const link = `${config.WEB_ORIGIN}/invite/${token}`;
-  const text =
-    kind === "invite"
-      ? `Hi ${user.name}, you've been added to the Accretion Industries spare parts app. Set your password here: ${link}\n\nThe link works for 7 days.`
-      : `Hi ${user.name}, use this link to set a new password: ${link}\n\nThe link works for 7 days. If you didn't expect this, ask your admin.`;
+  const { subject, text, html } = renderLinkEmail({
+    kind,
+    name: user.name,
+    role: user.role,
+    link: `${config.WEB_ORIGIN}/invite/${token}`,
+    origin: config.WEB_ORIGIN,
+  });
   try {
-    await sendMail({
-      to: user.email,
-      subject:
-        kind === "invite"
-          ? "Set your password for Accretion Industries"
-          : "Set a new password for Accretion Industries",
-      text,
-    });
+    await sendMail({ to: user.email, subject, text, html });
   } catch (err) {
     if ((err as { code?: unknown }).code === "MAIL_NOT_CONFIGURED")
       throw new AppError(
@@ -160,7 +156,7 @@ export async function resendLink(id: string): Promise<{ message: string }> {
   const invite = newInvite();
   await setInvite(id, invite.hash, invite.expiresAt);
   await mailLink(
-    { name: user.name, email: user.email },
+    { name: user.name, email: user.email, role: user.role },
     invite.token,
     invited ? "invite" : "reset",
   );

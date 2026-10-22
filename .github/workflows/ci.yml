@@ -11,6 +11,11 @@ concurrency:
 
 jobs:
   check:
+    # One runner per package: in one job the server suite (in-memory MongoDB) starves the web suite of CPU,
+    # and running them one after the other doubled the wait.
+    strategy:
+      matrix:
+        package: ["@inventory-poc/server", web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,15 +25,15 @@ jobs:
           node-version: 22
           cache: pnpm
       - uses: actions/cache@v4
+        if: matrix.package == '@inventory-poc/server'
         with:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -r lint
-      - run: pnpm -r typecheck
-      # One package at a time: the server suite (in-memory MongoDB) starves the web suite of CPU when run together.
-      - run: pnpm -r --workspace-concurrency=1 test
-      - run: pnpm -r build
+      - run: pnpm --filter "${{ matrix.package }}" lint
+      - run: pnpm --filter "${{ matrix.package }}" typecheck
+      - run: pnpm --filter "${{ matrix.package }}" test
+      - run: pnpm --filter "${{ matrix.package }}" build
 
   deploy:
     needs: check
